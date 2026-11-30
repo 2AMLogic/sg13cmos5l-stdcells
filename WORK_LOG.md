@@ -3,6 +3,10 @@
 Chronological record of merged PRs and closed issues, newest first.
 Maintained by the Guide triage role.
 
+### 2026-11-30
+
+- **PR #232**: chore: resync installed Loom surfaces
+
 ### 2026-11-23
 
 - **PR #228**: chore(signoff): drop vendored tiers doc and grade against pinned klt
