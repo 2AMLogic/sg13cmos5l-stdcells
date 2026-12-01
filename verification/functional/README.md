@@ -52,15 +52,17 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
   run-to-run spread on the single-state arcs that bounds it — so those numbers
   are re-derived on every run rather than transcribed here.
 - `test_arcs.py --negative-control` — the committed negative controls for the
-  two all-state assertion blocks (issue #148), the third control family here
+  assertion blocks over the all-state sweep (issue #148) and over the
+  single-state record (issue #244), the third control family here
   alongside `compare.py`'s wrong-truth-table control and `test_functional.sh`'s
   stale-record control. Those assertions were justified by controls reported
   in a PR description and committed nowhere, so nothing re-checked that they
-  still bit after a later edit; these are them, re-derived and committed. Ten
-  mutations, each applied to a **deep copy in memory** — of the enumeration, or
-  of the parsed report — so unlike the stale-record control this doctors no
-  file and needs no restore, and a run leaves `git status` clean. Five
-  reproduce a silent failure of the enumeration (`check_arc_states`):
+  still bit after a later edit; these are them, re-derived and committed.
+  Fifteen mutations, each applied to a **deep copy in memory** — of the
+  enumeration, or of one parsed report — so unlike the stale-record control
+  this doctors no file and needs no restore, and a run leaves `git status`
+  clean. Five reproduce a silent failure of the enumeration
+  (`check_arc_states`):
   - `dropped_state` — `arc_states()` stops emitting one of a multi-state arc's
     states, so the sweep measures fewer states than propagate the arc.
   - `unate_flattening` — a non-unate arc's states all claim the same output
@@ -91,13 +93,39 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
     rollup while every corner still measures it, so the worst-case bounds
     cover one delay fewer than the sweep measured.
 
+  and five the same silent failures of the **single-state** record
+  (`check_report`, issue #244). It shares `check_arc_report` with the
+  all-state check above but is a separate caller, so a control that only
+  reaches the all-state one proves nothing about `check_report` dropping or
+  mislabelling its call — and until these existed, gutting that call left the
+  suite green:
+  - `single_missing_arc_at_ss` — one (arc, output edge) is absent at the slow
+    corner, so SS bounds one delay fewer than the rollup claims.
+  - `single_missing_spec_row` — a measurement is not tagged with the spec row
+    it bounds, so it is evidence for nothing the spec asked for.
+  - `single_missing_limits_max` — a measurement carries no upper bound, so
+    `klt sim` grades it `no_limits_checked` and its pass verdict means nothing.
+  - `single_missing_corner` — a ratified corner is absent, so the
+    corner-matrix claim covers fewer corners than the spec ratified.
+  - `single_missing_rollup_name` — one (arc, output edge) is absent from the
+    rollup while every corner still measures it, so the worst-case bounds
+    cover one delay fewer than the sweep measured.
+
   **A control that merely exits nonzero is not accepted.** Each one declares
   the diagnosis it expects and is failed if a *different* assertion catches
   it, because four of the five enumeration mutations are caught by the same
   oracle state-list comparison and a mutation rejected for the wrong reason
-  proves nothing about the assertion it targets. The run ends with two
-  self-checks of that machinery: the table is run twice in one process and
-  must give the same ten verdicts (no control leaks into another's inputs),
+  proves nothing about the assertion it targets. A single-state control's
+  expected diagnosis names its own record — `arcs: missing`, and the label
+  `report measures` where the all-state controls expect `(arc, state, edge)
+  triples: missing` and `all-state report measures` — so one caught by the
+  other record's wording is reported *shadowed*. The label is pinned to the
+  start of the diagnosis (an expectation written with a leading `^`), because
+  `report` is a tail of `all-state report` and a bare substring would let a
+  `check_report` passing the all-state label read as its own. The run ends
+  with two self-checks of that machinery: the table is run twice in one
+  process and must give the same fifteen verdicts (no control leaks into
+  another's inputs),
   and a **shadow probe** — the `name_collision` control built the obvious way,
   by mutating `side` rather than `side_order` — must be reported *shadowed*
   rather than rejected, since the oracle comparison reads `side` and catches
@@ -251,7 +279,9 @@ append-only: `corners.*` is byte-for-byte unchanged by this work.
 - **The assertions carry their own controls.** Both all-state assertion
   blocks — the enumeration against the RTL oracle, and the report's coverage
   and shape — are backed by ten committed negative controls
-  (`test_arcs.py --negative-control`, issue #148), each of which must be
+  (`test_arcs.py --negative-control`, issue #148), and the single-state
+  record's `check_report`, which shares that shape check but is reached
+  through its own caller, by five more (issue #244). Each must be
   rejected by the assertion it names rather than merely making the check exit
   nonzero. They are listed above; `test_functional.sh` runs them on every
   pass, so weakening one of these assertions fails the suite instead of going
