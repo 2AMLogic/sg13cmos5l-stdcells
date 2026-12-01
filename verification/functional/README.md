@@ -56,7 +56,7 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
   alongside `compare.py`'s wrong-truth-table control and `test_functional.sh`'s
   stale-record control. Those assertions were justified by controls reported
   in a PR description and committed nowhere, so nothing re-checked that they
-  still bit after a later edit; these are them, re-derived and committed. Nine
+  still bit after a later edit; these are them, re-derived and committed. Ten
   mutations, each applied to a **deep copy in memory** — of the enumeration, or
   of the parsed report — so unlike the stale-record control this doctors no
   file and needs no restore, and a run leaves `git status` clean. Five
@@ -76,7 +76,7 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
     one silently overwrites the other and a state goes unmeasured while the
     count still looks right.
 
-  and four a silent failure of the recorded report (`check_state_report`,
+  and five a silent failure of the recorded report (`check_state_report`,
   which takes the parsed report as a parameter precisely so a control can
   inject a mutated copy):
   - `missing_triple_at_ss` — one (arc, state, output edge) is absent at the
@@ -87,6 +87,9 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
     grades it `no_limits_checked` and its pass verdict means nothing.
   - `missing_corner` — a ratified corner is absent, so the all-state claim
     covers fewer corners than the spec ratified.
+  - `missing_rollup_name` — one (arc, state, output edge) is absent from the
+    rollup while every corner still measures it, so the worst-case bounds
+    cover one delay fewer than the sweep measured.
 
   **A control that merely exits nonzero is not accepted.** Each one declares
   the diagnosis it expects and is failed if a *different* assertion catches
@@ -94,7 +97,7 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
   oracle state-list comparison and a mutation rejected for the wrong reason
   proves nothing about the assertion it targets. The run ends with two
   self-checks of that machinery: the table is run twice in one process and
-  must give the same nine verdicts (no control leaks into another's inputs),
+  must give the same ten verdicts (no control leaks into another's inputs),
   and a **shadow probe** — the `name_collision` control built the obvious way,
   by mutating `side` rather than `side_order` — must be reported *shadowed*
   rather than rejected, since the oracle comparison reads `side` and catches
@@ -247,7 +250,7 @@ append-only: `corners.*` is byte-for-byte unchanged by this work.
   416 names are unique, asserted.
 - **The assertions carry their own controls.** Both all-state assertion
   blocks — the enumeration against the RTL oracle, and the report's coverage
-  and shape — are backed by nine committed negative controls
+  and shape — are backed by ten committed negative controls
   (`test_arcs.py --negative-control`, issue #148), each of which must be
   rejected by the assertion it names rather than merely making the check exit
   nonzero. They are listed above; `test_functional.sh` runs them on every

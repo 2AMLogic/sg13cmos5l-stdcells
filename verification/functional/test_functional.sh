@@ -93,8 +93,8 @@ echo "ok: stale-record control goes red, names the record, and leaves it doctore
 
 python3 test_arcs.py
 
-# The all-state assertions' negative controls (issue #148). Nine mutations --
-# five of the arc_states() enumeration, four of the parsed all-state report --
+# The all-state assertions' negative controls (issue #148). Ten mutations --
+# five of the arc_states() enumeration, five of the parsed all-state report --
 # each of which must be rejected by the assertion it names. A control caught by
 # a *different* assertion is a failing control, not a passing one: four of the
 # five enumeration mutations are caught by the same comparison, so "exited
