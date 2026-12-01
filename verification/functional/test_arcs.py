@@ -41,14 +41,17 @@ every side-input state that propagates an arc rather than the first one:
     cover every (arc, state, output edge) at every ratified corner. Verdict
     printed, not asserted, as above; when both reports are present the
     per-arc worst-over-states is printed against the single-state record so
-    the comparison is reproducible rather than transcribed. Both reports are
-    checked by the one `check_arc_report`, so the report-side negative controls
-    below guard the single-state record's path too.
+    the comparison is reproducible rather than transcribed.
 
 Every assertion over the all-state sweep carries a committed negative control
-that proves it still bites (issue #148). They run in-process over deep copies
-of the enumeration and of the parsed report, so no control writes to, doctors,
-or restores any committed record:
+that proves it still bites (issue #148), and so does every assertion over the
+single-state record (issue #244). Both reports are checked by the one
+`check_arc_report`, but through two separate callers -- `check_report` and
+`check_state_report` -- so each record has its own controls: one that only
+reaches the all-state caller proves nothing about `check_report` dropping or
+mislabelling its call. They run in-process over deep copies of the
+enumeration and of each parsed report, so no control writes to, doctors, or
+restores any committed record:
 
     python3 verification/functional/test_arcs.py
     python3 verification/functional/test_arcs.py --negative-control
@@ -477,6 +480,17 @@ def check_report(arcs: list[dict], report: dict) -> None:
 # mutating `side`, is shadowed by the oracle comparison and asserts nothing
 # about name uniqueness. `SHADOW_PROBE` below is that control, and the runner
 # asserts it is reported as shadowed.
+#
+# The single-state record's `check_report` had no control at all (issue #244):
+# every report-side control below reached the shared `check_arc_report` only
+# through `check_state_report`, so its logic was guarded while `check_report`
+# dropping or mislabelling its call was invisible. The `single_report`
+# controls go through `check_report` itself, one per assertion, and their
+# expected diagnoses name the single-state record (`arcs: missing`, the label
+# `report measures`) where the all-state ones name theirs, so a control caught
+# by the other record's wording is reported shadowed, not rejected. The label
+# is pinned with the `^` anchor: `report` is a tail of `all-state report`, so
+# a `check_report` passing the all-state label would otherwise read as its own.
 # ---------------------------------------------------------------------------
 EXIT_CONTROL_QUIET = 1  # a control was not rejected by the assertion it names
 
@@ -484,8 +498,11 @@ EXIT_CONTROL_QUIET = 1  # a control was not rejected by the assertion it names
 class Control(NamedTuple):
     """One mutation that must be rejected by one named assertion.
 
-    `expect` holds the substrings the diagnosis must contain; `mutate` returns
-    any further ones it can only name once it has chosen its target (the arc it
+    `expect` holds the substrings the diagnosis must contain -- or, written
+    with a leading `^`, the text it must open with, which is how a control
+    pins a label that another record's label ends with (`report` against
+    `all-state report`, issue #244). `mutate` returns any further ones it can
+    only name once it has chosen its target (the arc it
     dropped a state from, the measurement it untagged), which is what keeps a
     control from being satisfied by the right assertion firing about the wrong
     arc. `reproduces` names the silent failure mode the mutation stands for,
@@ -493,7 +510,8 @@ class Control(NamedTuple):
     """
 
     name: str
-    target: str  # "enumeration" (mutate arc_states()) | "report" (inject one)
+    target: str  # "enumeration" (mutate arc_states()) | "report" (inject the
+                 # all-state record) | "single_report" (the single-state one)
     assertion: str
     reproduces: str
     expect: tuple[str, ...]
@@ -578,6 +596,10 @@ def _collide_names_via_side(states: list[dict], ctx: dict) -> tuple[str, ...]:
 
 
 # --- report-side mutations: a parsed copy, never the file on disk ----------
+#
+# Record-agnostic on purpose: the record-specific wording lives in each
+# control's `expect`, so the single-state controls reuse these rather than
+# carry a second copy of each.
 
 def _drop_triple_at_ss(report: dict, ctx: dict) -> tuple[str, ...]:
     corner = next(c for c in report["corners"]
@@ -720,6 +742,57 @@ CONTROLS: tuple[Control, ...] = (
         expect=("all-state report measures", "missing"),
         mutate=_drop_rollup_name,
     ),
+    Control(
+        name="single_missing_arc_at_ss",
+        target="single_report",
+        assertion="the per-corner coverage loop in check_report",
+        reproduces="one (arc, output edge) is absent at the slow corner of "
+                   "the single-state record, so the worst-case corner bounds "
+                   "one delay fewer than the rollup claims",
+        expect=("arcs: missing",),
+        mutate=_drop_triple_at_ss,
+    ),
+    Control(
+        name="single_missing_spec_row",
+        target="single_report",
+        assertion="the spec_row tag check in check_report",
+        reproduces="a single-state measurement is not tagged with the spec "
+                   "row it bounds, so it is evidence for nothing the spec "
+                   "asked for",
+        expect=("is not tagged spec_row",),
+        mutate=_drop_spec_row,
+    ),
+    Control(
+        name="single_missing_limits_max",
+        target="single_report",
+        assertion="the limits.max check in check_report",
+        reproduces="a single-state measurement carries no upper bound, so "
+                   "`klt sim` grades it no_limits_checked and its pass "
+                   "verdict means nothing",
+        expect=("carries no limits.max",),
+        mutate=_empty_limits,
+    ),
+    Control(
+        name="single_missing_corner",
+        target="single_report",
+        assertion="the corner-count check in check_report",
+        reproduces="a ratified corner is absent from the single-state record, "
+                   "so the corner-matrix claim covers fewer corners than the "
+                   "spec ratified",
+        expect=("^report has corners", "expected one per ratified corner"),
+        mutate=_drop_corner,
+    ),
+    Control(
+        name="single_missing_rollup_name",
+        target="single_report",
+        assertion="the rollup name-set check in check_report",
+        reproduces="one (arc, output edge) is absent from the single-state "
+                   "rollup while every corner still measures it, so the "
+                   "worst-case bounds cover one delay fewer than the sweep "
+                   "measured and the shortfall is never counted",
+        expect=("^report measures", "missing"),
+        mutate=_drop_rollup_name,
+    ),
 )
 
 SHADOW_PROBE = Control(
@@ -739,7 +812,7 @@ def control_context() -> dict:
 
     The iverilog oracle is built once and shared: it is 0.1 s of the 0.15 s a
     full pass costs, and every control needs an *unmutated* one -- the
-    mutations are applied to the enumeration and to the parsed report, never
+    mutations are applied to the enumeration and to the parsed reports, never
     to the RTL tables the assertions check them against.
     """
     import compare
@@ -747,14 +820,17 @@ def control_context() -> dict:
     rtl = compare.rtl_tables()
     if not rtl:
         raise SystemExit("no RTL truth tables; iverilog/vvp produced nothing")
-    if not STATE_REPORT.exists():
-        raise SystemExit(
-            f"{STATE_REPORT.relative_to(ROOT)} is not recorded, so the "
-            "report-side controls have nothing to inject a mutated copy of; "
-            "the controls read the committed record and never write one")
+    for path, sweep in ((REPORT, "single-state"), (STATE_REPORT, "all-state")):
+        if not path.exists():
+            raise SystemExit(
+                f"{path.relative_to(ROOT)} is not recorded, so the {sweep} "
+                "report-side controls have nothing to inject a mutated copy "
+                "of; the controls read the committed record and never write "
+                "one")
     return {"arcs": g.arcs(), "states": g.arc_states(), "rtl": rtl,
             "oracle": states_from_rtl(rtl),
-            "report": json.loads(STATE_REPORT.read_text())}
+            "report": json.loads(STATE_REPORT.read_text()),
+            "single_report": json.loads(REPORT.read_text())}
 
 
 def run_control(control: Control, ctx: dict) -> tuple[str, str]:
@@ -776,6 +852,12 @@ def run_control(control: Control, ctx: dict) -> tuple[str, str]:
 
         def call() -> None:
             check_arc_states(ctx["arcs"], subject, ctx["rtl"])
+    elif control.target == "single_report":
+        subject = copy.deepcopy(ctx["single_report"])
+        extra = control.mutate(subject, ctx)
+
+        def call() -> None:
+            check_report(ctx["arcs"], subject)
     else:
         subject = copy.deepcopy(ctx["report"])
         extra = control.mutate(subject, ctx)
@@ -791,7 +873,13 @@ def run_control(control: Control, ctx: dict) -> tuple[str, str]:
             call()
     except SystemExit as exc:
         diag = " ".join(str(exc.code).split())
-        if all(w in diag for w in want):
+        # An expectation opening with `^` must open the diagnosis too: the
+        # single-state label `report` is a tail of the all-state one
+        # (`all-state report measures ...`), so a bare substring cannot tell
+        # a `check_report` that passes the all-state label from one that
+        # passes its own.
+        if all(diag.startswith(w[1:]) if w.startswith("^") else w in diag
+               for w in want):
             return "rejected", diag
         return "shadowed", diag
     return "quiet", ""
@@ -800,12 +888,14 @@ def run_control(control: Control, ctx: dict) -> tuple[str, str]:
 def run_negative_controls() -> int:
     """Run every control twice, then the shadow probe. Exit 0 only if all bite."""
     ctx = control_context()
-    enum_n = sum(c.target == "enumeration" for c in CONTROLS)
-    print(f"negative controls: {len(CONTROLS)} mutations over the all-state "
-          f"assertions -- {enum_n} of the enumeration (check_arc_states) and "
-          f"{len(CONTROLS) - enum_n} of the recorded report "
-          f"(check_state_report). Each must be rejected by the assertion it "
-          f"names, not merely rejected.")
+    by_target = {t: sum(c.target == t for c in CONTROLS)
+                 for t in ("enumeration", "report", "single_report")}
+    print(f"negative controls: {len(CONTROLS)} mutations -- "
+          f"{by_target['enumeration']} of the enumeration (check_arc_states), "
+          f"{by_target['report']} of the recorded all-state report "
+          f"(check_state_report) and {by_target['single_report']} of the "
+          f"recorded single-state report (check_report). Each must be "
+          f"rejected by the assertion it names, not merely rejected.")
     first = [run_control(c, ctx) for c in CONTROLS]
     # Run the whole table a second time in the same process: every control
     # mutates a deep copy, so a control that leaked into the shared inputs
@@ -814,9 +904,9 @@ def run_negative_controls() -> int:
 
     failed = []
     for c, (verdict, diag) in zip(CONTROLS, first):
-        print(f"  {verdict:8} {c.name:21} rejected by {c.assertion}"
+        print(f"  {verdict:8} {c.name:28} rejected by {c.assertion}"
               if verdict == "rejected" else
-              f"  {verdict:8} {c.name:21} should be rejected by {c.assertion}")
+              f"  {verdict:8} {c.name:28} should be rejected by {c.assertion}")
         head = diag[:150] or "(no diagnosis: the check did not raise at all)"
         print(f"           {head}")
         if verdict != "rejected":
@@ -859,8 +949,8 @@ def run_negative_controls() -> int:
                   f"Expected a diagnosis containing {list(c.expect)}, got "
                   f"{diag[:200]!r}", file=sys.stderr)
         print(f"control: {len(failed)} of {len(CONTROLS)} negative controls "
-              "did not bite; the all-state assertions no longer hold the "
-              "ground they are credited with", file=sys.stderr)
+              "did not bite; the assertions no longer hold the ground they "
+              "are credited with", file=sys.stderr)
         return EXIT_CONTROL_QUIET
     print(f"ok: all {len(CONTROLS)} negative controls rejected, each by the "
           "assertion it names")
