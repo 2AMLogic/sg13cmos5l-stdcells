@@ -41,7 +41,9 @@ every side-input state that propagates an arc rather than the first one:
     cover every (arc, state, output edge) at every ratified corner. Verdict
     printed, not asserted, as above; when both reports are present the
     per-arc worst-over-states is printed against the single-state record so
-    the comparison is reproducible rather than transcribed.
+    the comparison is reproducible rather than transcribed. Both reports are
+    checked by the one `check_arc_report`, so the report-side negative controls
+    below guard the single-state record's path too.
 
 Every assertion over the all-state sweep carries a committed negative control
 that proves it still bites (issue #148). They run in-process over deep copies
@@ -259,39 +261,67 @@ def check_arc_states(arcs: list[dict], states: list[dict],
           f"output edges from both input-edge directions")
 
 
+def check_arc_report(entries: list[dict], report: dict, *,
+                     name: Callable[[dict, str], str] = g.arc_meas_name,
+                     label: str = "report",
+                     unit: str = "arcs") -> set[str]:
+    """The shape every `klt sim` timing-arc report must have, whichever sweep.
+
+    One validator for both the single-state record (`corners.report.json`,
+    checked by `check_report`) and the all-state one
+    (`corner_states.report.json`, checked by `check_state_report`),
+    parameterized by the measurement namer exactly as
+    `gen_functional.build_arc_request` is, so the two records cannot be judged
+    by different rules and the report-side negative controls below guard both
+    code paths. Asserts, in order: the rollup measures exactly the
+    expected `(entry, output edge)` names -- a missing *and* an unexpected one
+    are both diagnosed, and an arc with no propagating state (a declared gap)
+    is not expected, as in `build_corner_measurements`; every rollup entry
+    carries `limits.max` and is tagged with `g.SPEC_ROW`; the report has one
+    entry per ratified corner; and every corner measures the full name set.
+    Returns that set for the caller's own reporting.
+    """
+    want = {name(a, e) for a in entries if a["side"] is not None
+            for e in ("r", "f")}
+    rollup = {m["name"]: m for m in report["measurements"]}
+    if set(rollup) != want:
+        raise SystemExit(
+            f"{label} measures {len(rollup)} names, expected {len(want)}: "
+            f"missing {sorted(want - set(rollup))[:5]}, "
+            f"unexpected {sorted(set(rollup) - want)[:5]}")
+    for meas_name, m in rollup.items():
+        if not m.get("limits", {}).get("max"):
+            raise SystemExit(f"{meas_name} carries no limits.max")
+        if m.get("spec_row") != g.SPEC_ROW:
+            raise SystemExit(f"{meas_name} is not tagged spec_row "
+                             f"{g.SPEC_ROW!r}")
+
+    corner_ids = [c["corner_id"] for c in report["corners"]]
+    if len(corner_ids) != len(g.char.CORNERS):
+        raise SystemExit(f"{label} has corners {corner_ids}, expected one per "
+                         f"ratified corner ({list(g.char.CORNERS)})")
+    for corner in report["corners"]:
+        names = {m["name"] for m in corner["measurements"]}
+        if names != want:
+            raise SystemExit(f"corner {corner['corner_id']} measures "
+                             f"{len(names)} of {len(want)} {unit}: missing "
+                             f"{sorted(want - names)[:5]}")
+    return want
+
+
 def check_state_report(states: list[dict], report: dict) -> None:
     """Coverage and shape of the all-state report. Verdict printed, not asserted.
 
     Takes the parsed report rather than reading `STATE_REPORT` itself, which is
     the whole seam the report-side negative controls need: a control injects a
     mutated copy in memory instead of doctoring the committed record on disk
-    and restoring it afterwards (issue #148).
+    and restoring it afterwards (issue #148). The shape itself is
+    `check_arc_report`, shared with the single-state record.
     """
-    want = {g.arc_state_meas_name(s, e) for s in states
-            if s["side"] is not None for e in ("r", "f")}
-    rollup = {m["name"]: m for m in report["measurements"]}
-    if set(rollup) != want:
-        raise SystemExit(
-            f"all-state report measures {len(rollup)} names, expected "
-            f"{len(want)}: missing {sorted(want - set(rollup))[:5]}, "
-            f"unexpected {sorted(set(rollup) - want)[:5]}")
-    for name, m in rollup.items():
-        if not m.get("limits", {}).get("max"):
-            raise SystemExit(f"{name} carries no limits.max")
-        if m.get("spec_row") != g.SPEC_ROW:
-            raise SystemExit(f"{name} is not tagged spec_row {g.SPEC_ROW!r}")
-
+    want = check_arc_report(states, report, name=g.arc_state_meas_name,
+                            label="all-state report",
+                            unit="(arc, state, edge) triples")
     corner_ids = [c["corner_id"] for c in report["corners"]]
-    if len(corner_ids) != len(g.char.CORNERS):
-        raise SystemExit(f"all-state report has corners {corner_ids}, expected "
-                         f"one per ratified corner ({list(g.char.CORNERS)})")
-    for corner in report["corners"]:
-        names = {m["name"] for m in corner["measurements"]}
-        if names != want:
-            raise SystemExit(f"corner {corner['corner_id']} measures "
-                             f"{len(names)} of {len(want)} (arc, state, edge) "
-                             f"triples: missing {sorted(want - names)[:5]}")
-
     print(f"all-state report: status {report['status']}, {len(corner_ids)} "
           f"corners ({', '.join(corner_ids)}), {len(want)} delays each, "
           f"limit {g.LIMIT_NS} ns, batch job "
@@ -400,31 +430,16 @@ def print_state_comparison(states: list[dict], state_report: dict,
             print("    same arcs over the bound as the single-state record")
 
 
-def check_report(arcs: list[dict]) -> None:
-    """Shape of the recorded corner report. Verdict is printed, not asserted."""
-    report = json.loads(REPORT.read_text())
-    want = {g.arc_meas_name(a, e) for a in arcs for e in ("r", "f")}
-    rollup = {m["name"]: m for m in report["measurements"]}
-    if set(rollup) != want:
-        raise SystemExit(f"report measures {len(rollup)} names, expected "
-                         f"{len(want)}: missing {sorted(want - set(rollup))[:5]}")
-    for name, m in rollup.items():
-        if not m.get("limits", {}).get("max"):
-            raise SystemExit(f"{name} carries no limits.max")
-        if m.get("spec_row") != g.SPEC_ROW:
-            raise SystemExit(f"{name} is not tagged spec_row {g.SPEC_ROW!r}")
+def check_report(arcs: list[dict], report: dict) -> None:
+    """Shape of the recorded corner report. Verdict is printed, not asserted.
 
+    Takes the parsed report, as `check_state_report` does, so a newly recorded
+    single-state sweep can be validated before it is committed rather than
+    hand-checked; the shape is `check_arc_report`, shared with the all-state
+    record.
+    """
+    want = check_arc_report(arcs, report)
     corner_ids = [c["corner_id"] for c in report["corners"]]
-    if len(corner_ids) != len(g.char.CORNERS):
-        raise SystemExit(f"report has corners {corner_ids}, expected one per "
-                         f"ratified corner ({list(g.char.CORNERS)})")
-    for corner in report["corners"]:
-        names = {m["name"] for m in corner["measurements"]}
-        if names != want:
-            raise SystemExit(f"corner {corner['corner_id']} measures "
-                             f"{len(names)} of {len(want)} arcs: missing "
-                             f"{sorted(want - names)[:5]}")
-
     limit_s = g.LIMIT_NS * 1e-9
     worst = max(
         ((m["value"], m["name"], c["corner_id"])
@@ -842,7 +857,7 @@ def run_checks() -> int:
           f"`timing ()` group of the recorded TT Liberty")
     check_arc_states(arcs, states, RTL)
     if REPORT.exists():
-        check_report(arcs)
+        check_report(arcs, json.loads(REPORT.read_text()))
     else:
         print(f"skip: {REPORT.relative_to(ROOT)} not recorded yet")
     if STATE_REPORT.exists():
