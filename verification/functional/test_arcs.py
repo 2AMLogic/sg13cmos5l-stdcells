@@ -607,6 +607,16 @@ def _drop_corner(report: dict, ctx: dict) -> tuple[str, ...]:
     return ()
 
 
+def _drop_rollup_name(report: dict, ctx: dict) -> tuple[str, ...]:
+    # Drop the lexicographically first name so it leads the diagnosis's
+    # truncated `missing [...]` head, and require it *there*: the diagnosis
+    # prints both a missing and an unexpected list, so the bare name alone
+    # would not say which side of the set difference it fell on.
+    gone = min(report["measurements"], key=lambda m: m["name"])
+    report["measurements"].remove(gone)
+    return (f"missing ['{gone['name']}",)
+
+
 _ORACLE_CMP = ("arc_states() yields", "iverilog RTL truth tables give")
 
 CONTROLS: tuple[Control, ...] = (
@@ -698,6 +708,17 @@ CONTROLS: tuple[Control, ...] = (
         expect=("all-state report has corners",
                 "expected one per ratified corner"),
         mutate=_drop_corner,
+    ),
+    Control(
+        name="missing_rollup_name",
+        target="report",
+        assertion="the rollup name-set check in check_state_report",
+        reproduces="one (arc, state, output edge) is absent from the "
+                   "all-state rollup while every corner still measures it, "
+                   "so the worst-case bounds cover one delay fewer than the "
+                   "sweep measured and the shortfall is never counted",
+        expect=("all-state report measures", "missing"),
+        mutate=_drop_rollup_name,
     ),
 )
 
