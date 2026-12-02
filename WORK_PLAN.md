@@ -4,12 +4,12 @@ Roadmap generated from GitHub label state by the Guide triage role.
 Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-02T01:45:00Z (snapshot; compare against live labels)_
+_Generated: 2026-12-02T04:30:59Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-- **#238**: chore(loom): resync installed Loom to v0.20.65 *(held: champion merge-risk hold)*
+- **#247**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
 
 ## Very Important
 
@@ -26,7 +26,13 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human 
 
 ## Ready
 
-Human-approved issues ready for implementation (`loom:issue`).
+Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
+
+_None._
+
+## Issues with Open PRs (Not Dispatchable)
+
+`loom:issue` issues an open linked PR already holds — native admission would refuse them (`OPEN_PR`); listed with the PR and its stage, not counted above.
 
 _None._
 
@@ -44,9 +50,9 @@ _None._
 
 ## Approved (Awaiting Merge)
 
-PRs that passed review (`loom:pr`); PRs marked `*(held …)*` are not queued for Champion auto-merge (the hold decides).
+PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-- **#238**: chore(loom): resync installed Loom to v0.20.65 *(held: champion merge-risk hold)*
+- **#247**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
 
 ## Proposed
 
@@ -74,8 +80,9 @@ _None._
 | Operator merge-risk holds | 1 |
 | Very important | 1 |
 | Important | 2 |
-| Ready (`loom:issue`) | 0 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 0 |
+| Held, no other bucket | 11 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 1 |
 | Curated | 5 |
