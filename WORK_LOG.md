@@ -5,7 +5,13 @@ Maintained by the Guide triage role.
 
 ### 2026-12-01
 
+- **PR #245**: test: add negative controls for check_report's single-state record
+- **PR #243**: test: add a negative control for the rollup name-set assertion
+- **PR #242**: refactor: share one report-shape check between both arc-sweep validators in test_arcs.py
 - **PR #237**: chore(loom): resync installed Loom to v0.20.59
+- **Issue #244** (closed): test_arcs.py: check_report (single-state record) has no negative controls at all — gutting its assertions leaves the suite green
+- **Issue #241** (closed): test_arcs.py: the rollup name-set assertion has no negative control (gutting it leaves --negative-control at 0)
+- **Issue #239** (closed): Deduplicate report-shape validation in test_arcs.py: check_report and check_state_report copy the same 4 checks, leaving corners.report.json outside --negative-control
 
 ### 2026-11-30
 
