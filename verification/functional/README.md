@@ -132,6 +132,11 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
   it before the name-uniqueness check it nominally targets. Refused with
   `--checks`: a control run asserts the checks *fail*, so its exit code means
   the opposite of a normal pass's.
+- `arc_controls.py` — the harness behind `test_arcs.py --negative-control`,
+  which delegates to it and is its only entry point: the mutation table (the
+  five enumeration controls, plus one five-entry report specification expanded
+  over both records' callers), the runner that classifies each verdict as
+  rejected / shadowed / quiet, the two-pass leak check and the shadow probe.
 - `records/tt.report.json` — `klt sim` report (klt 0.9.1, ngspice 46 per `environment.engine_version`, TT 1.20 V 25 C). The repo pin (`sim/toolchain.json`) was ngspice 47 at the time of that run, so this record was not produced at the pin.
 - `records/functional.tt.json` — per-cell, per-vector pass/fail (356 checks, 40/40 pass).
 
