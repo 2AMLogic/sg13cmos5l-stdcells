@@ -3,6 +3,11 @@
 Chronological record of merged PRs and closed issues, newest first.
 Maintained by the Guide triage role.
 
+### 2026-12-02
+
+- **PR #249**: refactor: split the negative-control harness out of test_arcs.py into arc_controls.py
+- **Issue #248** (closed): Split negative controls out of test_arcs.py and deduplicate the paired report controls
+
 ### 2026-12-01
 
 - **PR #245**: test: add negative controls for check_report's single-state record
