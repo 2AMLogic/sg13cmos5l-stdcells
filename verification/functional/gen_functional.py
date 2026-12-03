@@ -40,16 +40,14 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
+sys.path.insert(0, str(HERE))
+from truth_table import cells, meas_name  # noqa: E402
 
 VDD = 1.2
 WINDOW_NS = 4.0      # one input vector per window
 EDGE_NS = 0.1        # input edge time
 SAMPLE_NS = 3.8      # sample the output this far into the window
 LOAD_FF = 10
-
-
-def cells() -> list[dict]:
-    return json.loads((ROOT / "design" / "cells.json").read_text())["cells"]
 
 
 def vectors(n: int) -> list[tuple[int, ...]]:
@@ -63,10 +61,6 @@ def subckt_ports(name: str) -> list[str]:
     if not m:
         raise SystemExit(f"no .subckt for {name}")
     return m.group(1).split()
-
-
-def meas_name(cell: str, out: str, k: int) -> str:
-    return f"v_{cell}_{out}_{k}".lower()
 
 
 def build_spice() -> tuple[str, list[dict]]:
