@@ -59,8 +59,9 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
   in a PR description and committed nowhere, so nothing re-checked that they
   still bit after a later edit; these are them, re-derived and committed.
   Fifteen mutations, each applied to a **deep copy in memory** — of the
-  enumeration, or of one parsed report — so unlike the stale-record control
-  this doctors no file and needs no restore, and a run leaves `git status`
+  enumeration, or of one parsed report — so, even more than the stale-record
+  control's temporary copy, no file is doctored: neither control writes a
+  tracked record, so nothing needs restoring and a run leaves `git status`
   clean. Five reproduce a silent failure of the enumeration
   (`check_arc_states`):
   - `dropped_state` — `arc_states()` stops emitting one of a multi-state arc's
