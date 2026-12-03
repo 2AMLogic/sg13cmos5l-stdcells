@@ -25,14 +25,15 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
+sys.path.insert(0, str(HERE))
+import truth_table  # noqa: E402
+
 VDD = 1.2
 EXIT_OK = 0
 EXIT_MISMATCH = 1  # the netlist truth tables disagree with the RTL models
 # 2 is argparse's usage-error code, so the stale-record verdict takes 3 and stays
 # distinguishable from a mistyped invocation.
 EXIT_STALE = 3  # --check only: the committed record differs from the regenerated one
-sys.path.insert(0, str(HERE))
-import gen_functional as g  # noqa: E402
 
 
 def rtl_tables() -> dict[tuple[str, str, int], int]:
@@ -62,12 +63,12 @@ def level(v: float | None) -> int | None:
 
 def compare(rtl: dict, volts: dict[str, float]) -> dict:
     cells = {}
-    for c in g.cells():
+    for c in truth_table.cells():
         tests = []
         for o in c["outputs"]:
             for k in range(1 << len(c["inputs"])):
                 want = rtl.get((c["name"], o, k))
-                v = volts.get(g.meas_name(c["name"], o, k))
+                v = volts.get(truth_table.meas_name(c["name"], o, k))
                 got = level(v)
                 tests.append({"output": o, "vector": k, "rtl": want, "netlist_v": v,
                               "netlist": got, "pass": want is not None and got == want})
