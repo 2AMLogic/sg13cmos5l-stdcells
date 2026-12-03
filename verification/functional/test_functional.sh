@@ -18,7 +18,18 @@ cd "$(dirname "$0")"
 REPORT=records/tt.report.json
 RECORD=records/functional.tt.json
 python3 gen_functional.py --check
-python3 compare.py --report "$REPORT" --out "$RECORD" --check
+# Run the TT comparison in a checkout without the characterization inputs.
+(
+  standalone=$(mktemp -d)
+  trap 'rm -r -- "$standalone"' EXIT
+  functional="$standalone/verification/functional"
+  mkdir -p "$functional"
+  cp ./*.py tb_rtl.v "$functional/"
+  ln -s "$PWD/../../design" "$PWD/../../rtl" "$standalone/"
+  ln -s "$PWD/records" "$functional/records"
+  cd "$functional"
+  python3 compare.py --report "$REPORT" --out "$RECORD" --check
+)
 python3 - <<'PY'
 import json
 r = json.load(open("records/functional.tt.json"))
