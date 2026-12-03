@@ -7,7 +7,12 @@ Maintained by the Guide triage role.
 
 ### 2026-12-03
 
+- **PR #260**: chore(loom): resync installed Loom to v0.20.79
+- **PR #265**: fix: decouple TT truth-table comparison from timing generation
+- **PR #264**: test: run the stale-record control on a temporary copy of the record
 - **PR #257**: chore(loom): resync installed Loom to v0.20.75
+- **Issue #262** (closed): Remove the Liberty timing dependency from the standalone truth-table comparison
+- **Issue #261** (closed): Use a temporary copy for the stale truth-table record control
 
 ### 2026-12-02
 
