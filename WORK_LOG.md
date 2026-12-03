@@ -3,6 +3,12 @@
 Chronological record of merged PRs and closed issues, newest first.
 Maintained by the Guide triage role.
 
+## Entries
+
+### 2026-12-03
+
+- **PR #257**: chore(loom): resync installed Loom to v0.20.75
+
 ### 2026-12-02
 
 - **PR #249**: refactor: split the negative-control harness out of test_arcs.py into arc_controls.py
