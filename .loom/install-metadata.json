@@ -1,9 +1,9 @@
 {
-  "loom_version": "0.20.69",
-  "loom_commit": "c0b8082bb33c2b7b6b0ec485f4501c1d19cc4a19",
+  "loom_version": "0.20.75",
+  "loom_commit": "dcbf9be18d1e4ee131c082594988dd54d0ec5f6f",
   "requires_daemon": "0.20.62",
   "install_date": "2026-10-17",
-  "loom_source_remote": "git@github.com:rjwalters/loom.git",
+  "loom_source_remote": "https://github.com/2AMLogic/loom.git",
   "installed_files": [
     ".claude/agents/loom-architect.md",
     ".claude/agents/loom-auditor.md",
@@ -618,7 +618,6 @@
     ".loom/scripts/tests/test-reconcile-stack.sh",
     ".loom/scripts/tests/test-record-noop-release.sh",
     ".loom/scripts/tests/test-recover-orphaned-shepherds-diagnostics.sh",
-    ".loom/scripts/tests/test-repo-mismatch-fallback.sh",
     ".loom/scripts/tests/test-require-daemon-bin-provenance.sh",
     ".loom/scripts/tests/test-require-daemon-bin.sh",
     ".loom/scripts/tests/test-resync-installed-agent-skills-guard.sh",
@@ -852,6 +851,7 @@
     ".loom/scripts/tests/test-ci-result-gate.sh",
     ".loom/scripts/tests/test-guide-stack-roots.sh",
     ".loom/scripts/tests/test-guide-work-plan-inventory-read-guard.sh",
+    ".loom/scripts/tests/test-guide-work-plan-never-list.sh",
     ".loom/scripts/tests/test-merge-pr-no-daemon-reconcile.sh",
     ".loom/scripts/tests/test-resolve-config-checked.sh",
     ".loom/scripts/tests/test-resync-conflict-union-gate.sh",
