@@ -3,21 +3,21 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 10,
-  "summary": "T1 item 10 (Repo hygiene): 16/16 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 10 (Repo hygiene): 14/14 attestation checks passed (klt signoff --attest)",
   "source": "manifests/item-10-inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 16,
-    "passed_count": 16,
+    "check_count": 14,
+    "passed_count": 14,
     "checks": [
       {
         "check": "present",
         "role": "hygiene",
         "path": ".github/workflows/ci.yml",
         "passed": true,
-        "content_hash": "sha256:dda673463db7bb8bf7801ac1b4bfbe9a7a5db27d2df18a3776ceec3fe1876385"
+        "content_hash": "sha256:1686bf24d435560e7fb557c7974ec206a6996954773d1c2eb50afeaac30d31ab"
       },
       {
         "check": "present",
@@ -31,14 +31,14 @@
         "role": "hygiene",
         "path": "README.md",
         "passed": true,
-        "content_hash": "sha256:983cc5cdc116ce561fb468f663d1b8b1c6cddcc31119deff1eb0f1d1f157f828"
+        "content_hash": "sha256:d9b3a3571e7a97cd7117a65ee01bb9acea8c4ec833c94e390ed7a9d19b342efa"
       },
       {
         "check": "present",
         "role": "hygiene",
         "path": "manifests/README.md",
         "passed": true,
-        "content_hash": "sha256:d071bac6118174af6b291a31ff90da330dbd48d22c5f42b8c1a617c81eaf94eb"
+        "content_hash": "sha256:6db3003e8bb8da8d5eeae9b8528aff2770a3e21a4715aab5a930583cc9b25ef6"
       },
       {
         "check": "present",
@@ -132,33 +132,6 @@
       {
         "check": "command",
         "role": "audit",
-        "name": "no-hardcoded-cocotb-version",
-        "argv": [
-          "bash",
-          "-c",
-          "! grep -rn 'cocotb==' scripts .github"
-        ],
-        "cwd": ".",
-        "exit_status": 0,
-        "passed": true
-      },
-      {
-        "check": "command",
-        "role": "audit",
-        "name": "ci-reads-cocotb-pin",
-        "argv": [
-          "grep",
-          "-qF",
-          "rtl/toolchain.json",
-          ".github/workflows/ci.yml"
-        ],
-        "cwd": ".",
-        "exit_status": 0,
-        "passed": true
-      },
-      {
-        "check": "command",
-        "role": "audit",
         "name": "readme-not-spec-phase-stub",
         "argv": [
           "python3",
@@ -195,7 +168,7 @@
         "path": "manifests/item-10-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:dae8ffa95181e62bfffc25a0bb4316b332668370bc6d54a07106ec379d26ebde"
+      "content_hash": "sha256:5c016b856ea29d7b883a98826b6ade72d0cdaa4d7719910330e20cee986e1f0e"
     }
   }
 }

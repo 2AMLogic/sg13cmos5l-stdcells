@@ -5,9 +5,8 @@ An 8-track standard-cell library on
 the CMOS-only member of IHP's open 130 nm family, with a reduced metal stack —
 designed by AI agents driving
 [klayout-tools](https://github.com/2AMLogic/klayout-tools) and the open-source
-flow: xschem + ngspice for per-cell device-level characterization, cocotb +
-Icarus and Yosys/OpenROAD for the functional models and the synthesis
-benchmark.
+flow: xschem + ngspice for per-cell device-level characterization, Icarus
+Verilog for the functional models, and Yosys/OpenROAD for the synthesis benchmark.
 
 It is the set of small logic gates — inverters, NANDs, NORs, AOIs, adders —
 that a synthesis tool builds a digital chip from, produced by cell generators
@@ -132,7 +131,7 @@ silicon. **Current position: spec ratified.**
 ```
 spec/          ratified spec + decision records
 design/        cell catalog (cells.json), the netlist generator, the 40 generated SPICE netlists
-rtl/           functional Verilog models of each cell (model tests in rtl/tests/)
+rtl/           functional Verilog models of each cell and generator unit tests
 sim/           per-cell SPICE characterization + PVT corner results (ngspice)
 verification/  committed verification records: netlist-vs-RTL functional and three-corner sweeps, tier evidence
 layout/        SG13CMOS5L generator config + vendored origin generators, generated GDS, DRC/LVS smoke
@@ -153,19 +152,18 @@ source .cache/env.sh        # PDK_ROOT, PDK=ihp-sg13cmos5l, PATH
 It fetches the SG13G2 sibling and the pinned SG13CMOS5L subtree of
 IHP-Open-PDK (the CMOS5L models are symlinks into the sibling), builds ngspice
 47 (the host ngspice-42 cannot load the OSDI models), compiles the Verilog-A
-models to OSDI, and installs `klt` and `cocotb` at their pins in `.venv`. It
+models to OSDI, and installs the pinned `klt` in `.venv`. It
 needs `curl`, `tar`, `make`, `gcc`, `bison`, `flex`, `python3` >= 3.10 and `uv`,
 about 1 GB of disk and several minutes (`SETUP_JOBS`, default 2, sets the ngspice
 `make -j`). It installs nothing host-wide and fails closed on any checksum
 mismatch. Pins: [`sim/pdk.json`](sim/pdk.json), [`sim/toolchain.json`](sim/toolchain.json),
-[`layout/toolchain.json`](layout/toolchain.json), [`rtl/toolchain.json`](rtl/toolchain.json).
+[`layout/toolchain.json`](layout/toolchain.json).
 `scripts/test_setup_env.sh` checks the fail-closed behaviour without the large
 downloads; CI runs it (`npm run check:setup-env`), so the claim is gated rather
 than advertised.
 
-This is the only recipe that builds `.venv`, and it installs everything `npm run
-check:ci` needs in it — the RTL gate's cocotb included. Icarus (`iverilog`) is
-the one tool it does not provide: install it from the distro.
+The PDK-free `npm run check:design-rtl` runs with system Python, ngspice,
+and Icarus Verilog (`iverilog` and `vvp`). Install Icarus from the distro.
 
 Smoke evidence: [`sim/smoke`](sim/smoke/README.md) (inverter simulation;
 single-corner probe plus the five-corner transient and DC records, simulated)

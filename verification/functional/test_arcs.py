@@ -10,12 +10,9 @@ two things it must not be allowed to drift from:
     truth tables `rtl/<cell>.v` prints through iverilog (the same oracle
     `compare.py` uses), so an expression this sweep reads differently from
     the shipped RTL fails here rather than silently mis-measuring the
-    library. Since issue #125 both sides parse with the one shared parser
-    (the pinned upstream `gen_netlists.py`, re-exported by
-    `design/gen_netlists.py`), so there is no second grammar left to
-    disagree. What this still guards is the two independent *evaluators* of
-    that one parse tree -- the shared `evaluate()`, which derives the arcs,
-    against `gen_models.to_verilog()` as iverilog elaborates it.
+    library. The arc evaluator and RTL generator share a parser. A second
+    oracle evaluates the raw catalog expression with Python bitwise operators
+    so a parser error shared by the two is visible.
   * the **characterized Liberty** -- the arc count must equal the number of
     `timing ()` groups in the recorded TT `.lib`, so an arc the
     characterization found but this sweep does not measure (or vice versa) is
@@ -75,22 +72,22 @@ import gen_functional as g  # noqa: E402
 TT_LIB = ROOT / "sim" / "characterize" / "records" / "s5l_tt_1p20v_25c.lib"
 REPORT = HERE / "records" / "corners.report.json"
 STATE_REPORT = HERE / "records" / "corner_states.report.json"
+PY_OP = {"!": "~", "*": "&", "+": "|", "^": "^", "(": "(", ")": ")"}
 
 
 def arc_key(a: dict) -> tuple[str, str, str]:
     return (a["cell"], a["output"], a["pin"])
 
 
-def check_evaluator_against_rtl() -> tuple[int, dict]:
-    """The evaluator that derives the arcs must reproduce the RTL truth tables.
+def expected(expr: str, inputs: dict[str, int]) -> int:
+    """Evaluate the catalog directly. Only bits and bitwise operators reach eval."""
+    tokens = re.findall(r"[A-Za-z_]\w*|\S", expr)
+    py = " ".join(str(inputs[t]) if t in inputs else PY_OP[t] for t in tokens)
+    return eval(py, {"__builtins__": {}}) & 1
 
-    Both views now parse with the same shared parser, so this is a check of
-    the shared `evaluate()` against the Verilog `gen_models.py` renders from
-    the same parse tree, exhaustively, through iverilog. It also pins the
-    committed `rtl/<cell>.v` to the catalog the arc list is derived from.
-    Returns the vector count and the truth tables, so `check_arc_states` is
-    handed the very oracle this check just proved the evaluator against.
-    """
+
+def check_evaluator_against_rtl() -> tuple[int, dict]:
+    """Check both catalog evaluators against every Icarus vector/output pair."""
     import compare
 
     rtl = compare.rtl_tables()
@@ -105,11 +102,17 @@ def check_evaluator_against_rtl() -> tuple[int, dict]:
                 want = rtl.get((c["name"], o, k))
                 if want is None:
                     raise SystemExit(f"no RTL table for {c['name']}.{o}[{k}]")
-                got = int(g.evaluate(node, dict(zip(ins, vec))))
+                inputs = dict(zip(ins, vec))
+                got = int(g.evaluate(node, inputs))
                 if got != want:
                     raise SystemExit(
                         f"evaluating {expr!r} disagrees with rtl/{c['name']}.v "
-                        f"at vector {k} ({dict(zip(ins, vec))}): {got} != {want}")
+                        f"at vector {k} ({inputs}): {got} != {want}")
+                independent = expected(expr, inputs)
+                if independent != want:
+                    raise SystemExit(
+                        f"independent catalog oracle for {c['name']}.{o} at vector {k} "
+                        f"({inputs}): {expr!r} gives {independent}, RTL gives {want}")
                 checked += 1
     return checked, rtl
 
@@ -463,8 +466,8 @@ def run_checks() -> int:
     arcs = g.arcs()
     states = g.arc_states()
     checked, rtl = check_evaluator_against_rtl()
-    print(f"ok: the shared parser's evaluator matches the RTL truth tables on "
-          f"{checked} vectors")
+    print(f"ok: the shared evaluator and independent catalog oracle match the "
+          f"RTL truth tables on {checked} vector/output pairs")
     check_arcs_against_liberty(arcs)
     print(f"ok: {len(arcs)} arcs, 0 gaps, all {len(g.cells())} cells, one per "
           f"`timing ()` group of the recorded TT Liberty")
