@@ -7,8 +7,10 @@ Maintained by the Guide triage role.
 
 ### 2026-12-04
 
+- **PR #274**: refactor: retire cocotb and check the catalog against Icarus directly
 - **PR #272**: refactor: remove the unused vendored sim/harness, keep its pin
 - **PR #268**: chore(loom): resync installed Loom to v0.20.84
+- **Issue #134** (closed): Remove the cocotb RTL truth-table harness: test_arcs.py already checks every rtl model against the catalog through iverilog (356 checks, one build, no venv)
 - **Issue #105** (closed): Remove or wire up the vendored sim/harness: 2,155 lines of Python with no experiment, no CI step, and no record
 
 ### 2026-12-03
