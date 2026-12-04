@@ -73,7 +73,8 @@ class Control(NamedTuple):
     dropped a state from, the measurement it untagged), which is what keeps a
     control from being satisfied by the right assertion firing about the wrong
     arc. `reproduces` names the silent failure mode the mutation stands for,
-    in the style of `sim/harness/corners.py`'s `sabotage()`.
+    after the origin harness's `sabotage()` controls (its `corners.py` is no
+    longer vendored here — decision record 0009).
     """
 
     name: str

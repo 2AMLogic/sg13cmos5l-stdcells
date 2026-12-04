@@ -3,32 +3,38 @@
 Origin: `2AMLogic/sg13g2-stdcells`, default branch `main`. This plan decides no
 spec parameter (those belong to #2) and chooses no PDK pin (that belongs to #4).
 
-`/reuse.lock.json` carries **one `imports[]` element per pinned commit**, and
-there are now two:
+`/reuse.lock.json` carries **one `imports[]` element per pinned commit that
+still has a vendored file**, plus a top-level `historical_pins[]` for a pin
+whose last vendored file has been removed. There is one of each:
 
 | Commit | Read at | Covers |
 |---|---|---|
-| `f450813c6a5eecf3cf67aaf899db90d11f4ee68c` | 2026-10-17 | the characterization harness, `sim/harness/` (10 files) |
+| `f450813c6a5eecf3cf67aaf899db90d11f4ee68c` | 2026-10-17 | the characterization harness, `sim/harness/` (10 files) — **retired**: removed by [decision record 0009](decision-records/0009-remove-vendored-sim-harness.md) (issue #105); no file is vendored at this commit any more, and it is listed under `historical_pins[]` |
 | `26935d337bdacf8f46ed59678e4d0c9725965408` | 2026-11-14 | the cell layout + netlist generators, `layout/vendor/sg13g2-stdcells/` (2 files) — issues #151, #165 |
 
-The second pin re-reads the origin at a later commit; it does **not** re-pin the
-harness, whose element is untouched. Rows below are tagged with the pin they
-were read at where it matters.
+The second pin re-reads the origin at a later commit; it did **not** re-pin the
+harness. Rows below are tagged with the pin they were read at where it matters.
 
 ## Per-file disposition
 
+The ten `sim/harness/` rows were "adopted" from 2026-10-17 (issue #3). They are
+**not applicable** since [decision record 0009](decision-records/0009-remove-vendored-sim-harness.md)
+(issue #105): the package was vendored byte-identical at `f450813c` and never
+given a consumer, so it was removed. The rows stay, so every file read at that
+pin is still accounted for.
+
 | Origin file | Disposition | Local path | Notes |
 |---|---|---|---|
-| `sim/harness/__init__.py` | adopted | `sim/harness/__init__.py` | vendored, byte-identical, sha256 in lock |
-| `sim/harness/cli.py` | adopted | `sim/harness/cli.py` | vendored, byte-identical |
-| `sim/harness/corners.py` | adopted | `sim/harness/corners.py` | vendored, byte-identical |
-| `sim/harness/evidence.py` | adopted | `sim/harness/evidence.py` | vendored, byte-identical |
-| `sim/harness/pdk.py` | adopted | `sim/harness/pdk.py` | vendored, byte-identical; PDK comes from a block-authored `sim/pdk.json` (#4) |
-| `sim/harness/report.py` | adopted | `sim/harness/report.py` | vendored, byte-identical |
-| `sim/harness/runner.py` | adopted | `sim/harness/runner.py` | vendored, byte-identical |
-| `sim/harness/testbench.py` | adopted | `sim/harness/testbench.py` | vendored, byte-identical |
-| `sim/harness/toolchain.py` | adopted | `sim/harness/toolchain.py` | vendored, byte-identical |
-| `sim/harness/README.md` | adopted | `sim/harness/README.md` | vendored, byte-identical |
+| `sim/harness/__init__.py` | not applicable — this block's simulation evidence is `klt sim` / `klt characterize` requests | none | was vendored byte-identical at `f450813c`; removed by record 0009 |
+| `sim/harness/cli.py` | not applicable — this block's simulation evidence is `klt sim` / `klt characterize` requests | none | was vendored byte-identical at `f450813c`; removed by record 0009 |
+| `sim/harness/corners.py` | not applicable — this block's simulation evidence is `klt sim` / `klt characterize` requests | none | was vendored byte-identical at `f450813c`; removed by record 0009 |
+| `sim/harness/evidence.py` | not applicable — this block's simulation evidence is `klt sim` / `klt characterize` requests | none | was vendored byte-identical at `f450813c`; removed by record 0009 |
+| `sim/harness/pdk.py` | not applicable — this block's simulation evidence is `klt sim` / `klt characterize` requests | none | was vendored byte-identical at `f450813c`; removed by record 0009. The block-authored `sim/pdk.json` (#4) is this repo's own and stays |
+| `sim/harness/report.py` | not applicable — this block's simulation evidence is `klt sim` / `klt characterize` requests | none | was vendored byte-identical at `f450813c`; removed by record 0009 |
+| `sim/harness/runner.py` | not applicable — this block's simulation evidence is `klt sim` / `klt characterize` requests | none | was vendored byte-identical at `f450813c`; removed by record 0009 |
+| `sim/harness/testbench.py` | not applicable — this block's simulation evidence is `klt sim` / `klt characterize` requests | none | was vendored byte-identical at `f450813c`; removed by record 0009 |
+| `sim/harness/toolchain.py` | not applicable — this block's simulation evidence is `klt sim` / `klt characterize` requests | none | was vendored byte-identical at `f450813c`; removed by record 0009 |
+| `sim/harness/README.md` | not applicable — this block's simulation evidence is `klt sim` / `klt characterize` requests | none | was vendored byte-identical at `f450813c`; removed by record 0009 |
 | `sim/README.md` | not applicable | `sim/README.md` | this repo keeps its own placeholder README |
 | `layout/README.md` | not applicable | `layout/README.md` | this repo keeps its own README |
 | `layout/toolchain.json` | diverged (template only) | `layout/toolchain.json` | taken as a template, not vendored, so it is not in the lock. This repo's copy carries its own `klt` pin (`klt.commit`, `klt.install_spec`, plus `klt.klt_required_commands`), set from the first `klt` commit verified on this PDK (issue #4). The origin's pin is not carried over. No decision record: a template is not a divergence from a shared file. |
@@ -41,15 +47,25 @@ no lock entry carries `"diverged"`.
 
 ## Decisions
 
-- **Vendored in place, not under `sim/harness/common/`.** The origin documents
-  `python -m sim.harness`-style entry points, and a `common/` subdirectory
-  would need them rewritten, which would create a divergence for no gain.
+- **Vendored in place, not under `sim/harness/common/` — superseded by
+  [decision record 0009](decision-records/0009-remove-vendored-sim-harness.md)
+  (issue #105): the harness is no longer vendored, so the choice is moot.** The
+  origin documents `python -m sim.harness`-style entry points, and a `common/`
+  subdirectory would need them rewritten, which would create a divergence for
+  no gain.
 - **Lock format.** `reuse.lock.json` follows the `imports[]` shape
   `{from, commit, mode, files:[{upstream, local, sha256}]}` used by
   `2AMLogic/gf180-usb2-phy/reuse.lock.json` for `mode: "vendored"`. The
   issue's two named consumers (`gf180-bandgap`, `sg13g2-bandgap`) carry only
   `in_tree` entries, so they do not show this shape. No schema or validator
   for it was found in `klayout-tools`.
+  - **`historical_pins[]` (this repo's one addition, record
+    0009).** A top-level list of `{from, commit}` for a pin whose last
+    vendored file has been removed. It is metadata for a later re-import, and
+    nothing in it is hashed: `scripts/check_reuse_lock.py` reads `imports[]`
+    alone. The retired pin is not kept as an `imports[]` element with an empty
+    `files[]`, because that script fails such an element closed — a check that
+    checks nothing must not report success.
 - **Cell layout generator: pinned 2026-11-14 (issue #151).** It landed upstream
   after the first pin, so it got its own `imports[]` element rather than extra
   files on the harness element — one element per commit. The generator retargets
@@ -73,8 +89,11 @@ no lock entry carries `"diverged"`.
 - `sim/harness/` has no `__main__.py`, so the documented
   `python -m sim.harness <cmd>` fails. The working form is
   `python -m sim.harness.cli <cmd>`. Filed as
-  2AMLogic/sg13g2-stdcells#4; the local copy stays byte-identical to the pin
-  until upstream fixes it.
+  2AMLogic/sg13g2-stdcells#4; the local copy stayed byte-identical to the pin
+  until [decision record 0009](decision-records/0009-remove-vendored-sim-harness.md)
+  (issue #105) removed it. **Superseded from this repo's side:** no copy of
+  the harness is vendored here any more, so nothing here waits on the upstream
+  fix. Kept because the gap is still the origin's.
 - `layout/gen_layouts.py` lists `nsd` in `OPTIONAL_LAYERS`, so `validate_layout`
   accepts a config without it, but the tap code requires it unconditionally — a
   config the validator passes then fails at exit 3 (`cannot place`) where exit 2
@@ -104,7 +123,11 @@ no lock entry carries `"diverged"`.
   `layout/gds/s5l_inv_1.gds`, `--check` exits 0, output byte-identical across
   independent runs (`npm run check:layout`, wired into `check:ci`).
 - [x] `python -c "import sim.harness"` and `python -m sim.harness.cli list`
-  run on the vendored copy (no PDK or ngspice needed).
-- [ ] Harness `selftest`: **deferred to #4.** It needs an experiment under
-  `sim/<experiment>/`, `sim/pdk.json` and a working ngspice plus PDK, which
-  are #4's deliverables. Tick this when #4 provides them.
+  ran on the vendored copy (no PDK or ngspice needed), until
+  [decision record 0009](decision-records/0009-remove-vendored-sim-harness.md)
+  (issue #105) removed the package.
+- [x] Harness `selftest`: **not applicable** — this block's simulation
+  evidence is `klt sim` / `klt characterize` requests. It was deferred to #4
+  on 2026-10-17; #4 closed with no experiment under the harness, and
+  [decision record 0009](decision-records/0009-remove-vendored-sim-harness.md)
+  (issue #105) removed the harness, so no experiment will run under it.

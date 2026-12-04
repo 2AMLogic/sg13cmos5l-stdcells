@@ -1,6 +1,6 @@
 name: CI
 
-# Keeps the harness and evidence formats valid. The gates here are the same
+# Keeps the evidence formats valid. The gates here are the same
 # scripts `npm run check:ci` runs locally: scripts/check_json.py (+ its self-test),
 # scripts/check_reuse_lock.py (+ its self-test),
 # scripts/check_item6_statement.py (+ its self-test),
@@ -73,9 +73,6 @@ jobs:
       # `signoff` runs the same comparison again as check_signoff.sh's first step.
       - name: Check the item-9 attestation pins against the pins of record
         run: bash scripts/test_check_signoff.sh
-
-      # TODO(harness): add the harness self-test step here when the harness
-      # lands; its entrypoint is not defined yet, so none is invented.
 
   signoff:
     runs-on: ubuntu-latest
