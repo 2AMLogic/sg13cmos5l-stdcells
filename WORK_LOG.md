@@ -7,7 +7,9 @@ Maintained by the Guide triage role.
 
 ### 2026-12-04
 
+- **PR #272**: refactor: remove the unused vendored sim/harness, keep its pin
 - **PR #268**: chore(loom): resync installed Loom to v0.20.84
+- **Issue #105** (closed): Remove or wire up the vendored sim/harness: 2,155 lines of Python with no experiment, no CI step, and no record
 
 ### 2026-12-03
 
