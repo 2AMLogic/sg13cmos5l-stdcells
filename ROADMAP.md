@@ -122,8 +122,7 @@ ratified spec to make a result pass.
 - **#28: item 6 citation.** The pinned grader needs a `Status:` line in
   `spec/target-spec.md`; adding it changes the ratified spec's hash and needs a
   decision record.
-- **#105, #117, #134:** removal proposals (vendored `sim/harness`, vendored
-  tiers document, cocotb harness).
+- **#117, #134:** removal proposals (vendored tiers document, cocotb harness).
 
 ## Not planned
 
