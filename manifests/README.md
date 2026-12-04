@@ -57,11 +57,7 @@ through a decision record and regenerates the signoff output in the same PR.
   audit commands (README has a Reproduce section and names `npm run check:ci`,
   CI runs `scripts/check_signoff.sh`, that script's own derivation of the
   envelopes to re-check includes item 10, `scripts/check_json.py` passes, no
-  klt *or* cocotb version literal is left under `scripts/` or `.github/`, and
-  the CI workflow reads the cocotb pin from `rtl/toolchain.json`). The two
-  cocotb checks are the enforcement behind issue #119: a one-pin-of-record
-  rule that only lives in prose is a rule that drifts back, as the klt literal
-  did (issue #112).
+  klt version literal is left under `scripts/` or `.github/`).
   `scripts/check_signoff.sh` re-runs
   `klt signoff --attest 10 --inventory ... --check ...` on it.
   Its `attest_envelopes` derives that list — item, inventory and envelope — from

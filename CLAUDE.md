@@ -7,8 +7,8 @@ transistor-level cells characterized into digital views — so both flows
 apply.
 
 - **PDK**: IHP SG13CMOS5L (open PDK, IHP-GmbH/IHP-Open-PDK, `ihp-sg13cmos5l`).
-  Analog: xschem + ngspice for per-cell characterization. Digital: cocotb +
-  Icarus, Yosys, OpenROAD for the functional models and the synthesis
+  Analog: xschem + ngspice for per-cell characterization. Digital: Icarus
+  Verilog for the functional models, Yosys and OpenROAD for the synthesis
   benchmark. Layout, DRC, and LVS through klayout-tools (`klt`).
 - **The metal stack is the point, and the risk.** SG13CMOS5L is CMOS-only
   with a shorter metal stack than SG13G2. Pin access, the routing grid, the

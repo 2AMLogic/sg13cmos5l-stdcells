@@ -94,12 +94,8 @@ jobs:
         run: scripts/check_signoff.sh
 
   design-rtl:
-    # PDK-free design and RTL checks: generator freshness (netlists, RTL models,
-    # characterization requests, functional testbenches), catalog, switch-level
-    # and cocotb + Icarus truth tables, the characterization self-tests, and the
-    # netlist-vs-RTL functional comparison against the committed report.
-    # Same commands as `npm run check:design-rtl`, and the same cocotb pin as
-    # `scripts/setup-env.sh` installs locally.
+    # PDK-free checks from `npm run check:design-rtl`. The functional gate
+    # compares Icarus truth tables with the catalog and the recorded netlist results.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -113,20 +109,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ngspice iverilog
-
-      # The full bring-up (scripts/setup-env.sh) is far too heavy for a job that
-      # needs only cocotb and Icarus, so this job keeps its own light venv -- but
-      # it reads the cocotb spec from the repo's one pin of record
-      # (rtl/toolchain.json) rather than carrying a version literal, exactly as
-      # the signoff job reads the klt pin from layout/toolchain.json. No version
-      # literal belongs in this workflow.
-      - name: Create venv with cocotb at the repo pin (rtl/toolchain.json)
-        run: |
-          cocotb_spec="$(python3 -I -c 'import json; print(json.load(open("rtl/toolchain.json"))["cocotb"]["install_spec"])')"
-          test -n "$cocotb_spec"
-          echo "installing $cocotb_spec"
-          python3 -m venv .venv
-          .venv/bin/pip install "$cocotb_spec"
 
       - name: Catalog is 40 distinct well-formed cells
         run: python3 design/check_catalog.py
@@ -156,11 +138,6 @@ jobs:
       - name: Switch-level truth tables, generator and characterization unit tests
         run: python3 -m unittest design/test_check_catalog.py design/tests/test_gen_netlists.py design/tests/test_gen_item1_inventory.py rtl/tests/test_gen_models.py sim/characterize/test_margin.py sim/characterize/test_check_lib_coverage.py
 
-      - name: Exhaustive cocotb + Icarus truth tables of all models
-        run: .venv/bin/python rtl/tests/run_tests.py
-
-      # Covers verification/functional/gen_functional.py --check (its first
-      # step) and test_arcs.py (its last), so neither needs a step of its own.
       # The netlist side is the committed records/tt.report.json: no PDK, no
       # SPICE run.
       - name: Functional testbenches fresh; netlist-vs-RTL compare and arcs

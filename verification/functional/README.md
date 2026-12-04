@@ -26,14 +26,13 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
 - `test_functional.sh` — freshness (`gen_functional.py --check` **and**
   `compare.py --check`), all-40-cells coverage, real pass, the wrong-truth-table
   negative control, a stale-record negative control for the gate itself, then
-  `test_arcs.py` and finally `test_arcs.py --negative-control`. It only reads
-  the records; a passing or failing run leaves `git status` clean.
-- `test_arcs.py` — cross-checks the derived arc list two ways: the evaluator
-  that derives it (the pinned upstream generator's `evaluate`, re-exported by
-  `design/gen_netlists.py` behind the one shared
-  Liberty-function parser the RTL models are generated from too) must reproduce
-  the iverilog RTL truth tables on every one of the 356 vectors, and the arc
-  count must equal the number of `timing ()` groups in the recorded TT Liberty
+  `test_arcs.py`, `test_catalog_oracle.py` and `test_arcs.py --negative-control`.
+  The catalog-oracle test makes the shared parser read NAND as AND and checks
+  that the independent oracle rejects the resulting temporary RTL models.
+- `test_arcs.py` compares the Icarus truth tables against both the shared arc
+  evaluator and a Python evaluation of the raw catalog expressions on all 356
+  vector/output pairs. The arc count must equal the number of `timing ()`
+  groups in the recorded TT Liberty
   (106). Then, if the corner report exists, that every arc is measured, limited
   and spec-row tagged at every ratified corner. Pass/fail of the arcs themselves
   is printed, not asserted — a recorded overshoot is evidence, not a broken test.
@@ -426,7 +425,3 @@ klt sim verification/functional/corner_states.request.json --backend batch \
     --report-out verification/functional/records/corner_states.report.json
 python3 verification/functional/test_arcs.py
 ```
-
-Note: the RTL side runs iverilog directly rather than `klt functional-verification`
-because cocotb is not installed on the build host (host tools are not modified);
-the exhaustive-vector comparison is equivalent for combinational cells.

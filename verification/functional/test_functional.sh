@@ -103,6 +103,7 @@ rm -f "$STALE_FIXTURE" "$STALE_ERR"
 echo "ok: stale-record control goes red on a doctored temporary copy, names it stale, and leaves it untouched"
 
 python3 test_arcs.py
+python3 test_catalog_oracle.py
 
 # The negative controls for test_arcs.py's assertions (issues #148, #244).
 # Fifteen mutations -- five of the arc_states() enumeration, five of the
