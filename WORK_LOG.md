@@ -5,6 +5,11 @@ Maintained by the Guide triage role.
 
 ## Entries
 
+### 2026-12-05
+
+- **PR #277**: chore(loom): resync installed Loom to v0.20.92
+- **PR #275**: chore(loom): resync installed Loom to v0.20.87
+
 ### 2026-12-04
 
 - **PR #274**: refactor: retire cocotb and check the catalog against Icarus directly
