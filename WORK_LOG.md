@@ -5,6 +5,10 @@ Maintained by the Guide triage role.
 
 ## Entries
 
+### 2026-12-06
+
+- **Issue #280** (closed): Track the Loom release containing the installed migration test fix for #279
+
 ### 2026-12-05
 
 - **PR #277**: chore(loom): resync installed Loom to v0.20.92
