@@ -8,6 +8,7 @@
     "LICENSE",
     ".github/workflows/ci.yml",
     "scripts/check_design_rtl.sh",
+    "package.json",
     "scripts/check_json.py",
     "scripts/check_signoff.sh",
     "scripts/check_item6_statement.py",
