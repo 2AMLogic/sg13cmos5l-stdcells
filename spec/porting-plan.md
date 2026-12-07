@@ -5,15 +5,17 @@ spec parameter (those belong to #2) and chooses no PDK pin (that belongs to #4).
 
 `/reuse.lock.json` carries **one `imports[]` element per pinned commit that
 still has a vendored file**, plus a top-level `historical_pins[]` for a pin
-whose last vendored file has been removed. There is one of each:
+whose last vendored file has been removed or updated.
 
 | Commit | Read at | Covers |
 |---|---|---|
 | `f450813c6a5eecf3cf67aaf899db90d11f4ee68c` | 2026-10-17 | the characterization harness, `sim/harness/` (10 files) — **retired**: removed by [decision record 0009](decision-records/0009-remove-vendored-sim-harness.md) (issue #105); no file is vendored at this commit any more, and it is listed under `historical_pins[]` |
-| `26935d337bdacf8f46ed59678e4d0c9725965408` | 2026-11-14 | the cell layout + netlist generators, `layout/vendor/sg13g2-stdcells/` (2 files) — issues #151, #165 |
+| `26935d337bdacf8f46ed59678e4d0c9725965408` | 2026-11-14 | original shared pin for the layout and netlist generators (#151, #165), now in `historical_pins[]` |
+| `b1773cd40f95d546ceae380941e9e4b0b9ff1a46` | 2026-12-07 | current layout generator |
+| `73c8294be16a063d9c79de6ecd2c9d63b65bed63` | 2026-12-07 | current netlist generator, preserving the characterized transistor finger counts |
 
-The second pin re-reads the origin at a later commit; it did **not** re-pin the
-harness. Rows below are tagged with the pin they were read at where it matters.
+The [placement census](../layout/census.md) records the results for the
+vendored pair and for both generators at the upstream layout commit.
 
 ## Per-file disposition
 
@@ -38,8 +40,8 @@ pin is still accounted for.
 | `sim/README.md` | not applicable | `sim/README.md` | this repo keeps its own placeholder README |
 | `layout/README.md` | not applicable | `layout/README.md` | this repo keeps its own README |
 | `layout/toolchain.json` | diverged (template only) | `layout/toolchain.json` | taken as a template, not vendored, so it is not in the lock. This repo's copy carries its own `klt` pin (`klt.commit`, `klt.install_spec`, plus `klt.klt_required_commands`), set from the first `klt` commit verified on this PDK (issue #4). The origin's pin is not carried over. No decision record: a template is not a divergence from a shared file. |
-| `layout/gen_layouts.py` | adopted | `layout/vendor/sg13g2-stdcells/layout/gen_layouts.py` | vendored, byte-identical at `26935d33`. Under `vendor/` because the file resolves its netlist-generator import relative to its own grandparent, so the upstream `layout/` + `design/` shape has to be preserved under one root — and that root cannot be the repo root without overwriting this repo's local `design/gen_netlists.py`. Driven by this repo's `layout/sg13cmos5l-cells.config.json`. |
-| `design/gen_netlists.py` | adopted | `layout/vendor/sg13g2-stdcells/design/gen_netlists.py` | vendored, byte-identical at `26935d33`. Adopted as the one netlist engine by issue #165 (decision record 0006): the pre-pin local copy of this file — the recorded divergence of 0003 — was deleted, and `design/gen_netlists.py` is now the SG13CMOS5L adapter that merges `design/cells.json` with the layout config's `process` sizing and delegates to the vendored engine. The engine is imported by the vendored `gen_layouts.py`, driven by the adapter, and (through the adapter's re-exported `parse`/`evaluate`) by `rtl/gen_models.py`. |
+| `layout/gen_layouts.py` | adopted | `layout/vendor/sg13g2-stdcells/layout/gen_layouts.py` | vendored, byte-identical at `b1773cd4`. Under `vendor/` because the file resolves its netlist-generator import relative to its own grandparent, so the upstream `layout/` + `design/` shape has to be preserved under one root — and that root cannot be the repo root without overwriting this repo's local `design/gen_netlists.py`. Driven by this repo's `layout/sg13cmos5l-cells.config.json`. |
+| `design/gen_netlists.py` | adopted | `layout/vendor/sg13g2-stdcells/design/gen_netlists.py` | vendored, byte-identical at `73c8294b`. Adopted as the one netlist engine by issue #165 (decision record 0006): the pre-pin local copy of this file — the recorded divergence of 0003 — was deleted, and `design/gen_netlists.py` is now the SG13CMOS5L adapter that merges `design/cells.json` with the layout config's `process` sizing and delegates to the vendored engine. The engine is imported by the vendored `gen_layouts.py`, driven by the adapter, and (through the adapter's re-exported `parse`/`evaluate`) by `rtl/gen_models.py`. |
 | `layout/example_config.json` | not applicable (template only) | `layout/sg13cmos5l-cells.config.json` | read as a template, not vendored, so it is not in the lock. Every layer number and rule value in this repo's config was read from the SG13CMOS5L PDK at the `/sim/pdk.json` pin and carries its citation in `layout._citations`; `rail_width_nm` is this repo's ratified 440 nm, not the origin example's 160 nm. Same treatment as `layout/toolchain.json`. |
 
 No vendored file differs from upstream, so no decision record is needed and
@@ -78,11 +80,8 @@ no lock entry carries `"diverged"`.
   the repo keeps no second copy of either. The committed netlists were
   regenerated; bodies are byte-identical, header line 2 drops the "sg13_lv
   devices" phrase the engine does not emit.
-- **The origin's `nsd` layer is required, not optional.** The generator lists
-  `nsd` in `OPTIONAL_LAYERS` but its placer refuses without it (the tap is drawn
-  as a well tie, `activ & nsd`). The config carries `nsd` as `7/0`. The
-  validator/placer disagreement is an upstream defect
-  (2AMLogic/sg13g2-stdcells#80), never a local edit to a vendored file.
+- **Well ties.** The layout generator requires `nsd` for the well tie
+  (`activ & nsd`). The SG13CMOS5L configuration maps it to `7/0`.
 
 ## Gaps found in the origin
 
@@ -94,19 +93,18 @@ no lock entry carries `"diverged"`.
   (issue #105) removed it. **Superseded from this repo's side:** no copy of
   the harness is vendored here any more, so nothing here waits on the upstream
   fix. Kept because the gap is still the origin's.
-- `layout/gen_layouts.py` lists `nsd` in `OPTIONAL_LAYERS`, so `validate_layout`
-  accepts a config without it, but the tap code requires it unconditionally — a
-  config the validator passes then fails at exit 3 (`cannot place`) where exit 2
+- At `26935d33`, `layout/gen_layouts.py` listed `nsd` in `OPTIONAL_LAYERS`, so `validate_layout`
+  accepted a config without it, but the tap code required it unconditionally. The
+  config passed validation and then failed at exit 3 (`cannot place`) where exit 2
   (`invalid config`) is the honest code. Filed as
-  2AMLogic/sg13g2-stdcells#80; the local copy stays byte-identical to the pin
-  until upstream fixes it.
+  2AMLogic/sg13g2-stdcells#80; the current layout pin validates `nsd` as a required layer.
 
 ## Verification status
 
-- [x] `reuse.lock.json` pins a full 40-hex commit reachable on the origin's
+- [x] `reuse.lock.json` pins full 40-hex commits reachable on the origin's
   default branch; every vendored file's `sha256` equals the upstream blob at
-  that commit and the local copy. Re-verified for the `26935d33` element on
-  2026-11-14 from an independent clone (`git merge-base --is-ancestor` against
+  its recorded commit and the local copy. Verified for both generator pins on
+  2026-12-07 from an independent clone (`git merge-base --is-ancestor` against
   `origin/main`, then `git show <commit>:<path> | sha256sum` for both files).
   The local-copy half is now enforced on every run by
   `scripts/check_reuse_lock.py` (`check:reuse-lock`, wired into `check:ci`);
@@ -120,7 +118,7 @@ no lock entry carries `"diverged"`.
   and header line 1 byte-identical; only header line 2 moved (the "sg13_lv
   devices" phrase), and the netlists were regenerated on top of it.
 - [x] The vendored layout generator runs on this repo's config: writes
-  `layout/gds/s5l_inv_1.gds`, `--check` exits 0, output byte-identical across
+  six streams in `layout/gds/`, `--check` exits 0, output byte-identical across
   independent runs (`npm run check:design-rtl`, wired into `check:ci`).
 - [x] `python -c "import sim.harness"` and `python -m sim.harness.cli list`
   ran on the vendored copy (no PDK or ngspice needed), until

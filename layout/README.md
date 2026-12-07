@@ -8,9 +8,10 @@ pinned reference and driven by this repo's SG13CMOS5L configuration:
 
 | Path | What it is | Owner |
 |---|---|---|
-| [`vendor/sg13g2-stdcells/`](vendor/sg13g2-stdcells) | the origin's `gen_layouts.py` + `gen_netlists.py`, vendored byte-identical at the commit in [`/reuse.lock.json`](../reuse.lock.json) | `2AMLogic/sg13g2-stdcells` — **never edited here** |
-| [`sg13cmos5l-cells.config.json`](sg13cmos5l-cells.config.json) | the SG13CMOS5L configuration: row geometry, layer map, 15 rule values, cell list | this repo |
+| [`vendor/sg13g2-stdcells/`](vendor/sg13g2-stdcells) | the origin's `gen_layouts.py` + `gen_netlists.py`, vendored byte-identical at their respective commits in [`/reuse.lock.json`](../reuse.lock.json) | `2AMLogic/sg13g2-stdcells` — **never edited here** |
+| [`sg13cmos5l-cells.config.json`](sg13cmos5l-cells.config.json) | the SG13CMOS5L configuration: row geometry, layer map, cited design rules, placed cells | this repo |
 | [`gds/`](gds) | the generated GDS, one per config cell | generator output |
+| [`census.md`](census.md) | placement results and generator diagnostics for all 40 catalog cells, with reproduction commands | this repo |
 
 ```bash
 # regenerate
@@ -40,7 +41,7 @@ no edit to either file.
 
 The generator **retargets to SG13CMOS5L by configuration alone**, and
 `s5l_inv_1` **places on the ratified 3.36 µm row**. Measured on this host at the
-pinned generator commit and the PDK pin in [`/sim/pdk.json`](../sim/pdk.json)
+original generator commit `26935d33` and the PDK pin in [`/sim/pdk.json`](../sim/pdk.json)
 (`f7bca32694fe3d58be0cc7d9df4b9f5db7161a14`):
 
 - `--out layout/gds` exits `0`; `--check` exits `0` and prints `1 GDS fresh`.
@@ -105,15 +106,14 @@ message. `nsd` is `7/0` in this PDK (`layers_def.drc:131`,
 rather than overlap — `psd` runs −380…170 nm and `nsd` 170…1270 nm on the VSS
 side — because `psd` over `nsd` is not a mask either tool can resolve.
 
-`OPTIONAL_LAYERS` still lists `nsd`, so the *validator* accepts a config without
-it and the *placer* then rejects it — exit 3 (`cannot place`) where exit 2
-(`invalid config`) is the honest code. Filed upstream as
-[`2AMLogic/sg13g2-stdcells#80`](https://github.com/2AMLogic/sg13g2-stdcells/issues/80);
-the vendored copy stays byte-identical to the pin until upstream fixes it.
+At `26935d33`, the validator accepted a config without `nsd` and the placer
+rejected it. The current pin requires the layer during config validation.
+The original finding was filed as
+[`2AMLogic/sg13g2-stdcells#80`](https://github.com/2AMLogic/sg13g2-stdcells/issues/80).
 
 ### Four cited rules are not implemented in the default deck
 
-Each of the 15 rule values carries its citation in the config's
+Each of the probe's 15 rule values carries its citation in the config's
 `layout._citations`. Eleven resolve to a rule implemented in the default deck's
 `feol/`/`beol/` rule files. Four — `Gat.c` (poly end cap), `NW.c`, `NW.e`
 (the well-tie enclosure the tap needs) and `pSD.c` — have values in
