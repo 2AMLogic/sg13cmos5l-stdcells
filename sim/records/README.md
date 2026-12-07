@@ -52,5 +52,7 @@ The current real-model truth-table check is `verification/functional/` (issue
 #82): the same 40 cells and 356 vector x output checks, run as one
 single-corner `klt sim` request with a `klt` report
 (`verification/functional/records/tt.report.json`) and a negative control.
-That is the record the manifest cites (`manifests/sg13cmos5l-stdcells.json`,
-item 5), and it is what to run to re-derive this result today.
+It is what to run to re-derive this result today. The manifest's item-5
+citation is described in `manifests/README.md`: it is the three-corner
+timing-arc sweep, `verification/functional/records/corners.report.json`, not
+this TT report.
