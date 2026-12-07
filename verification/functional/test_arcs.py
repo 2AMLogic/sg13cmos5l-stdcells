@@ -319,7 +319,10 @@ def check_state_report(states: list[dict], report: dict) -> None:
     the whole seam the report-side negative controls need: a control injects a
     mutated copy in memory instead of doctoring the committed record on disk
     and restoring it afterwards (issue #148). The shape itself is
-    `check_arc_report`, shared with the single-state record.
+    `check_arc_report`, shared with the single-state record. Opens no file:
+    the comparison against the single-state record is `print_state_comparison`,
+    which `run_checks` calls with the two copies it already validated, so the
+    numbers it prints come from the reads that were checked (issue #288).
     """
     want = check_arc_report(states, report, name=g.arc_state_meas_name,
                             label="all-state report",
@@ -334,8 +337,6 @@ def check_state_report(states: list[dict], report: dict) -> None:
         print(f"  {corner['corner_id']}: {corner['status']}, "
               f"{len(corner['measurements']) - len(bad)}/{len(want)} pass"
               + (f"; over the bound: {', '.join(bad)}" if bad else ""))
-    if REPORT.exists():
-        print_state_comparison(states, report, json.loads(REPORT.read_text()))
 
 
 def print_state_comparison(states: list[dict], state_report: dict,
@@ -472,14 +473,19 @@ def run_checks() -> int:
     print(f"ok: {len(arcs)} arcs, 0 gaps, all {len(g.cells())} cells, one per "
           f"`timing ()` group of the recorded TT Liberty")
     check_arc_states(arcs, states, rtl)
+    single = state = None
     if REPORT.exists():
-        check_report(arcs, json.loads(REPORT.read_text()))
+        single = json.loads(REPORT.read_text())
+        check_report(arcs, single)
     else:
         print(f"skip: {REPORT.relative_to(ROOT)} not recorded yet")
     if STATE_REPORT.exists():
-        check_state_report(states, json.loads(STATE_REPORT.read_text()))
+        state = json.loads(STATE_REPORT.read_text())
+        check_state_report(states, state)
     else:
         print(f"skip: {STATE_REPORT.relative_to(ROOT)} not recorded yet")
+    if single is not None and state is not None:
+        print_state_comparison(states, state, single)
     return 0
 
 

@@ -123,13 +123,21 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
   start of the diagnosis (an expectation written with a leading `^`), because
   `report` is a tail of `all-state report` and a bare substring would let a
   `check_report` passing the all-state label read as its own. The run ends
-  with two self-checks of that machinery: the table is run twice in one
-  process and must give the same fifteen verdicts (no control leaks into
-  another's inputs),
-  and a **shadow probe** — the `name_collision` control built the obvious way,
+  with two self-checks of that machinery, and one of the seam it guards: the
+  table is run twice in one process and must give the same fifteen verdicts
+  (no control leaks into another's inputs);
+  a **shadow probe** — the `name_collision` control built the obvious way,
   by mutating `side` rather than `side_order` — must be reported *shadowed*
   rather than rejected, since the oracle comparison reads `side` and catches
-  it before the name-uniqueness check it nominally targets. Refused with
+  it before the name-uniqueness check it nominally targets; and an **I/O
+  probe** (issue #288) refuses every file open and hands each checker the
+  unmutated parsed record, which it must validate. Taking a parsed record is
+  only a complete seam if the checker then opens nothing else: until #288
+  `check_state_report` silently re-read the committed single-state record to
+  print the cross-record comparison, so an in-memory caller still needed that
+  file on disk, and the normal path could compare a second read rather than
+  the one it had validated. `run_checks` now prints the comparison from the
+  two copies it validated, once both pass. Refused with
   `--checks`: a control run asserts the checks *fail*, so its exit code means
   the opposite of a normal pass's.
 - `arc_controls.py` — the harness behind `test_arcs.py --negative-control`,
