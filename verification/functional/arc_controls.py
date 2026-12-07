@@ -42,6 +42,14 @@ module has no CLI of its own. It imports `test_arcs` back for the checks it
 mutates copies of, so `test_arcs.py` imports it lazily, inside `main()`. Every
 control runs over a deep copy in memory, so no control writes to, doctors, or
 restores any committed record.
+
+That seam is only as good as the checkers make it: a checker that takes a
+parsed record and then opens something else still depends on the caller's
+filesystem. Until issue #288 `check_state_report` re-read the committed
+single-state record to print the cross-record comparison. `run_checks` now
+prints it from the two copies it validated, and `run_io_probe` holds that
+line -- with every file open refused, each checker must validate the parsed
+record it is handed.
 """
 from __future__ import annotations
 
@@ -52,6 +60,7 @@ import json
 import sys
 from pathlib import Path
 from typing import Callable, NamedTuple
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -489,8 +498,49 @@ def run_control(control: Control, ctx: dict) -> tuple[str, str]:
     return "quiet", ""
 
 
+def run_io_probe(ctx: dict) -> list[tuple[str, str]]:
+    """Refuse every file open and hand each report checker its parsed record.
+
+    The parsed-report seam the controls above inject through is only complete
+    if a checker, once handed a record, opens nothing else. Until issue #288
+    `check_state_report` silently re-read the committed single-state record
+    to print the cross-record comparison, so an in-memory caller still needed
+    that file on disk and the normal path compared a second read rather than
+    the one it had validated. `run_checks` now prints the comparison from the
+    copies it validated; this probe holds that line.
+
+    Returns one `(record, diagnosis)` per checker that opened a file, so the
+    caller can name it; empty when neither did. Only `OSError` is a leak: the
+    records are the unmutated ones, so a `SystemExit` here would mean one of
+    them fails validation outright, which is not this probe's to classify.
+    `Path.open` and the `open` builtin are both replaced: every `pathlib`
+    read goes through the former, a bare `open()` is the latter.
+    """
+    checkers = (
+        ("all-state",
+         lambda: ta.check_state_report(ctx["states"], ctx["report"])),
+        ("single-state",
+         lambda: ta.check_report(ctx["arcs"], ctx["single_report"])),
+    )
+
+    def refuse(target, *args, **kwargs):
+        raise PermissionError(13, "refused by the I/O probe", str(target))
+
+    leaks = []
+    for record, check in checkers:
+        with (patch.object(Path, "open", refuse),
+              patch("builtins.open", refuse),
+              contextlib.redirect_stdout(io.StringIO())):
+            try:
+                check()
+            except OSError as exc:
+                leaks.append((record, " ".join(str(exc).split())))
+    return leaks
+
+
 def run_negative_controls() -> int:
-    """Run every control twice, then the shadow probe. Exit 0 only if all bite."""
+    """Run every control twice, then the shadow and I/O probes. Exit 0 only if
+    every control bites, the shadow probe is shadowed and no file is opened."""
     ctx = control_context()
     by_target = {t: sum(c.target == t for c in CONTROLS)
                  for t in ("enumeration", "report", "single_report")}
@@ -541,6 +591,21 @@ def run_negative_controls() -> int:
           "rejected -- it is caught by the oracle state-list comparison "
           "before the name-collision check it targets, so it would prove "
           "nothing about name uniqueness")
+
+    leaks = run_io_probe(ctx)
+    for record, diag in leaks:
+        print(f"FAIL: the {record} report checker opened a file after being "
+              f"handed a parsed record: {diag}. A checker that re-reads a "
+              "committed record is a hidden dependency on the caller's "
+              "filesystem, and may compare a different read than the one it "
+              "validated; the cross-record comparison belongs to run_checks, "
+              "which prints it from the copies it already validated",
+              file=sys.stderr)
+    if leaks:
+        return EXIT_CONTROL_QUIET
+    print("  ok: I/O probe -- with every file open refused, both report "
+          "checkers validate the parsed record they are handed, so an "
+          "in-memory caller needs neither committed record on disk")
 
     if failed:
         for c, verdict, diag in failed:
