@@ -5,7 +5,7 @@ Functional Verilog models, one per cell in `design/cells.json` (40 files,
 pins.
 
     python3 rtl/gen_models.py            # regenerate rtl/*.v from the catalog
-    python3 rtl/gen_models.py --check    # exit 1 if any model is missing or stale
+    python3 rtl/gen_models.py --check    # exit 1 if any model is missing, stale or stray
 
 Run the generator unit tests and the exhaustive functional check from the repo root:
 

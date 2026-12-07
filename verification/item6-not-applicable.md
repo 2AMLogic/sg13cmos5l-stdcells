@@ -7,7 +7,7 @@ statement accounts for every row of the Parameters table in
 `not_applicable` for this block.
 
 Written against `spec/target-spec.md` with
-`SHA-256: cf2688fb8414feb158a8f0b11c67a2d79026a9b3343c64b5d5cf98f8c5d817b0`.
+`SHA-256: 105f689ea5d7e6c269f031370c935743f59a8a4968e4706faf650e10da80333a`.
 
 `scripts/check_item6_statement.py` fails when that hash no longer matches the
 spec, or when the first column of the table below differs from the spec's
@@ -56,13 +56,16 @@ no longer applies and that row needs `klt yield` evidence.
 - Hash re-recorded after the spec gained a prose pointer to decision record 0002
   under the Combinational cells rationale (PR #39). The Parameters table rows
   are unchanged, so the accounting above is unchanged.
+- Hash re-recorded after the spec gained its `**Status**: ratified` metadata
+  paragraph (decision record 0010, issue #28). The Parameters table rows are
+  unchanged, so the accounting above and the JSON form are unchanged.
 
-## Pending
+## Citation
 
 `verification/item6-not-applicable.json` is this table in the JSON form
 `klt signoff` grades (`python3 scripts/check_item6_statement.py --write-json`
 regenerates it; the check fails when it drifts from the table). The block
-manifest does not yet cite item 6, because klt 0.9.0 reads a markdown spec only
-if the file carries a `Status: <value>` line, and `spec/target-spec.md` has
-none. Adding it changes the ratified spec (and its hash), so it needs a
-decision record. Issue #28 stays open.
+manifest cites that file, with `spec/target-spec.md` (markdown table,
+`Parameter` as the id column), as item 6's `not_applicable` evidence, each
+bound by content hash. `manifests/sg13cmos5l-stdcells.signoff.json` is the
+regenerated `klt signoff` output, in which item 6 reads `not_applicable`.

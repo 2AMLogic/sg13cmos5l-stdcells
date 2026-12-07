@@ -5,7 +5,9 @@
   `spec/target-spec.md`. Checked by `scripts/check_item6_statement.py`.
 - `item6-not-applicable.json` — the same per-row table as JSON, the form
   `klt signoff` grades; generated from the markdown with
-  `scripts/check_item6_statement.py --write-json`.
+  `scripts/check_item6_statement.py --write-json`. The block manifest cites
+  it, with the spec, as item 6's `not_applicable` evidence
+  (`manifests/README.md`).
 - `item1-attest.json` — T1 item 1 (design sources) attestation envelope from
   `klt signoff --attest 1 --inventory design/item1-inventory.json`: 40
   netlists and 40 Verilog models, each with its generator's `--check`.

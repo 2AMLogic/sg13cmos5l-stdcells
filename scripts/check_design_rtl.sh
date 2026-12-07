@@ -27,13 +27,13 @@ python3 design/gen_item1_inventory.py --check
 python3 sim/characterize/gen_requests.py --check
 
 # The committed layout GDS is generated too (from the layout config, by the
-# vendored generator), so it gets the same freshness gate. It was `check:layout`,
-# an npm-only entry that `check:ci` ran and no CI job did: a PR that edited the
+# SG13CMOS5L adapter over the vendored generator), so it gets the same
+# freshness gate. It was `check:layout`, an npm-only entry that `check:ci` ran and no CI job did: a PR that edited the
 # row geometry or a rule value landed with CI green and a stale GDS (issue #291).
 # `--check` writes nothing.
-python3 -I layout/vendor/sg13g2-stdcells/layout/gen_layouts.py --config layout/sg13cmos5l-cells.config.json --out layout/gds --check
+python3 -I layout/gen_layouts.py --out layout/gds --check
 
-python3 -m unittest design/test_check_catalog.py design/tests/test_gen_netlists.py design/tests/test_gen_item1_inventory.py rtl/tests/test_gen_models.py sim/characterize/test_margin.py sim/characterize/test_check_lib_coverage.py
+python3 -m unittest design/test_check_catalog.py layout/tests/test_gen_layouts.py design/tests/test_gen_netlists.py design/tests/test_gen_item1_inventory.py rtl/tests/test_gen_models.py sim/characterize/test_margin.py sim/characterize/test_check_lib_coverage.py
 
 # The netlist side is the committed records/tt.report.json: no PDK, no SPICE
 # run.

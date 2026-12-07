@@ -4,7 +4,7 @@
   "evidence": {
     "1": {
       "file": "verification/item1-attest.json",
-      "content_hash": "sha256:50f9d6acd0e78cc93a1be5affcdeb1f863841e25b092fcc9fe08ec44c07b82fb"
+      "content_hash": "sha256:b330295419bb1cfd162fd482370650dbcc7a1498fce0f0a960ee13b60c090869"
     },
     "5": {
       "file": "verification/functional/records/corners.report.json",
@@ -12,6 +12,20 @@
       "rows": [
         "t_stage_delay_grid_bound"
       ]
+    },
+    "6": {
+      "not_applicable": {
+        "spec": {
+          "file": "spec/target-spec.md",
+          "content_hash": "sha256:105f689ea5d7e6c269f031370c935743f59a8a4968e4706faf650e10da80333a",
+          "format": "markdown-table",
+          "id_column": "Parameter"
+        },
+        "statement": {
+          "file": "verification/item6-not-applicable.json",
+          "content_hash": "sha256:7f403f7bd2ffddd52486bb563bd39b8f8e7e0405351fbc160d3b8a5fb30383de"
+        }
+      }
     },
     "9": {
       "file": "sim/attest/item9.envelope.json",

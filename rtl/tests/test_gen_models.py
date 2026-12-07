@@ -21,6 +21,20 @@ class GenModelsTest(unittest.TestCase):
             (out / "s5l_bogus_1.v").write_text("")
             self.assertEqual(gm.main(["--check", "--outdir", d]), 1)
 
+    def test_write_creates_a_missing_outdir(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = pathlib.Path(d) / "missing" / "nested"
+            self.assertEqual(gm.main(["--outdir", str(out)]), 0)
+            self.assertEqual(gm.main(["--check", "--outdir", str(out)]), 0)
+
+    def test_write_prunes_a_stray_model(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(gm.main(["--outdir", d]), 0)
+            stray = pathlib.Path(d) / "s5l_bogus_1.v"
+            stray.write_text("")
+            self.assertEqual(gm.main(["--outdir", d]), 0)
+            self.assertFalse(stray.exists())
+
     def test_operators(self):
         self.assertEqual(gm.to_verilog(gm.parse("!(A+!B_N)", {"A", "B_N"})), "~(A | ~B_N)")
         self.assertEqual(gm.to_verilog(gm.parse("(A^B)", {"A", "B"})), "(A ^ B)")

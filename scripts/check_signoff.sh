@@ -112,7 +112,10 @@ PY
 # Anything it cannot resolve is a failure, never a dropped row: a re-check that
 # silently covers nothing is the bug this replaces. A cited file that is not an
 # attestation envelope (item 5's `klt sim` report) is not a row and not an
-# error -- `klt signoff --attest` is not how that one is checked.
+# error -- `klt signoff --attest` is not how that one is checked. Item 6's
+# `not_applicable` entry (issue #28) is the same case twice over: it names no
+# `file` of its own but a `spec` and a `statement`, and the spec is the
+# ratified target spec read as a markdown table, so it is not JSON at all.
 attest_envelopes() {
   python3 -I - "${1:-.}" "$2" <<'ENV'
 import json
@@ -133,6 +136,16 @@ def load(path):
         return None
 
 
+def readable(path):
+    """Whether ROOT/path exists and opens for reading, whatever its format."""
+    try:
+        with open(f"{ROOT}/{path}", "rb"):
+            pass
+    except OSError:
+        return False
+    return True
+
+
 manifest = load(MANIFEST)
 if not isinstance(manifest, dict) or not isinstance(manifest.get("evidence"), dict):
     print(f"error: cannot read an evidence map from {MANIFEST}", file=sys.stderr)
@@ -141,30 +154,56 @@ if not isinstance(manifest, dict) or not isinstance(manifest.get("evidence"), di
 rows = []
 broken = 0
 for item, entry in manifest["evidence"].items():
-    cited = entry.get("file") if isinstance(entry, dict) else None
-    if not isinstance(cited, str):
-        print(f"error: {MANIFEST} evidence item {item} names no file",
-              file=sys.stderr)
-        broken += 1
-        continue
-    evidence = load(cited)
-    if not isinstance(evidence, dict):
-        print(f"error: {MANIFEST} cites {cited} for item {item}, which is "
-              "missing or is not a readable JSON object", file=sys.stderr)
-        broken += 1
-        continue
-    attestation = evidence.get("attestation")
-    if not isinstance(attestation, dict) or attestation.get("producer") != PRODUCER:
-        continue
-    t1_item = evidence.get("t1_item")
-    inventory = evidence.get("source")
-    if not isinstance(t1_item, int) or not isinstance(inventory, str):
-        print(f"error: {cited} is a `{PRODUCER}` envelope but does not name both "
-              "its t1_item and its source inventory, so it cannot be re-checked",
-              file=sys.stderr)
-        broken += 1
-        continue
-    rows.append((t1_item, inventory, cited))
+    # What the entry cites, and whether a cited file must be a JSON object.
+    # Every entry but item 6's `not_applicable` form names one `file`, an
+    # evidence document `klt signoff` parses as JSON. The `not_applicable`
+    # form names a `spec` and a `statement`, and the spec may be the ratified
+    # target spec read as a markdown table -- so for those two, a document
+    # that is not an attestation envelope need only exist; `klt signoff`
+    # grades their content and hashes.
+    if isinstance(entry, dict) and "not_applicable" in entry:
+        json_object_required = False
+        form = entry["not_applicable"]
+        cited = []
+        for label in ("spec", "statement"):
+            ref = form.get(label) if isinstance(form, dict) else None
+            named = ref.get("file") if isinstance(ref, dict) else None
+            if isinstance(named, str) and named:
+                cited.append(named)
+            else:
+                print(f"error: {MANIFEST} evidence item {item} cites no "
+                      f"{label} file", file=sys.stderr)
+                broken += 1
+    else:
+        json_object_required = True
+        named = entry.get("file") if isinstance(entry, dict) else None
+        cited = [named] if isinstance(named, str) and named else []
+        if not cited:
+            print(f"error: {MANIFEST} evidence item {item} names no file",
+                  file=sys.stderr)
+            broken += 1
+    for path in dict.fromkeys(cited):
+        evidence = load(path)
+        if not isinstance(evidence, dict):
+            if json_object_required or not readable(path):
+                state = ("is not a readable JSON object" if json_object_required
+                         else "cannot be read")
+                print(f"error: {MANIFEST} cites {path} for item {item}, which "
+                      f"is missing or {state}", file=sys.stderr)
+                broken += 1
+            continue
+        attestation = evidence.get("attestation")
+        if not isinstance(attestation, dict) or attestation.get("producer") != PRODUCER:
+            continue
+        t1_item = evidence.get("t1_item")
+        inventory = evidence.get("source")
+        if not isinstance(t1_item, int) or not isinstance(inventory, str):
+            print(f"error: {path} is a `{PRODUCER}` envelope but does not name both "
+                  "its t1_item and its source inventory, so it cannot be re-checked",
+                  file=sys.stderr)
+            broken += 1
+            continue
+        rows.append((t1_item, inventory, path))
 
 if broken:
     sys.exit(1)
