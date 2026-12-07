@@ -2,7 +2,7 @@
   "schema_version": 1,
   "library": "sg13cmos5l-stdcells",
   "scope": "combinational",
-  "_comment": "SG13CMOS5L configuration for the pinned origin layout generator (layout/vendor/sg13g2-stdcells/layout/gen_layouts.py, reuse.lock.json). This repo owns this file; the generator is taken by pinned reference and never edited. Invoke: python3 -I layout/vendor/sg13g2-stdcells/layout/gen_layouts.py --config layout/sg13cmos5l-cells.config.json --out layout/gds. Scope is one cell (issue #151, the retarget probe); the other 39 are issue #24. Nothing here is a measured result: it is generator input, and the GDS it produces is generator output, not a DRC/LVS-clean or manufacturable claim (#25, #26).",
+  "_comment": "SG13CMOS5L inputs to the generator pinned in reuse.lock.json. The cell list includes the design/cells.json entries that placed in the full catalog run documented in layout/census.md. Regenerate with python3 -I layout/vendor/sg13g2-stdcells/layout/gen_layouts.py --config layout/sg13cmos5l-cells.config.json --out layout/gds.",
   "_pdk_pin": "All layer numbers and rule values below were read from the PDK at sim/pdk.json pinned_commit f7bca32694fe3d58be0cc7d9df4b9f5db7161a14 (IHP-GmbH/IHP-Open-PDK, subtree ihp-sg13cmos5l). Paths in _citations are relative to pdks/ihp-open-pdk/ihp-sg13cmos5l/.",
   "process": {
     "_comment": "The SG13CMOS5L sizing the pinned netlist generator consumes (decision record 0006): design/gen_netlists.py merges this block with design/cells.json into the config that layout/vendor/sg13g2-stdcells/design/gen_netlists.py (reuse.lock.json pin) generates the committed netlists from, and layout/gen_layouts.py draws those same devices. Verified device-for-device against design/netlists/s5l_inv_1.spice.",
@@ -35,7 +35,7 @@
   },
   "layout": {
     "_comment": "Row geometry from spec/target-spec.md (ratified by decision record 0001): 3.36 um row of 8 x 0.42 um tracks, 0.42 um routing grid, Metal1-only intra-cell routing. row_height_nm is NOT relaxed here: the ratified fallback to 3780 nm is permitted only through a new decision record citing generator evidence, and belongs to issue #24.",
-    "_margin_budget": "n_diff_y0_nm and p_diff_top_margin_nm are the only free parameters, and they decide whether the 3.36 um row places. Measured on s5l_inv_1 with this generator and these rules (see layout/README.md for the runs): n_diff_y0_nm >= 280 (below it the VSS tap Metal1 is not m1_space clear of Y), p_diff_top_margin_nm >= 260 (same constraint on the VDD tap), and n_diff_y0_nm + p_diff_top_margin_nm <= 750 (above it the channel is too short for track 1 of Y). 350/330 is the maximin point of that region: 70 nm of slack on each of the three constraints. Wider devices shrink the channel, so the sum is the number issue #24 will have to move.",
+    "_margin_budget": "n_diff_y0_nm and p_diff_top_margin_nm are the only free parameters, and they decide whether the 3.36 um row places. Measured for the issue #151 retarget probe on s5l_inv_1 at 26935d33 (see layout/README.md for the runs): n_diff_y0_nm >= 280 (below it the VSS tap Metal1 is not m1_space clear of Y), p_diff_top_margin_nm >= 260 (same constraint on the VDD tap), and n_diff_y0_nm + p_diff_top_margin_nm <= 750 (above it the channel is too short for track 1 of Y). 350/330 is the maximin point of that region: 70 nm of slack on each of the three constraints. Wider devices shrink the channel, so the sum is the number issue #24 will have to move.",
     "_citations": {
       "row_height_nm": "spec/target-spec.md Parameter table, 'Row height' target 3.36 um (8 tracks of 0.42 um)",
       "gate_pitch_nm": "spec/target-spec.md Parameter table, 'Routing grid' 0.42 um x 0.42 um; must be even (the generator puts node centres on half pitches)",
@@ -46,7 +46,7 @@
       "layers.activ": "libs.tech/klayout/tech/drc/rule_decks/layers_def.drc:31 activ_drw = get_polygons(1, 0)",
       "layers.gatpoly": "libs.tech/klayout/tech/drc/rule_decks/layers_def.drc:86 gatpoly_drw = get_polygons(5, 0)",
       "layers.psd": "libs.tech/klayout/tech/drc/rule_decks/layers_def.drc:296 psd_drw = get_polygons(14, 0)",
-      "layers.nsd": "libs.tech/klayout/tech/drc/rule_decks/layers_def.drc:131 nsd_drw = get_polygons(7, 0). REQUIRED, not optional, at the pinned generator commit: it raises 'layout.layers.nsd is missing, so the n-well tap cannot be drawn as a well tie (the deck derives the tie as activ & nsd)'. See layout/README.md for why this reverses issue #151's AC8.",
+      "layers.nsd": "libs.tech/klayout/tech/drc/rule_decks/layers_def.drc:131 nsd_drw = get_polygons(7, 0). Required for the well tie (activ & nsd).",
       "layers.cont": "libs.tech/klayout/tech/drc/rule_decks/layers_def.drc:121 cont_drw = get_polygons(6, 0)",
       "layers.metal1": "libs.tech/klayout/tech/drc/rule_decks/layers_def.drc:141 metal1_drw = get_polygons(8, 0)",
       "layers.metal1_label": "libs.tech/klayout/tech/drc/rule_decks/layers_def.drc:171 metal1_text = labels(8, 25)",
@@ -64,7 +64,9 @@
       "rules.nwell_enc_pactiv_nm": "NW.c 'Min. NWell enclosure of P+Activ not inside ThickGateOx' 0.31 um -- drc_rules.NW_c; rule text sg13cmos5l_maximal.drc:1912 (not implemented in the default deck's rule files)",
       "rules.nwell_enc_nactiv_nm": "NW.e 'Min. NWell enclosure of NWell tie surrounded entirely by NWell in N+Activ not inside ThickGateOx' 0.24 um -- drc_rules.NW_e; rule text sg13cmos5l_maximal.drc:1924 (not implemented in the default deck's rule files). This is the well-tie rule the generator's n-well tap needs.",
       "rules.activ_space_nm": "Act.b 'Min. Activ space or notch' 0.21 um -- drc_rules.Act_b; implemented feol/5_5_activ.drc:37",
-      "rules.sd_enc_activ_nm": "pSD.c 'Min. pSD enclosure of P+Activ in NWell' 0.18 um -- drc_rules.pSD_c; rule text sg13cmos5l_maximal.drc:2047 (not implemented in the default deck's rule files)"
+      "rules.sd_enc_activ_nm": "pSD.c 'Min. pSD enclosure of P+Activ in NWell' 0.18 um -- drc_rules.pSD_c; rule text sg13cmos5l_maximal.drc:2047 (not implemented in the default deck's rule files)",
+      "rules.psd_space_nm": "pSD.b, minimum pSD space or notch, 0.31 um. drc/rule_decks/sg13cmos5l_tech_default.json drc_rules.pSD_b and sg13cmos5l_maximal.drc rule pSD.b.",
+      "rules.nwell_space_nm": "NW.b, minimum same-net NWell space or notch, 0.62 um. drc/rule_decks/sg13cmos5l_tech_default.json drc_rules.NW_b and feol/5_1_nwell.drc rule NW.b. Each cell has one well tied to VDD."
     },
     "row_height_nm": 3360,
     "gate_pitch_nm": 420,
@@ -120,16 +122,77 @@
       "nwell_enc_pactiv_nm": 310,
       "nwell_enc_nactiv_nm": 240,
       "activ_space_nm": 210,
-      "sd_enc_activ_nm": 180
+      "sd_enc_activ_nm": 180,
+      "psd_space_nm": 310,
+      "nwell_space_nm": 620
     }
   },
   "cells": [
     {
-      "_comment": "Copied verbatim from design/cells.json so layout and netlist cannot drift. pdk_counterpart is an extra key the generator ignores.",
+      "name": "s5l_buf_1",
+      "pdk_counterpart": "sg13cmos5l_buf_1",
+      "family": "buf",
+      "drive": 1,
+      "inputs": [
+        "A"
+      ],
+      "outputs": {
+        "X": "A"
+      }
+    },
+    {
+      "name": "s5l_buf_2",
+      "pdk_counterpart": "sg13cmos5l_buf_2",
+      "family": "buf",
+      "drive": 2,
+      "inputs": [
+        "A"
+      ],
+      "outputs": {
+        "X": "A"
+      }
+    },
+    {
+      "name": "s5l_buf_4",
+      "pdk_counterpart": "sg13cmos5l_buf_4",
+      "family": "buf",
+      "drive": 4,
+      "inputs": [
+        "A"
+      ],
+      "outputs": {
+        "X": "A"
+      }
+    },
+    {
       "name": "s5l_inv_1",
       "pdk_counterpart": "sg13cmos5l_inv_1",
       "family": "inv",
       "drive": 1,
+      "inputs": [
+        "A"
+      ],
+      "outputs": {
+        "Y": "!(A)"
+      }
+    },
+    {
+      "name": "s5l_inv_2",
+      "pdk_counterpart": "sg13cmos5l_inv_2",
+      "family": "inv",
+      "drive": 2,
+      "inputs": [
+        "A"
+      ],
+      "outputs": {
+        "Y": "!(A)"
+      }
+    },
+    {
+      "name": "s5l_inv_4",
+      "pdk_counterpart": "sg13cmos5l_inv_4",
+      "family": "inv",
+      "drive": 4,
       "inputs": [
         "A"
       ],
