@@ -19,7 +19,7 @@
     },
     "10": {
       "file": "manifests/evidence/item-10-repo-hygiene.json",
-      "content_hash": "sha256:5c016b856ea29d7b883a98826b6ade72d0cdaa4d7719910330e20cee986e1f0e"
+      "content_hash": "sha256:f40ad02cbbee76acdcbf1db038202bffc357198e5170420c72350483484ffc00"
     }
   },
   "spec_rows": {
