@@ -5,6 +5,30 @@ Maintained by the Guide triage role.
 
 ## Entries
 
+### 2026-12-07
+
+- **PR #302**: feat(signoff): cite item 6 as not_applicable via a spec Status line
+- **PR #301**: refactor: delegate gen_models and gen_requests tails to the pinned engine's sync_outputs
+- **PR #300**: fix(layout): resolve the selected layout cells from design/cells.json
+- **PR #298**: chore(loom): resync installed Loom to v0.20.103
+- **PR #297**: feat(layout): generate six inverter and buffer layouts and record placement gaps
+- **PR #296**: docs: correct two stale item-5 status statements under sim/
+- **PR #295**: fix: run the layout GDS freshness gate in CI via check_design_rtl.sh
+- **PR #294**: ci: run the validate gates through one npm chain instead of restating their bodies
+- **PR #290**: refactor: drop the all-state arc checker's hidden single-state read
+- **PR #289**: chore(loom): resync installed Loom to v0.20.101
+- **PR #286**: ci: share the design-rtl command list between GitHub Actions and npm
+- **PR #284**: refactor(setup-env): read the OSDI model list from sim/pdk.json
+- **Issue #299** (closed): Resolve layout cell definitions from design/cells.json
+- **Issue #293** (closed): rtl/gen_models.py and sim/characterize/gen_requests.py hand-copy the pinned engine's generator tail: delegate to sync_outputs as the netlist adapter does
+- **Issue #292** (closed): The validate CI job restates six package.json gate bodies: run one npm chain so each body has one owner
+- **Issue #291** (closed): CI never runs check:layout: fold the GDS freshness gate into scripts/check_design_rtl.sh and drop the npm-only entry
+- **Issue #288** (closed): Remove the second single-state report read from the all-state checker
+- **Issue #287** (closed): Remove two stale item-5 citation statements under sim/: the functional check against rtl/ exists and the manifest cites corners.report.json
+- **Issue #283** (closed): Share the design-rtl command list between GitHub Actions and npm
+- **Issue #282** (closed): Read the OSDI model list in setup-env.sh from sim/pdk.json instead of the hand copy (osdi.models is read by nothing)
+- **Issue #28** (closed): T1 item 6 (Monte Carlo): bound not_applicable statement accounting for every ratified row
+
 ### 2026-12-06
 
 - **Issue #280** (closed): Track the Loom release containing the installed migration test fix for #279
