@@ -18,8 +18,9 @@ Liberty) that every downstream tool reads.
 0004). The committed signoff record
 ([`manifests/sg13cmos5l-stdcells.signoff.json`](manifests/sg13cmos5l-stdcells.signoff.json))
 grades 3 of 11 tier-1 items met: design sources (1), testbenches shipped (9)
-and repo hygiene (10). For the unmet items, what is committed and which open
-issue each waits on:
+and repo hygiene (10), and one not applicable: Monte Carlo (6), since the
+ratified spec has no statistical row. What is committed for the rest, and
+which open issue each waits on:
 
 - **Layout, DRC and LVS (item 2, issue #24):** the origin's cell generators
   are pinned in [`reuse.lock.json`](reuse.lock.json) and the SG13CMOS5L
@@ -38,11 +39,13 @@ issue each waits on:
   [Proposed decision record 0008](spec/decision-records/0008-item-5-margin-gap.md)
   reports that widening the output PMOS in three cells cleared the bound in a
   simulation probe. The sizing change in #219 awaits ratification.
-- **Monte Carlo (item 6, issue #28):** the not_applicable statement covering
-  every ratified row is committed
+- **Monte Carlo (item 6):** not applicable, not unmet. The ratified spec has
+  no statistical row, so the item is discharged by the per-row statement
   ([`verification/item6-not-applicable.md`](verification/item6-not-applicable.md)),
-  and item 6 waits on a ruling about a `Status:` line in the ratified
-  [`spec/target-spec.md`](spec/target-spec.md).
+  cited in the manifest together with the spec
+  ([`spec/target-spec.md`](spec/target-spec.md)), each bound by content hash.
+  The spec's `Status: ratified` line is metadata from decision record
+  [0010](spec/decision-records/0010-spec-status-line.md); it changes no row.
 
 Nothing has been taped out
 and nothing has been measured; every number from the smoke benches is

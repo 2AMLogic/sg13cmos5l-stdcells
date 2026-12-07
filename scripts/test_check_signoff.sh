@@ -148,6 +148,36 @@ write m.json '{"block": "b", "kind": "digital", "evidence": {"1": {"hash": "x"}}
 ( attest_envelopes "$AE" m.json ) >/dev/null 2>"$tmp/log"
 check "an evidence entry naming no file exits non-zero" "$?" "1"
 
+# Item 6's `not_applicable` entry (issue #28) names no `file` of its own: it
+# cites a spec and a statement, and the spec is markdown. Neither is an
+# attestation envelope, so the entry yields no row -- but it must not fail
+# the derivation either, or the committed manifest's own re-check list would
+# stop deriving the moment item 6 was cited.
+write m.json '{"block": "b", "kind": "digital", "evidence": {"1": {"file": "e1.json"}, "6": {"not_applicable": {"spec": {"file": "spec.md", "format": "markdown-table"}, "statement": {"file": "na.json"}}}}}'
+write spec.md '# Spec
+
+Status: ratified
+
+| Parameter | Target |
+|---|---|
+| Row height | 3.36 µm |
+'
+write na.json '{"rows": [{"id": "Row height", "class": "geometry", "reason": "drawn"}]}'
+got="$(attest_envelopes "$AE" m.json 2>"$tmp/log")"
+check "a not_applicable entry citing plain documents is not an error" "$?" "0"
+check "its markdown spec and JSON statement add no envelope row" "$got" "$(printf '1\tinv1.json\te1.json')"
+
+rm "$AE/spec.md"
+( attest_envelopes "$AE" m.json ) >/dev/null 2>"$tmp/log"
+check "a not_applicable spec that is missing exits non-zero" "$?" "1"
+grep -q "spec.md" "$tmp/log"; check "that failure names the missing spec" "$?" "0"
+
+write spec.md '# Spec'
+write m.json '{"block": "b", "kind": "digital", "evidence": {"6": {"not_applicable": {"spec": {"file": "spec.md"}}}}}'
+( attest_envelopes "$AE" m.json ) >/dev/null 2>"$tmp/log"
+check "a not_applicable entry naming no statement exits non-zero" "$?" "1"
+grep -q "statement" "$tmp/log"; check "that failure names the missing statement" "$?" "0"
+
 ( attest_envelopes "$AE" absent.json ) >/dev/null 2>"$tmp/log"
 check "a manifest that cannot be read exits non-zero" "$?" "1"
 grep -q "Traceback" "$tmp/log"; check "a derivation failure is reported, not crashed on" "$?" "1"

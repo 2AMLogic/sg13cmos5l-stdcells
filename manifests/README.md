@@ -146,6 +146,36 @@ through a decision record and regenerates the signoff output in the same PR.
   `tt.report.json` (TT only, no limited measurement) and graded `unmet` /
   `no_limits_checked`.
 
+- Item 6: a `not_applicable` citation, not a file. T1 item 6 asks for
+  `klt yield` evidence behind every statistical spec row; a digital
+  partition whose ratified spec has none records instead a statement that
+  accounts for every row (the `digital` kind that makes the form available is
+  declared by `spec/decision-records/0004-block-kind-digital.md`). The entry
+  cites two documents, each by the sha256 of its own bytes:
+
+  - `spec`: `spec/target-spec.md`, `format: markdown-table`,
+    `id_column: Parameter`. The grader reads the ratification from the file's
+    `Status: ratified` line — metadata added by
+    [decision record 0010](../spec/decision-records/0010-spec-status-line.md)
+    under an operator ruling; no row changed — and the rows from the first
+    pipe table with a `Parameter` header. It refuses a spec whose status is
+    not `ratified`, or in which a row's text matches a statistical pattern
+    (sigma, Cpk, Ppk, yield, Monte Carlo, mismatch, matching, offset,
+    accuracy).
+  - `statement`: `verification/item6-not-applicable.json`, the per-row
+    accounting — one `{id, class, reason}` row per spec row, no more and no
+    fewer — that `scripts/check_item6_statement.py` generates from the
+    markdown statement and CI checks against the spec.
+
+  Both hashes move when their file changes: a spec edit means refreshing the
+  statement's recorded hash, regenerating the JSON if the table moved, and
+  updating both hashes here. The verdict of record reads `not_applicable`:
+  it counts toward T1 completion like `met` and is reported separately
+  (`t1_not_applicable_count`), but it is not a `met` and never renders as
+  one. `scripts/check_signoff.sh` re-grades it with the rest of the record;
+  neither cited document is an attestation envelope, so the envelope
+  re-check adds no row for item 6.
+
 ## Regenerate the signoff record
 
 klt has one pin of record, `klt.install_spec` in `layout/toolchain.json`.

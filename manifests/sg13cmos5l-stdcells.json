@@ -13,6 +13,20 @@
         "t_stage_delay_grid_bound"
       ]
     },
+    "6": {
+      "not_applicable": {
+        "spec": {
+          "file": "spec/target-spec.md",
+          "content_hash": "sha256:105f689ea5d7e6c269f031370c935743f59a8a4968e4706faf650e10da80333a",
+          "format": "markdown-table",
+          "id_column": "Parameter"
+        },
+        "statement": {
+          "file": "verification/item6-not-applicable.json",
+          "content_hash": "sha256:7f403f7bd2ffddd52486bb563bd39b8f8e7e0405351fbc160d3b8a5fb30383de"
+        }
+      }
+    },
     "9": {
       "file": "sim/attest/item9.envelope.json",
       "content_hash": "sha256:8f58c3d4546b3c95368bb67179b352f3c28b8bba3f5cecc0d894b7872c20bd38"

@@ -17,7 +17,8 @@ sequence and its reasons. Every number below is simulated; nothing is measured.
 On the README's maturity ladder the position still reads **spec ratified**,
 even though the retarget has begun: the first generated cell is on `main`.
 
-The signoff record grades **3 of 11 T1 items met** (klt 0.9.2):
+The signoff record grades **3 of 11 T1 items met** and one `not_applicable`
+(item 6) (klt 0.9.2):
 
 | # | Item | Verdict of record | Evidence on `main` | Open issue |
 |---|---|---|---|---|
@@ -26,7 +27,7 @@ The signoff record grades **3 of 11 T1 items met** (klt 0.9.2):
 | 3 | DRC clean | unmet (`no_evidence`) | smoke: `klt drc` clean on the reference inverter | #25 |
 | 4 | LVS clean | unmet (`no_evidence`) | smoke: `klt lvs` mismatch on the reference inverter (klt-`0.7.1.dev`-build envelope); `match` recorded at the klt `0.9.2` build | #26 |
 | 5 | Corner verification | unmet (`check_failed`) | Liberty at TT, FF and SS for all 40 cells (`sim/characterize/records/`), 356-vector functional record, three-corner limit-checked sweeps — one propagating state per arc (`verification/functional/records/corners.report.json`) and every propagating state (`verification/functional/records/corner_states.report.json`) — both recorded **fail**: 2 of 3 corners pass | #27, #87, #129 |
-| 6 | Monte Carlo | unmet (`no_evidence`) | `verification/item6-not-applicable.{md,json}`, drift-checked in CI, not yet cited | #28 |
+| 6 | Monte Carlo | not_applicable | `verification/item6-not-applicable.{md,json}`, cited in the manifest with `spec/target-spec.md` (its `Status: ratified` line is metadata from decision record 0010) | — |
 | 7 | Post-layout verification | unmet (`no_evidence`) | none | #29 |
 | 8 | Characterization report | unmet (`no_evidence`) | none | #30 |
 | 9 | Testbenches shipped | met | `sim/attest/item9.envelope.json` | — |
@@ -119,9 +120,6 @@ ratified spec to make a result pass.
 - **#87: item-5 citation.** Held under `loom:operator` as of 2026-11-15; the
   citation slice itself is delivered — the manifest cites the three-corner
   report — and what remains of the issue waits on that decision.
-- **#28: item 6 citation.** The pinned grader needs a `Status:` line in
-  `spec/target-spec.md`; adding it changes the ratified spec's hash and needs a
-  decision record.
 
 ## Not planned
 
