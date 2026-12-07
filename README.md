@@ -180,7 +180,8 @@ Every recorded result appends the exact commands that regenerate it here.
 
 Repo checks (JSON/evidence formats, README links, `setup-env.sh` fail-closed
 behaviour, graded signoff record, and the PDK-free design/RTL gate: catalog,
-generator freshness, unit tests and the netlist-vs-RTL functional compare):
+generator freshness including the layout GDS, unit tests and the
+netlist-vs-RTL functional compare):
 
 ```
 npm run check:ci

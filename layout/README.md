@@ -17,8 +17,9 @@ pinned reference and driven by this repo's SG13CMOS5L configuration:
 ```bash
 # regenerate
 python3 -I layout/gen_layouts.py --out layout/gds
-# freshness gate (also run by `npm run check:ci` as `check:layout`)
-npm run check:layout
+# freshness gate (also run by CI and `npm run check:ci`, through
+# `npm run check:design-rtl`)
+npm run check:design-rtl
 ```
 
 Exit codes: `0` wrote/fresh, `1` stale, `2` invalid config, `3` a cell cannot be

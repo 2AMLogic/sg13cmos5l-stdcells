@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# The PDK-free design/RTL gate as one list, run by both entry points: the
-# `design-rtl` job in .github/workflows/ci.yml (with `bash -x`, so the failing
-# command is visible) and `npm run check:design-rtl`. Adding or changing a
-# check is one edit here, never two (issue #283). Fail-fast: the first failing
-# command stops the run, as the seven separate CI steps used to.
+# The PDK-free design/RTL gate, plus the layout GDS freshness check, as one
+# list, run by both entry points: the `design-rtl` job in
+# .github/workflows/ci.yml (with `bash -x`, so the failing command is visible)
+# and `npm run check:design-rtl`. Adding or changing a check is one edit here,
+# never two (issue #283). Fail-fast: the first failing command stops the run,
+# as the seven separate CI steps used to.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -25,7 +26,14 @@ python3 design/gen_item1_inventory.py --check
 
 python3 sim/characterize/gen_requests.py --check
 
-python3 -m unittest design/test_check_catalog.py design/tests/test_gen_netlists.py design/tests/test_gen_item1_inventory.py rtl/tests/test_gen_models.py sim/characterize/test_margin.py sim/characterize/test_check_lib_coverage.py
+# The committed layout GDS is generated too (from the layout config, by the
+# SG13CMOS5L adapter over the vendored generator), so it gets the same
+# freshness gate. It was `check:layout`, an npm-only entry that `check:ci` ran and no CI job did: a PR that edited the
+# row geometry or a rule value landed with CI green and a stale GDS (issue #291).
+# `--check` writes nothing.
+python3 -I layout/gen_layouts.py --out layout/gds --check
+
+python3 -m unittest design/test_check_catalog.py layout/tests/test_gen_layouts.py design/tests/test_gen_netlists.py design/tests/test_gen_item1_inventory.py rtl/tests/test_gen_models.py sim/characterize/test_margin.py sim/characterize/test_check_lib_coverage.py
 
 # The netlist side is the committed records/tt.report.json: no PDK, no SPICE
 # run.

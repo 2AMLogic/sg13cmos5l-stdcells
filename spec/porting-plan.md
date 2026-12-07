@@ -119,7 +119,7 @@ no lock entry carries `"diverged"`.
   devices" phrase), and the netlists were regenerated on top of it.
 - [x] The vendored layout generator runs on this repo's config: writes
   six streams in `layout/gds/`, `--check` exits 0, output byte-identical across
-  independent runs (`npm run check:layout`, wired into `check:ci`).
+  independent runs (`npm run check:design-rtl`, wired into `check:ci`).
 - [x] `python -c "import sim.harness"` and `python -m sim.harness.cli list`
   ran on the vendored copy (no PDK or ngspice needed), until
   [decision record 0009](decision-records/0009-remove-vendored-sim-harness.md)
