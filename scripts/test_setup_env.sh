@@ -5,7 +5,8 @@
 # and need no network. The doctored-sim/pdk.json case runs the real
 # setup-env.sh, which fetches the four small sha256-checked klayout-tools
 # scripts before it can abort at the pin/script comparison -- so that case
-# needs network.
+# needs network. The osdi.models cases also run the real script but abort
+# before that fetch, so they need none.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -46,5 +47,30 @@ PY
 rc=$?
 check "doctored PDK pin makes setup-env.sh exit non-zero" "$([[ $rc -ne 0 ]] && echo 1 || echo 0)" "1"
 grep -q "disagrees with fetch-ihp-sg13cmos5l.sh" "$tmp/log"; check "doctored pin reported as a pin/script disagreement" "$?" "0"
+
+# The OSDI model list is read from sim/pdk.json like every other pin, never
+# restated in the script (issue #282). A pin file without the list -- or with
+# an empty one, which `set -e` does not catch -- must abort before any fetch:
+# with an empty list the model loops would check nothing and report success.
+# No network here: the abort comes before the klayout-tools script fetch.
+for case in missing empty; do
+    rm -rf "$tmp/clone"
+    mkdir -p "$tmp/clone" && cp -r "$ROOT/sim" "$ROOT/layout" "$ROOT/scripts" "$tmp/clone/"
+    python3 -I - "$tmp/clone/sim/pdk.json" "$case" <<'PY'
+import json, sys
+path, case = sys.argv[1], sys.argv[2]
+p = json.load(open(path))
+if case == "missing":
+    del p["osdi"]["models"]
+else:
+    p["osdi"]["models"] = []
+json.dump(p, open(path, "w"))
+PY
+    (cd "$tmp/clone" && bash scripts/setup-env.sh) >"$tmp/log" 2>&1
+    rc=$?
+    check "osdi.models $case makes setup-env.sh exit non-zero" "$([[ $rc -ne 0 ]] && echo 1 || echo 0)" "1"
+    grep -q "osdi.models" "$tmp/log"; check "osdi.models $case is named as the cause" "$?" "0"
+    grep -q "fetching klayout-tools scripts" "$tmp/log"; check "osdi.models $case aborts before any fetch" "$?" "1"
+done
 
 exit $fail
