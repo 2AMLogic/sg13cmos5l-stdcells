@@ -6,7 +6,8 @@ name: CI
 # scripts/check_item6_statement.py (+ its self-test),
 # scripts/check_roadmap_now.py (+ its self-test), scripts/test_setup_env.sh
 # (`check:setup-env`) and scripts/check_signoff.sh (+ its self-test), plus the
-# PDK-free design/RTL checks (`check:design-rtl`). Keep the two in step.
+# PDK-free design/RTL checks, which both run through
+# scripts/check_design_rtl.sh (`check:design-rtl`). Keep the two in step.
 
 on:
   push:
@@ -94,8 +95,10 @@ jobs:
         run: scripts/check_signoff.sh
 
   design-rtl:
-    # PDK-free checks from `npm run check:design-rtl`. The functional gate
-    # compares Icarus truth tables with the catalog and the recorded netlist results.
+    # PDK-free checks from `npm run check:design-rtl`: the same
+    # scripts/check_design_rtl.sh, so the command list lives in one place
+    # (issue #283). The functional gate compares Icarus truth tables with the
+    # catalog and the recorded netlist results.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -110,35 +113,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ngspice iverilog
 
-      - name: Catalog is 40 distinct well-formed cells
-        run: python3 design/check_catalog.py
-
-      - name: Committed netlists match the generator
-        run: python3 design/gen_netlists.py --check
-
-      - name: Committed RTL models match the generator
-        run: python3 rtl/gen_models.py --check
-
-      # The item-1 attestation inventory is two derived entries per catalog
-      # cell, so it is generated too. No other check compares
-      # design/item1-inventory.json against design/cells.json -- the signoff
-      # gate only re-hashes it -- so without this step a catalog edit that
-      # keeps the count at 40 and regenerates both views above leaves the
-      # catalog and both views agreeing while the inventory still names the
-      # old cell -- a rename, say -- and re-attesting item 1 then attests
-      # the wrong set (issue #144). This step fails before anyone
-      # re-attests; the signoff gate only notices after the envelope has
-      # gone stale.
-      - name: Committed item-1 attestation inventory matches the catalog
-        run: python3 design/gen_item1_inventory.py --check
-
-      - name: Committed characterization requests match the generator
-        run: python3 sim/characterize/gen_requests.py --check
-
-      - name: Switch-level truth tables, generator and characterization unit tests
-        run: python3 -m unittest design/test_check_catalog.py design/tests/test_gen_netlists.py design/tests/test_gen_item1_inventory.py rtl/tests/test_gen_models.py sim/characterize/test_margin.py sim/characterize/test_check_lib_coverage.py
-
-      # The netlist side is the committed records/tt.report.json: no PDK, no
-      # SPICE run.
-      - name: Functional testbenches fresh; netlist-vs-RTL compare and arcs
-        run: bash verification/functional/test_functional.sh
+      # Fail-fast (set -e in the script); `bash -x` names the failing command
+      # now that the seven steps are one. The rationale for each check is in
+      # the script.
+      - name: Catalog, generator freshness, unit tests and functional gate
+        run: bash -x scripts/check_design_rtl.sh
