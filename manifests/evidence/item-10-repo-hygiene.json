@@ -45,7 +45,7 @@
         "role": "hygiene",
         "path": "package.json",
         "passed": true,
-        "content_hash": "sha256:1ffe54df85eb445c790b5748d2f5837b701a0987d179a9a2bccd5449749c338b"
+        "content_hash": "sha256:8e4b1a1b5b3d7ddd0ffe6bb28a8ca5662589cc83a1a8d742872bee76c7fe0fe1"
       },
       {
         "check": "present",
