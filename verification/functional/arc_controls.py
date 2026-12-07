@@ -603,9 +603,6 @@ def run_negative_controls() -> int:
               file=sys.stderr)
     if leaks:
         return EXIT_CONTROL_QUIET
-    print("  ok: I/O probe -- with every file open refused, both report "
-          "checkers validate the parsed record they are handed, so an "
-          "in-memory caller needs neither committed record on disk")
 
     if failed:
         for c, verdict, diag in failed:
