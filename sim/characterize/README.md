@@ -167,5 +167,6 @@ to be a `klt` fault, so the run used a `/tmp` mirror of the PDK `lib/` and
   coverage guard, is now caught. What has no gate is a check of the
   **recorded** `.lib` files themselves: that is a results gate for item 5
   (#27, #87) and a separate decision.
-- Not done: the functional check against `rtl/` and the manifest entry for
-  item 5.
+- Not here, but elsewhere in the repo: the functional check against `rtl/`
+  is `verification/functional/` (issue #82), and the item-5 citation is
+  described in `manifests/README.md`.
