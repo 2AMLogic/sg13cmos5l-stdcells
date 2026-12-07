@@ -6,7 +6,7 @@ complete (40/40 cells each).**
 
 | path | what |
 |---|---|
-| `gen_requests.py` | writes `requests/{tt,ff,ss}.request.json` from `design/cells.json`; `--check` exits 1 if they are stale |
+| `gen_requests.py`, `test_gen_requests.py` | writes `requests/{tt,ff,ss}.request.json` from `design/cells.json`; `--check` exits 1 if any is missing, stale or stray. Tests: `python3 -m unittest sim/characterize/test_gen_requests.py` |
 | `requests/` | one `klt characterize` request per Liberty corner in `spec/target-spec.md` (TT target; FF, SS stretch), 40 cells, the spec's 7 x 7 grid |
 | `margin.py`, `test_margin.py` | the timing-margin metric (defined in `margin.py`'s docstring, the one place): `margin = LIMIT_NS - delay` per (cell, arc, slew, load, corner); table + per-arc pass/fail + binding corner from any `records/*.lib` |
 | `check_lib_coverage.py`, `test_check_lib_coverage.py` | every cell in `design/cells.json` present with rise+fall 7 x 7 tables; exits 1 on a partial corner. Takes **several `.lib` files** when a corner is recorded as more than one file, and checks them as one record; a cell in two files, or files from two corners, is an error, so coverage cannot be manufactured by pairing corners |

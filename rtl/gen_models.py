@@ -19,7 +19,7 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "design"))
-import gen_netlists as gn  # noqa: E402  (the one shared Liberty-function parser)
+import gen_netlists as gn  # noqa: E402  (the shared Liberty-function parser and generator tail)
 VERILOG_OP = {"and": "&", "or": "|", "xor": "^"}
 
 
@@ -73,30 +73,12 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     cells = json.loads(args.catalog.read_text())["cells"]
-    want = {c["name"] + ".v": render(c) for c in cells}
 
-    if args.check:
-        errs = []
-        for fn, text in sorted(want.items()):
-            p = args.outdir / fn
-            if not p.is_file():
-                errs.append(f"{fn}: missing")
-            elif p.read_text() != text:
-                errs.append(f"{fn}: stale")
-        for p in sorted(args.outdir.glob("s5l_*.v")):
-            if p.name not in want:
-                errs.append(f"{p.name}: no catalog cell")
-        for e in errs:
-            print(f"gen_models: {e}", file=sys.stderr)
-        if errs:
-            return 1
-        print(f"gen_models: {len(want)} models fresh")
-        return 0
-
-    for fn, text in want.items():
-        (args.outdir / fn).write_text(text)
-    print(f"gen_models: wrote {len(want)} models to {args.outdir}")
-    return 0
+    return gn.engine.sync_outputs(
+        {c["name"] + ".v": render(c) for c in cells}, args.outdir, "s5l_*.v",
+        check=args.check, tool="gen_models", script="rtl/gen_models.py",
+        plural="models", out_of_date="model(s)", describe_stale=gn.engine.describe_text_diff,
+    )
 
 
 if __name__ == "__main__":
