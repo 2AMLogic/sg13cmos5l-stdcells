@@ -1,13 +1,12 @@
 name: CI
 
-# Keeps the evidence formats valid. The gates here are the same
-# scripts `npm run check:ci` runs locally: scripts/check_json.py (+ its self-test),
-# scripts/check_reuse_lock.py (+ its self-test),
-# scripts/check_item6_statement.py (+ its self-test),
-# scripts/check_roadmap_now.py (+ its self-test), scripts/test_setup_env.sh
-# (`check:setup-env`) and scripts/check_signoff.sh (+ its self-test), plus the
-# PDK-free design/RTL checks, which both run through
-# scripts/check_design_rtl.sh (`check:design-rtl`). Keep the two in step.
+# Keeps the evidence formats valid. The gates here are the ones `npm run
+# check:ci` runs locally, and none is restated: the klt-free gates are the
+# `check:validate` chain in package.json, run by name; the design/RTL gate is
+# scripts/check_design_rtl.sh (`check:design-rtl`); and `signoff` runs
+# scripts/check_signoff.sh, the whole body of `check:signoff` and the literal
+# the item-10 audit (manifests/item-10-inventory.json) greps this file for.
+# Adding or changing a gate is one edit, in package.json or in that script.
 
 on:
   push:
@@ -30,31 +29,6 @@ jobs:
         with:
           python-version: "3.10"
 
-      - name: Validate JSON config/evidence files and README links
-        run: |
-          python3 -I scripts/check_json.py
-          bash scripts/test_check_json.sh
-
-      # Every vendored file reuse.lock.json pins must still hash to its
-      # recorded sha256; a local edit to a pinned generator must turn CI red.
-      - name: Verify vendored files match reuse.lock.json
-        run: |
-          python3 -I scripts/check_reuse_lock.py
-          bash scripts/test_check_reuse_lock.sh
-
-      - name: Check the item 6 not_applicable statement against the spec
-        run: |
-          python3 -I scripts/check_item6_statement.py
-          bash scripts/test_check_item6_statement.sh
-
-      # A Now row is startable today and closes within the hour, so a row that
-      # names its issue is stale at merge time; live issue numbers live in
-      # WORK_PLAN.md. Prose references to held issues are allowed (issue #180).
-      - name: ROADMAP.md Now rows carry no work-item issue reference
-        run: |
-          python3 -I scripts/check_roadmap_now.py
-          bash scripts/test_check_roadmap_now.sh
-
       # scripts/setup-env.sh refuses to run at all without bison and flex (it
       # builds ngspice), so the fail-closed test cannot reach the pin check
       # without them: install them rather than let a missing tool be reported
@@ -66,14 +40,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends bison flex
 
-      - name: scripts/setup-env.sh fails closed on a bad checksum or doctored pin
-        run: bash scripts/test_setup_env.sh
-
-      # The item-9 inventory's copy of the tool and PDK pins against the files
-      # that own them. Needs no klt, so it runs here rather than in `signoff`;
-      # `signoff` runs the same comparison again as check_signoff.sh's first step.
-      - name: Check the item-9 attestation pins against the pins of record
-        run: bash scripts/test_check_signoff.sh
+      # The six klt-free gates as one fail-fast chain (issue #292): JSON and
+      # README links, the reuse lock, the item 6 statement, ROADMAP Now rows,
+      # setup-env.sh fail-closed behaviour and the klt-free self-test of
+      # scripts/check_signoff.sh. npm prints `> check:<name>` as each script
+      # starts, so a red run names its gate.
+      - name: Run the klt-free validate gates
+        run: npm run check:validate
 
   signoff:
     runs-on: ubuntu-latest

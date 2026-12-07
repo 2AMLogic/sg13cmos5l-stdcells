@@ -3,14 +3,15 @@
   "description": "Loom-managed workspace with AI development orchestration",
   "private": true,
   "scripts": {
-    "check:ci": "npm run check:json && npm run check:reuse-lock && npm run check:item6 && npm run check:roadmap && npm run check:setup-env && npm run check:signoff && npm run check:design-rtl && npm run check:layout",
+    "check:ci": "npm run check:validate && npm run check:signoff && npm run check:design-rtl && npm run check:layout",
     "test": "npm run check:ci",
+    "check:validate": "npm run check:json && npm run check:reuse-lock && npm run check:item6 && npm run check:roadmap && npm run check:setup-env && bash scripts/test_check_signoff.sh",
     "check:json": "python3 -I scripts/check_json.py && bash scripts/test_check_json.sh",
     "check:reuse-lock": "python3 -I scripts/check_reuse_lock.py && bash scripts/test_check_reuse_lock.sh",
     "check:item6": "python3 -I scripts/check_item6_statement.py && bash scripts/test_check_item6_statement.sh",
     "check:roadmap": "python3 -I scripts/check_roadmap_now.py && bash scripts/test_check_roadmap_now.sh",
     "check:setup-env": "bash scripts/test_setup_env.sh",
-    "check:signoff": "scripts/check_signoff.sh && bash scripts/test_check_signoff.sh",
+    "check:signoff": "scripts/check_signoff.sh",
     "check:design-rtl": "bash scripts/check_design_rtl.sh",
     "check:layout": "python3 -I layout/vendor/sg13g2-stdcells/layout/gen_layouts.py --config layout/sg13cmos5l-cells.config.json --out layout/gds --check"
   }
