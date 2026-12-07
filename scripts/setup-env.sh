@@ -69,6 +69,13 @@ done
 PDK_COMMIT="$(json_get "$ROOT/sim/pdk.json" pinned_commit)"
 PDK_SHA="$(json_get "$ROOT/sim/pdk.json" tarball_sha256)"
 G2_SHA="$(json_get "$ROOT/sim/pdk.json" sibling.tarball_sha256)"
+# The OSDI models come from the pin file too, read before any fetch. An empty
+# list is refused explicitly: `set -e` does not catch it, and the model loops
+# below would check nothing and report success.
+# shellcheck disable=SC2207  # mapfile or read -a would drop the read's exit status
+want_osdi=($(python3 -I -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))["osdi"]["models"]))' "$ROOT/sim/pdk.json")) \
+    || die "cannot read osdi.models from sim/pdk.json"
+[ "${#want_osdi[@]}" -gt 0 ] || die "sim/pdk.json osdi.models is empty"
 KLT_COMMIT="$(json_get "$ROOT/layout/toolchain.json" klt.commit)"
 KLT_SPEC="$(json_get "$ROOT/layout/toolchain.json" klt.install_spec)"
 SCRIPT_BASE="$(json_get "$ROOT/layout/toolchain.json" klt_fetch_scripts.base_url)"
@@ -154,7 +161,6 @@ log "ngspice: $("$NGSPICE" --version | sed -n 's/.*\(ngspice-[0-9]*\).*/\1/p' | 
 export OPENVAF_R_INSTALL_PREFIX="$OVA_PREFIX"
 PATH="$(dirname "$NGSPICE"):$PATH" bash "$KLT_HOME/scripts/fetch-sg13g2-sim-toolchain.sh"
 OSDI_DIR="$CMOS5L/libs.tech/ngspice/osdi"
-want_osdi=(psp103 psp103_nqs r3_cmc mosvar cap_cmomi cap_cmomf)
 missing=0; for m in "${want_osdi[@]}"; do [[ -f "$OSDI_DIR/$m.osdi" ]] || missing=1; done
 if [[ $missing -eq 1 ]]; then
     log "compiling ihp-sg13cmos5l Verilog-A models to OSDI"
