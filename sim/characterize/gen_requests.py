@@ -7,7 +7,7 @@ FF/SS stretch), each covering every cell in design/cells.json on the spec's
 by hand. Results are SIMULATED, never measured.
 
     python3 sim/characterize/gen_requests.py            # (re)write requests/
-    python3 sim/characterize/gen_requests.py --check    # exit 1 if stale
+    python3 sim/characterize/gen_requests.py --check    # exit 1 if any request is missing, stale or stray
 """
 from __future__ import annotations
 
@@ -18,6 +18,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
+
+sys.path.insert(0, str(ROOT / "design"))
+import gen_netlists as gn  # noqa: E402
 
 # spec/target-spec.md "Characterization grid" (7 x 7).
 SLEW_NS = [0.0186, 0.0966, 0.174, 0.3294, 0.6408, 1.263, 2.5074]
@@ -91,19 +94,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
-    out = HERE / "requests"
-    out.mkdir(exist_ok=True)
-    stale = False
-    for key in CORNERS:
-        text = json.dumps(build(key), indent=2) + "\n"
-        path = out / f"{key}.request.json"
-        if args.check:
-            stale |= not path.exists() or path.read_text() != text
-        else:
-            path.write_text(text)
-    if stale:
-        print("stale requests; rerun gen_requests.py", file=sys.stderr)
-    return 1 if stale else 0
+    return gn.engine.sync_outputs(
+        {f"{key}.request.json": json.dumps(build(key), indent=2) + "\n" for key in CORNERS},
+        HERE / "requests", "*.request.json", check=args.check, tool="gen_requests",
+        script="sim/characterize/gen_requests.py", plural="requests", out_of_date="request(s)",
+        describe_stale=gn.engine.describe_text_diff,
+    )
 
 
 if __name__ == "__main__":
