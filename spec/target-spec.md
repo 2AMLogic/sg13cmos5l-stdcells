@@ -5,6 +5,11 @@ Evidence for every PDK statement is in [`pdk-comparison.md`](pdk-comparison.md).
 The README target table is a copy of the Parameter rows below and must match
 them.
 
+**Status**: ratified ([decision record 0001](decision-records/0001-ratify-target-spec.md)).
+`klt signoff` reads this line to grade T1 item 6's `not_applicable` citation;
+[decision record 0010](decision-records/0010-spec-status-line.md) added it as
+metadata. It changes no Parameter row.
+
 **Origin read.** `2AMLogic/sg13g2-stdcells` at
 `f450813c6a5eecf3cf67aaf899db90d11f4ee68c` (2026-10-17). Its `spec/` is a
 placeholder and its own target table is still marked DRAFT (its issue #1), so
