@@ -9,20 +9,33 @@ pinned reference and driven by this repo's SG13CMOS5L configuration:
 | Path | What it is | Owner |
 |---|---|---|
 | [`vendor/sg13g2-stdcells/`](vendor/sg13g2-stdcells) | the origin's `gen_layouts.py` + `gen_netlists.py`, vendored byte-identical at their respective commits in [`/reuse.lock.json`](../reuse.lock.json) | `2AMLogic/sg13g2-stdcells` — **never edited here** |
-| [`sg13cmos5l-cells.config.json`](sg13cmos5l-cells.config.json) | the SG13CMOS5L configuration: row geometry, layer map, cited design rules, placed cells | this repo |
-| [`gds/`](gds) | the generated GDS, one per config cell | generator output |
+| [`sg13cmos5l-cells.config.json`](sg13cmos5l-cells.config.json) | the SG13CMOS5L configuration: process sizing, row geometry, layer map, cited design rules, and the **names** of the placed cells — it carries no cell definitions | this repo |
+| [`gen_layouts.py`](gen_layouts.py) | the SG13CMOS5L layout adapter: resolves each selected name against [`design/cells.json`](../design/cells.json) and hands the assembled config to the vendored generator, as [`design/gen_netlists.py`](../design/gen_netlists.py) builds the netlists from the same catalog | this repo |
+| [`gds/`](gds) | the generated GDS, one per selected cell | generator output |
 | [`census.md`](census.md) | placement results and generator diagnostics for all 40 catalog cells, with reproduction commands | this repo |
 
 ```bash
 # regenerate
-python3 -I layout/vendor/sg13g2-stdcells/layout/gen_layouts.py \
-    --config layout/sg13cmos5l-cells.config.json --out layout/gds
+python3 -I layout/gen_layouts.py --out layout/gds
 # freshness gate (also run by `npm run check:ci` as `check:layout`)
 npm run check:layout
 ```
 
 Exit codes: `0` wrote/fresh, `1` stale, `2` invalid config, `3` a cell cannot be
 placed (the reason is named, and no partial GDS is written for any cell).
+
+## Cells are selected here and defined in the catalog
+
+`sg13cmos5l-cells.config.json` lists the six placed cells by name;
+`design/cells.json` defines each one — drive, inputs, outputs — once. The
+netlists (`design/gen_netlists.py`) and the layouts are generated from that one
+definition, so a catalog edit reaches the GDS freshness check instead of leaving
+it green on a cell the catalog no longer defines (issue #299: the config used
+to carry six copied cell rows). A selected name that the catalog does not
+define, a name selected twice, or a definition pasted back into the config exits
+`2` before anything is drawn. `layout/gen_layouts.py` is the one entry point
+for regeneration and for the check; the vendored generator does not read this
+config directly.
 
 ## Why the generator is vendored under `vendor/`, not in place
 

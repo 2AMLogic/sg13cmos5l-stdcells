@@ -13,6 +13,6 @@
     "check:setup-env": "bash scripts/test_setup_env.sh",
     "check:signoff": "scripts/check_signoff.sh",
     "check:design-rtl": "bash scripts/check_design_rtl.sh",
-    "check:layout": "python3 -I layout/vendor/sg13g2-stdcells/layout/gen_layouts.py --config layout/sg13cmos5l-cells.config.json --out layout/gds --check"
+    "check:layout": "python3 -I layout/gen_layouts.py --out layout/gds --check && python3 -m unittest layout/tests/test_gen_layouts.py"
   }
 }
