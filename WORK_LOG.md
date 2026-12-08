@@ -5,8 +5,13 @@ Maintained by the Guide triage role.
 
 ## Entries
 
+### 2026-12-08
+
+- **PR #305**: chore(loom): resync installed Loom to v0.20.112
+
 ### 2026-12-07
 
+- **PR #304**: chore(loom): resync installed Loom to v0.20.108
 - **PR #302**: feat(signoff): cite item 6 as not_applicable via a spec Status line
 - **PR #301**: refactor: delegate gen_models and gen_requests tails to the pinned engine's sync_outputs
 - **PR #300**: fix(layout): resolve the selected layout cells from design/cells.json
