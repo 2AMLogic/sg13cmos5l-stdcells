@@ -3,7 +3,23 @@
 Chronological record of merged PRs and closed issues, newest first.
 Maintained by the Guide triage role.
 
+## Archives
+
+- [2026-10](work_log/WORK_LOG_2026-10.md)
+
 ## Entries
+
+### 2026-12-17
+
+- **PR #310**: Bump Repo Skills 0.26.1 -> 0.29.20
+
+### 2026-12-16
+
+- **PR #309**: chore(loom): resync installed Loom to v0.20.144
+
+### 2026-12-13
+
+- **PR #307**: chore(loom): resync installed Loom to v0.20.125
 
 ### 2026-12-08
 
@@ -280,12 +296,3 @@ Maintained by the Guide triage role.
 - **PR #13**: docs: describe the real klt pin in the porting-plan toolchain row
 - **PR #12**: docs: record clean-clone setup-env.sh run
 - **Issue #11** (closed): spec/porting-plan.md: layout/toolchain.json row still says klt pin is a placeholder
-
-### 2026-10-17
-
-- **PR #10**: feat: pin SG13CMOS5L PDK and toolchain with sim and DRC/LVS smoke evidence
-- **PR #9**: docs(spec): ratify SG13CMOS5L target spec and PDK comparison
-- **PR #7**: feat: pin sg13g2-stdcells sim harness in reuse.lock.json with porting plan
-- **PR #1**: chore(loom): Install Loom 0.19.1181
-- **Issue #3** (closed): Port of sg13g2-stdcells: pin the origin's sim harness in reuse.lock.json (adopt or record)
-- **Issue #2** (closed): Draft and ratify the target spec
