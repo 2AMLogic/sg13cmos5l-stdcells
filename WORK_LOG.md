@@ -8,7 +8,8 @@ Maintained by the Guide triage role.
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
 ## Entries
-\n### 2026-12-21
+
+### 2026-12-21
 
 - **Issue #87** (closed): T1 item 5f: cite the three-corner report as item-5 evidence and regenerate the verdict of record
 
