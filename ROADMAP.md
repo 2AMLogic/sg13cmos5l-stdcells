@@ -4,9 +4,11 @@ sg13cmos5l-stdcells is a port of the 8-track `sg13g2-stdcells` library to IHP
 SG13CMOS5L: 40 generated combinational cells, their views, and the evidence
 that they meet the ratified spec. The deliverable it is driving toward is
 tier 1 (T1, sim-validated) graded on all 11 items by `klt signoff`, with every
-cell produced by the origin's generators taken by pinned reference, and then
-the synthesis benchmark against the PDK's own `sg13cmos5l_stdcell` through the
-same open flow.
+cell produced by the origin's generators taken by pinned reference. The
+synthesis benchmark against the PDK's own `sg13cmos5l_stdcell`, through the
+same open flow, is inside that milestone, not a step after it: item 8 grades
+`met` only when its report carries the ratified benchmark rows with their
+evidence (#30).
 
 Status as of 2026-12-21, `main` @ `808b166`; the tracker was re-read the same
 day. Tracker for the gap to T1: #6. Verdict of record:
@@ -51,14 +53,19 @@ Two facts shape everything below. Both are now ruled; neither is delivered.
   margin +0.4113 ns). 0008 still reads `proposed`, so nothing downstream of
   it has started. #87 is closed: the verdict of record reads `unmet`
   (`check_failed`), which is what the cited report shows.
-- **Item 2 is parked on named upstream gaps.** The ruling on #24 keeps the
+- **Item 2 is parked on a named upstream gap.** The ruling on #24 keeps the
   designed-once rule and the ratified 40-cell scope. PR #297 moved the layout
   generator pin in [`reuse.lock.json`](reuse.lock.json) to `b1773cd` and
-  committed the census: 6 of 40 cells place on the 3360 nm row; 25 need more
-  than the one Metal1 channel track the row allows, 5 fail the
-  diffusion-contact height floor, 3 need a gate net routed across two
-  devices, and 1 violates N-well notch spacing. Each gap is filed upstream
-  (see Blocked and waiting). Items 3, 4, 7 and 11 hang off #24.
+  committed the census, which records two runs. Both place the same 6 of 40
+  cells on the 3360 nm row; they split the other 34 differently. This
+  checkout pins the netlist generator separately at `73c8294b`, and with that
+  vendored pair 29 need more than the one Metal1 channel track the row allows
+  and 5 need a gate net routed across two devices. With both upstream
+  generators at `b1773cd` the split is 25 on channel tracks, 5 under the
+  diffusion-contact height floor, 3 on the shared gate net and 1 on N-well
+  notch spacing. The four upstream issues carry the counts of that second
+  run, and only the channel-track one is still open (see Blocked and
+  waiting). Items 3, 4, 7 and 11 hang off #24.
 
 ## Now
 
@@ -71,19 +78,18 @@ reasoning that removed the `(#N)` references (#180), applied to the row
 itself. The gate `scripts/check_roadmap_now.py` rejects any hand-written work
 row under this heading, numbered or bulleted.
 
-As of this revision that plan lists nothing as ready: every open issue is
-held, and what releases each is under Blocked and waiting.
-
 ## Next
 
 Unblocked by a named item below, in dependency order.
 
-- **Land the item-5 sizing change** (#219, then #220 and #221, with #222 and
-  #223): the three resized netlists from the pinned generator, their
-  characterization at the three ratified corners appended beside the existing
-  records, a new three-corner sweep report, the re-fitted layouts, and the
-  amendment to decision record 0002. Done when the signoff record reads
-  item 5 met from the new report (#27).
+- **Land the item-5 sizing change**, in the order #219 → #220 → #221, with
+  #222 and #223 beside it. #219 lands the three resized netlists from the
+  pinned generator. #220 appends their characterization at the three ratified
+  corners beside the existing records. #221 then records a new three-corner
+  sweep report from the revision that holds both, so the sweep does not start
+  when #219 lands. #222 re-fits the three layouts once #219 lands, and #223
+  amends decision record 0002 once 0008 is accepted. Done when the signoff
+  record reads item 5 met from the new report (#27).
 - **Generate all 40 cells** (#24). Done when 40 GDS reproduce from the pinned
   generator with `--check` clean, the manifest gains item-2 evidence and the
   signoff record reads item 2 met. The 34 that fail today wait on upstream
@@ -101,9 +107,9 @@ Unblocked by a named item below, in dependency order.
 
 Direction, each with the question that comes first.
 
-- **Synthesis benchmark against `sg13cmos5l_stdcell`.** Which designs? The spec
-  leaves them to the benchmark issue and requires purely combinational designs
-  while sequential cells are deferred.
+- **Synthesis benchmark against `sg13cmos5l_stdcell`** (inside T1: item 8,
+  #30). Which designs? The spec leaves them to the benchmark issue and
+  requires purely combinational designs while sequential cells are deferred.
 - **8-track row on this metal stack.** Does a 3.36 µm row with Metal1-only
   routing give every pin a routing-grid point, or does the 3.78 µm fallback
   apply? Answered by the generated cells and the benchmark's routability.
@@ -116,26 +122,38 @@ Direction, each with the question that comes first.
 Agents do not edit the ratified spec to make a result pass, and do not accept
 a decision record on the operator's behalf.
 
-- **#24: item 2 (layout)** waits on the upstream generator. Filed against
-  `sg13g2-stdcells` on 2026-12-10: sg13g2-stdcells#384 (multi-track channel
-  routing on 3360 nm rows, 25 cells), #385 (diffusion-contact height floor,
-  5 cells), #386 (gate net shared by two devices, 3 cells) and #387 (N-well
-  notch spacing, `s5l_mux2_1`). #24's 2026-12-12 recheck records #385 closed
-  and #384 open; once upstream delivers, the next step here is a pin bump and
-  a re-measured census.
+- **#24: item 2 (layout)** waits on the upstream generator. Four gaps were
+  filed against `sg13g2-stdcells` on 2026-12-10, with cell counts from the
+  census run that has both upstream generators at `b1773cd`:
+  sg13g2-stdcells#384 (multi-track channel routing on 3360 nm rows, 25
+  cells), #385 (diffusion-contact height floor, 5 cells), #386 (gate net
+  shared by two devices, 3 cells) and #387 (N-well notch spacing,
+  `s5l_mux2_1`). Only #384 is still open, and #24's 2026-12-12 recheck keeps
+  the park on it; #386 and #387 closed on 2026-12-10 and #385 on 2026-12-11.
+  In this checkout's vendored pair the 34 unplaced cells are 29 on the
+  channel-track gap (#384) and 5 on the shared-gate gap (#386). The layout
+  generator pin here predates all three closures, so what they change for
+  this checkout is unmeasured. Once upstream delivers #384, the next step
+  here is a pin bump and a re-measured census.
 - **#219: the item-5 sizing change** waits on three things its body names:
   decision record 0008 reaching `accepted`; an upstream `sg13g2-stdcells`
   revision that can size the output pull-up of these three cells alone (the
   pinned engine shares one PMOS width between output stages and inverters, so
   the change as configured today would alter all 40 netlists); and a signoff
   path that still verifies the three historical reports against their
-  original inputs once the netlists change. #220, #221 and #222 wait on #219;
-  #223 waits on 0008's acceptance.
+  original inputs once the netlists change. #220 and #222 wait on #219; #221
+  waits on #219 and #220; #223 waits on 0008's acceptance.
 - **#27: item 5 tracker** stays open until that chain reaches the verdict
   of record. Items 7 and 8 inherit the outcome through it.
-- **#187: `ci.yml` byte pin in the item-10 attestation** waits on a klt
-  release past 0.9.2 carrying the canonical-YAML attest mode
-  (klayout-tools#5862); #190 waits on #187.
+- **#187: `ci.yml` byte pin in the item-10 attestation** is parked on
+  klayout-tools#6897, the tracker for the 0.10.0 bridge release, which is
+  still open. The canonical-YAML attest mode itself is merged: its feature
+  issue klayout-tools#5862 closed through PR #6322. #187's 2026-12-12 recheck
+  records `klayout-tools==0.10.0` on PyPI and did not confirm that the mode
+  is in it. So the next action is a check that can run now, not a release
+  wait: verify the mode in that release and, if it is there, move the pin in
+  `layout/toolchain.json` (0.9.2 today) and migrate the `ci.yml` entry as
+  #187 describes. #190 waits on #187.
 
 ## Not planned
 
@@ -162,7 +180,8 @@ a decision record on the operator's behalf.
 3. With #87 closed, re-pointing manifest evidence `5` at the post-resize
    report (#221's output) and regenerating the verdict has no owner (builder
    note on #27, 2026-11-29). Should that be a new child of #27?
-4. Twenty-five of the 34 unplaced cells need more than one Metal1 channel
+4. Twenty-nine of the 34 unplaced cells in this checkout (25 in the upstream
+   run that sg13g2-stdcells#384 counts) need more than one Metal1 channel
    track on the 3.36 µm row. If sg13g2-stdcells#384 cannot be met on that row,
    is the 3.78 µm fallback (a new decision record citing the generator
    evidence, per `spec/target-spec.md`) the intended response, and who calls it?
