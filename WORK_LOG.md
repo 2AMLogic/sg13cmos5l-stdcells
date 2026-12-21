@@ -9,6 +9,10 @@ Maintained by the Guide triage role.
 
 ## Entries
 
+### 2026-12-21
+
+- **Issue #87** (closed): T1 item 5f: cite the three-corner report as item-5 evidence and regenerate the verdict of record
+
 ### 2026-12-17
 
 - **PR #310**: Bump Repo Skills 0.26.1 -> 0.29.20
@@ -286,13 +290,3 @@ Maintained by the Guide triage role.
 - **Issue #35** (closed): T1 item 1c: generated functional Verilog models for the 40 cells with exhaustive cocotb test
 - **Issue #34** (closed): T1 item 1b: committed netlist generator and 40 derived sg13_lv netlists with freshness check
 - **Issue #33** (closed): T1 item 1a: ratify the 40-cell combinational list (catalog and decision record)
-
-### 2026-10-21
-
-- **PR #17**: Bump Repo Skills 0.24.3 -> 0.24.7
-
-### 2026-10-18
-
-- **PR #13**: docs: describe the real klt pin in the porting-plan toolchain row
-- **PR #12**: docs: record clean-clone setup-env.sh run
-- **Issue #11** (closed): spec/porting-plan.md: layout/toolchain.json row still says klt pin is a placeholder

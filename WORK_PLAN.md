@@ -4,7 +4,7 @@ Roadmap generated from GitHub label state by the Guide triage role.
 Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-07T21:55:48Z (snapshot; compare against live labels)_
+_Generated: 2026-12-21T05:13:48Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -24,7 +24,6 @@ _None._
 - **#25**: T1 item 3 (DRC clean): klt drc clean on every generated cell with the sg13cmos5l deck, coverage quoted *(held)*
 - **#26**: T1 item 4 (LVS clean): klt lvs match of every generated cell against its item-1 netlist *(held)*
 - **#27**: T1 item 5 (corner verification): Liberty characterization of the 40 cells at the ratified corners with a per-corner timing-margin metric *(held)*
-- **#87**: T1 item 5f: cite the three-corner report as item-5 evidence and regenerate the verdict of record *(held)*
 - **#219**: Generator: widen the output PMOS of s5l_nand3_1/s5l_nand3b_1/s5l_nand4_1 to 1680n ng=2 and regenerate the netlists *(held)*
 - **#220**: Characterize the three resized cells at all three ratified corners (append-only) *(held)*
 - **#221**: Re-run the three-corner timing-arc sweep and record the new corners report after the sizing change *(held)*
@@ -66,7 +65,6 @@ Issues carrying `loom:curated`.
 - **#6**: Track the gap to T1 (klayout-tools design-evidence-tiers.md) *(curated)*
 - **#24**: T1 item 2 (layout): retargeted generator output, committed GDS for the 40 cells on the 8-track SG13CMOS5L row *(curated)* *(held)*
 - **#26**: T1 item 4 (LVS clean): klt lvs match of every generated cell against its item-1 netlist *(curated)* *(held)*
-- **#87**: T1 item 5f: cite the three-corner report as item-5 evidence and regenerate the verdict of record *(curated)* *(held)*
 - **#223**: Amend decision record 0002 for the three resized cells' sizing departure from the PDK counterparts *(curated)* *(held)*
 
 ## Proposed (Architect / Hermit)
@@ -83,13 +81,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 0 |
 | Very important | 1 |
-| Important | 7 |
+| Important | 6 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 0 |
 | Held, no other bucket | 7 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 5 |
+| Curated | 4 |
 | Architect / Hermit proposals | 0 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
