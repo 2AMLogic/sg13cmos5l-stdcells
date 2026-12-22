@@ -25,9 +25,17 @@ which open issue each waits on:
 - **Layout, DRC and LVS (item 2, issue #24):** the origin's cell generators
   are pinned in [`reuse.lock.json`](reuse.lock.json) and the SG13CMOS5L
   generator configuration plus a one-cell retarget probe are committed under
-  [`layout/`](layout/README.md); the generator currently places 3 of the 40
-  cells (census on issue #24), and item 2 waits on an operator ruling on how
-  it proceeds.
+  [`layout/`](layout/README.md). In the 2026-12-22 census, with the layout
+  generator pinned at upstream `233aaf6`, 35 of the 40 cells place on the
+  ratified row and their GDS is committed under `layout/gds/`;
+  [`layout/census.md`](layout/census.md) is the dated record of all 40. The
+  generator refuses the other five (`s5l_mux2_1`, `s5l_mux2_2`, `s5l_mux4_1`,
+  `s5l_xnor2_1`, `s5l_xor2_1`): each needs more than the one Metal1 channel
+  track the row allows. They wait on upstream
+  [`sg13g2-stdcells#384`](https://github.com/2AMLogic/sg13g2-stdcells/issues/384),
+  and the 40-cell scope stays. Placement is not signoff: no generated cell
+  has been through DRC or LVS in this repository (issues #25, #26), and the
+  signoff record grades item 2 `unmet` (`no_evidence`).
 - **Corner verification (item 5, issue #27):** Liberty for all 40 cells at
   TT, FF and SS is committed under
   [`sim/characterize/records/`](sim/characterize/records), and the
