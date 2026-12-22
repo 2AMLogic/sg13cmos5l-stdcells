@@ -11,6 +11,7 @@ Maintained by the Guide triage role.
 
 ### 2026-12-22
 
+- **PR #320**: chore(loom): resync installed Loom to v0.20.165
 - **PR #318**: test(layout): remove two duplicate full-library GDS checks
 - **Issue #317** (closed): Remove two redundant full-library GDS freshness tests
 - **PR #316**: feat(layout): bump the generator pin and commit 35 placed cells
