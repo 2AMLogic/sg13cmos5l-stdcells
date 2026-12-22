@@ -143,9 +143,9 @@ a decision record on the operator's behalf.
   "Outcomes changed from 2026-12-07" records what moved. The pin bump and
   re-measured census are done (PR #316). #24's 2026-12-22 note withdrew its
   park on #385 and keeps the one on #384: the next run here follows an
-  upstream change that addresses the five. Item 2 stays `unmet` meanwhile,
-  because the scope is 40 cells and no placed cell has been through DRC or
-  LVS here.
+  upstream change that addresses the five. Five layouts are still missing,
+  and item 2 remains `unmet` (`no_evidence`) because the manifest has no
+  item-2 evidence entry.
 - **#219: the item-5 sizing change** waits on three things its body names:
   decision record 0008 reaching `accepted`; an upstream `sg13g2-stdcells`
   revision that can size the output pull-up of these three cells alone (the
