@@ -12,10 +12,15 @@ carries no cell definitions. Each name is resolved against the ratified
 catalog (design/cells.json) before the assembled config goes to the vendored
 upstream generator (layout/vendor/sg13g2-stdcells/layout/gen_layouts.py,
 byte-identical to 2AMLogic/sg13g2-stdcells at the `reuse.lock.json` pin),
-which does everything else. The netlists come from the same catalog through
-design/gen_netlists.py, so a cell's drive, inputs and outputs are defined
-once, and a catalog edit reaches the GDS freshness check instead of leaving
-it green on geometry the catalog no longer defines.
+which does everything else. The engine's own netlist module is vendored
+beside it from the same upstream commit
+(layout/vendor/sg13g2-stdcells/layout/gen_netlists.py): the engine draws
+through it, and it is not the engine that generates design/netlists/ -- that
+is the separate design/gen_netlists.py pin, which keeps the characterized
+transistor finger counts. The netlists come from the same catalog, so a
+cell's drive, inputs and outputs are defined once, and a catalog edit
+reaches the GDS freshness check instead of leaving it green on geometry the
+catalog no longer defines.
 
 Default mode (re)writes one `<cell>.gds` per selected cell under --out.
 `--check` regenerates in memory and exits 1 on any difference against the
@@ -34,6 +39,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent
 VENDOR = REPO / "layout" / "vendor" / "sg13g2-stdcells" / "layout" / "gen_layouts.py"
+VENDOR_NETLIST = VENDOR.with_name("gen_netlists.py")
 CONFIG_NAME = "layout/sg13cmos5l-cells.config.json"
 CATALOG_NAME = "design/cells.json"
 CONFIG = REPO / CONFIG_NAME
@@ -47,14 +53,21 @@ def _load_engine():
     `import gen_layouts` here could resolve back to this file; the explicit
     spec makes the delegation unambiguous. The engine then imports its own
     netlist generator as `gen_netlists`, a name this repo's
-    design/gen_netlists.py adapter has too: the vendored copy is bound under
-    that name for exactly the length of the engine's import, and whatever the
-    process had there, and on sys.path, is put back afterwards -- so whichever
-    adapter is imported first, each engine keeps its own netlist module.
+    design/gen_netlists.py adapter has too: the layout-side copy is bound
+    under that name for exactly the length of the engine's import, and
+    whatever the process had there, and on sys.path, is put back afterwards
+    -- so whichever adapter is imported first, each engine keeps its own
+    netlist module.
+
+    The engine finds that module by putting its own `../design` on sys.path,
+    which in this tree is the directory of the design pin -- an older engine
+    revision without the functions this engine calls. So the binding here is
+    what makes the vendored pair run, and the engine's module is registered
+    under a name of its own (`sg13g2_stdcells_layout_gen_netlists`), not the
+    design adapter's `sg13g2_stdcells_gen_netlists`. This adapter is the one
+    entry point; running the vendored engine directly imports the wrong file.
     """
-    net_spec = importlib.util.spec_from_file_location(
-        "sg13g2_stdcells_gen_netlists", VENDOR.parent.parent / "design" / "gen_netlists.py"
-    )
+    net_spec = importlib.util.spec_from_file_location("sg13g2_stdcells_layout_gen_netlists", VENDOR_NETLIST)
     net = importlib.util.module_from_spec(net_spec)
     sys.modules[net_spec.name] = net
     net_spec.loader.exec_module(net)

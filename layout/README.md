@@ -4,15 +4,20 @@ Physical-verification toolchain pin ([`toolchain.json`](toolchain.json)) and the
 DRC/LVS smoke on a PDK reference cell ([`smoke/`](smoke/README.md)).
 
 Generated cell layouts come from the origin's cell layout generator, taken by
-pinned reference and driven by this repo's SG13CMOS5L configuration:
+pinned reference and driven by this repo's SG13CMOS5L configuration. **35 of
+the 40 catalog cells place** on the ratified row at the current pin and their
+streams are committed; [`census.md`](census.md) is the dated record of all 40,
+with the five refusals and the finger counts each cell draws. Item 2 stays
+`unmet`: none of these cells has been through DRC or LVS in this repository
+(issues #25, #26), and the 40-cell scope stays (#24).
 
 | Path | What it is | Owner |
 |---|---|---|
-| [`vendor/sg13g2-stdcells/`](vendor/sg13g2-stdcells) | the origin's `gen_layouts.py` + `gen_netlists.py`, vendored byte-identical at their respective commits in [`/reuse.lock.json`](../reuse.lock.json) | `2AMLogic/sg13g2-stdcells` — **never edited here** |
+| [`vendor/sg13g2-stdcells/`](vendor/sg13g2-stdcells) | the origin's layout generator and its netlist module, vendored byte-identical at one upstream commit (`layout/`), and the origin's netlist generator at the separate design pin (`design/`) — every file at its commit in [`/reuse.lock.json`](../reuse.lock.json) | `2AMLogic/sg13g2-stdcells` — **never edited here** |
 | [`sg13cmos5l-cells.config.json`](sg13cmos5l-cells.config.json) | the SG13CMOS5L configuration: process sizing, row geometry, layer map, cited design rules, and the **names** of the placed cells — it carries no cell definitions | this repo |
-| [`gen_layouts.py`](gen_layouts.py) | the SG13CMOS5L layout adapter: resolves each selected name against [`design/cells.json`](../design/cells.json) and hands the assembled config to the vendored generator, as [`design/gen_netlists.py`](../design/gen_netlists.py) builds the netlists from the same catalog | this repo |
+| [`gen_layouts.py`](gen_layouts.py) | the SG13CMOS5L layout adapter: resolves each selected name against [`design/cells.json`](../design/cells.json) and hands the assembled config to the vendored generator, as [`design/gen_netlists.py`](../design/gen_netlists.py) builds the netlists from the same catalog. The one entry point for the vendored pair | this repo |
 | [`gds/`](gds) | the generated GDS, one per selected cell | generator output |
-| [`census.md`](census.md) | placement results and generator diagnostics for all 40 catalog cells, with reproduction commands | this repo |
+| [`census.md`](census.md) | placement results and generator diagnostics for all 40 catalog cells, one dated section per pin, with reproduction commands | this repo |
 
 ```bash
 # regenerate
@@ -27,7 +32,8 @@ placed (the reason is named, and no partial GDS is written for any cell).
 
 ## Cells are selected here and defined in the catalog
 
-`sg13cmos5l-cells.config.json` lists the six placed cells by name;
+`sg13cmos5l-cells.config.json` lists the placed cells by name — 35 since the
+2026-12-22 pin bump, six before it;
 `design/cells.json` defines each one — drive, inputs, outputs — once. The
 netlists (`design/gen_netlists.py`) and the layouts are generated from that one
 definition, so a catalog edit reaches the GDS freshness check instead of leaving
@@ -36,19 +42,73 @@ to carry six copied cell rows). A selected name that the catalog does not
 define, a name selected twice, or a definition pasted back into the config exits
 `2` before anything is drawn. `layout/gen_layouts.py` is the one entry point
 for regeneration and for the check; the vendored generator does not read this
-config directly.
+config directly, and is not run directly (see the next two sections).
 
 ## Why the generator is vendored under `vendor/`, not in place
 
 `gen_layouts.py` imports the netlist generator through a `sys.path.insert`
-resolved **relative to its own grandparent**, so the two files have to keep the
-upstream `…/layout/gen_layouts.py` + `…/design/gen_netlists.py` shape under one
-root. That root cannot be the repo root: `/design/gen_netlists.py` here is this
-repo's SG13CMOS5L adapter (decision record 0006 — it merges `design/cells.json`
-with the layout config's `process` sizing and delegates to the vendored
-engine), and `rtl/gen_models.py` imports the shared Liberty-function parser
-through it. The vendor subtree keeps both upstream files, with
-no edit to either file.
+resolved **relative to its own grandparent**, so upstream keeps the two files
+in the `…/layout/gen_layouts.py` + `…/design/gen_netlists.py` shape under one
+root. That root cannot be the repo root: `/design/gen_netlists.py` here is
+this repo's SG13CMOS5L adapter (decision record 0006 — it merges
+`design/cells.json` with the layout config's `process` sizing and delegates
+to the vendored engine), and `rtl/gen_models.py` imports the shared
+Liberty-function parser through it. The vendor subtree keeps the upstream
+files, with no edit to any of them.
+
+## Two netlist engines, at two pins
+
+The layout generator and the netlist generator behind the committed SPICE are
+pinned at different upstream commits, and since the 2026-12-22 bump they have
+to be:
+
+| Vendored file | Upstream commit | Used by |
+|---|---|---|
+| `vendor/sg13g2-stdcells/layout/gen_layouts.py` | `233aaf6` | `layout/gen_layouts.py` |
+| `vendor/sg13g2-stdcells/layout/gen_netlists.py` | `233aaf6` | the layout engine above, which calls `contact_floor_nm` in it |
+| `vendor/sg13g2-stdcells/design/gen_netlists.py` | `73c8294b` | `design/gen_netlists.py`: the 40 committed netlists, the Liberty parser `rtl/gen_models.py` imports, and every characterization and functional record |
+
+The first two are one `imports[]` element in `reuse.lock.json`: the engine
+calls into its netlist module, so the two files must come from the same
+commit. The third is the design pin, at its own local path and its own lock
+entry.
+
+**Why the design pin does not move with it.** The newer netlist module folds
+the devices on one gate net to the gate's largest `ng` (upstream issue #385).
+Generating the netlists with it changes finger counts in 24 of the 40
+netlists and breaks the electrical identities of the three functional
+simulation reports; decision record 0006 keeps the characterized design, so
+`design/netlists/` stays at `73c8294b`. The layouts draw through the newer
+module regardless, so the 15 placed cells with a two-input gate draw finger
+counts that differ from the committed SPICE — same devices, same total
+width, doubled `ng` on the parallel device. [`census.md`](census.md) names
+the devices and the counts; that is an input to LVS (#26) and post-layout
+characterization (#29), not a result.
+
+**How the adapter keeps the two apart.** `layout/gen_layouts.py` loads the
+layout-side `gen_netlists.py` by path and binds it as `gen_netlists` for
+exactly the length of the engine's import, then puts back whatever the
+process had under that name and on `sys.path`. It registers the module as
+`sg13g2_stdcells_layout_gen_netlists`, not as the design adapter's
+`sg13g2_stdcells_gen_netlists`. So whichever adapter a process imports
+first, each engine keeps its own netlist module;
+`layout/tests/test_gen_layouts.py` runs both adapters in one process, in
+either order, and checks exactly that.
+
+**Run the vendored engine only through the adapter.** The engine finds its
+netlist module by putting its own `../design` on `sys.path`, and in this tree
+that directory holds the *design* pin — an older revision without
+`contact_floor_nm`:
+
+```
+$ python3 -I layout/vendor/sg13g2-stdcells/layout/gen_layouts.py --config c.json
+AttributeError: module 'gen_netlists' has no attribute 'contact_floor_nm'
+```
+
+That is not a supported entry point. `python3 -I layout/gen_layouts.py` is;
+it reads the repo's config and catalog, and the per-cell census drives a
+copy of it from a shadow tree ([`census.md`](census.md), "Reproduce the
+census").
 
 ## What the retarget probe established (issue #151, one cell)
 

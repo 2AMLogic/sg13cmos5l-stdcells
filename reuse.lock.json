@@ -3,13 +3,18 @@
   "imports": [
     {
       "from": "2AMLogic/sg13g2-stdcells",
-      "commit": "b1773cd40f95d546ceae380941e9e4b0b9ff1a46",
+      "commit": "233aaf6140a99d729eb77936060ae7ebb47801b8",
       "mode": "vendored",
       "files": [
         {
           "upstream": "layout/gen_layouts.py",
           "local": "layout/vendor/sg13g2-stdcells/layout/gen_layouts.py",
-          "sha256": "f88f81470ff5763562c587a75d515bc28e71ebdc5caff00668276420b55496c2"
+          "sha256": "b3fb69dfc2a9119080b8770dae09672b1a19d9919afda9b3997fe5dcc87e7045"
+        },
+        {
+          "upstream": "design/gen_netlists.py",
+          "local": "layout/vendor/sg13g2-stdcells/layout/gen_netlists.py",
+          "sha256": "b30cbef6341354e3f19620f39eadc954a7e74ea9be6522b66ee842f204b56a0b"
         }
       ]
     },
@@ -34,6 +39,10 @@
     {
       "from": "2AMLogic/sg13g2-stdcells",
       "commit": "26935d337bdacf8f46ed59678e4d0c9725965408"
+    },
+    {
+      "from": "2AMLogic/sg13g2-stdcells",
+      "commit": "b1773cd40f95d546ceae380941e9e4b0b9ff1a46"
     }
   ]
 }
