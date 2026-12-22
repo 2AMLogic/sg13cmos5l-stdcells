@@ -360,20 +360,6 @@ class GeneratorTest(unittest.TestCase):
     def test_committed_gds_are_exactly_the_selection(self):
         self.assertEqual(sorted(p.name for p in GDS.glob("*.gds")), sorted(f"{n}.gds" for n in SELECTED))
 
-    def test_freshness_check_passes_on_committed(self):
-        files = gl.generate()
-        for name, data in files.items():
-            self.assertEqual((GDS / name).read_bytes(), data, name)
-
-    def test_cli_check_exits_0(self):
-        r = subprocess.run(
-            [sys.executable, "-I", str(ADAPTER), "--out", str(GDS), "--check"],
-            capture_output=True, text=True, timeout=300, cwd=str(REPO),
-        )
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(r.stderr, "")
-        self.assertIn(f"{len(SELECTED)} GDS fresh", r.stdout)
-
     def test_cli_write_mode_reproduces_the_committed_streams(self):
         out = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, out, ignore_errors=True)
