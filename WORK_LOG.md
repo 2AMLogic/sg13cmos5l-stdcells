@@ -9,8 +9,17 @@ Maintained by the Guide triage role.
 
 ## Entries
 
+### 2026-12-22
+
+- **PR #318**: test(layout): remove two duplicate full-library GDS checks
+- **Issue #317** (closed): Remove two redundant full-library GDS freshness tests
+- **PR #316**: feat(layout): bump the generator pin and commit 35 placed cells
+- **Issue #315** (closed): layout: bump the pinned generator, re-run the 40-cell census and commit the cells that now place
+- **PR #314**: chore(loom): resync installed Loom to v0.20.164
+
 ### 2026-12-21
 
+- **PR #313**: docs: refresh the roadmap to 2026-12-21
 - **Issue #87** (closed): T1 item 5f: cite the three-corner report as item-5 evidence and regenerate the verdict of record
 
 ### 2026-12-17
