@@ -5,7 +5,7 @@
   "_comment": "SG13CMOS5L inputs to the generator pinned in reuse.lock.json. `cells` names the design/cells.json entries that placed in the full catalog run documented in layout/census.md; it carries no cell definitions. layout/gen_layouts.py resolves each name to its catalog row and hands the assembled config to layout/vendor/sg13g2-stdcells/layout/gen_layouts.py, so a cell's drive, inputs and outputs are defined once, in the catalog, as design/gen_netlists.py reads them. Regenerate with python3 -I layout/gen_layouts.py --out layout/gds; the same entry point with --check is the freshness gate.",
   "_pdk_pin": "All layer numbers and rule values below were read from the PDK at sim/pdk.json pinned_commit f7bca32694fe3d58be0cc7d9df4b9f5db7161a14 (IHP-GmbH/IHP-Open-PDK, subtree ihp-sg13cmos5l). Paths in _citations are relative to pdks/ihp-open-pdk/ihp-sg13cmos5l/.",
   "process": {
-    "_comment": "The SG13CMOS5L sizing the pinned netlist generator consumes (decision record 0006): design/gen_netlists.py merges this block with design/cells.json into the config that layout/vendor/sg13g2-stdcells/design/gen_netlists.py (reuse.lock.json pin) generates the committed netlists from, and layout/gen_layouts.py draws those same devices through layout/vendor/sg13g2-stdcells/layout/gen_layouts.py. Verified device-for-device against design/netlists/s5l_inv_1.spice.",
+    "_comment": "The SG13CMOS5L sizing the pinned netlist generator consumes (decision record 0006): design/gen_netlists.py merges this block with design/cells.json into the config that layout/vendor/sg13g2-stdcells/design/gen_netlists.py (reuse.lock.json pin) generates the committed netlists from, and layout/gen_layouts.py draws those same devices through layout/vendor/sg13g2-stdcells/layout/gen_layouts.py and the netlist module vendored beside it at the same pin, layout/vendor/sg13g2-stdcells/layout/gen_netlists.py; where that module's finger counts differ from the committed netlists is recorded cell by cell in layout/census.md. Verified device-for-device against design/netlists/s5l_inv_1.spice.",
     "_citations": {
       "supply_v": "spec/target-spec.md 'Core supply' row (1.20 V, sg13_lv devices); design/netlists/s5l_inv_1.spice header (supply 1.20 V)",
       "l_nm": "design/netlists/s5l_inv_1.spice device lines (l=130n on every sg13_lv_* device)",
@@ -128,11 +128,40 @@
     }
   },
   "cells": [
+    "s5l_a21o_1",
+    "s5l_a21o_2",
+    "s5l_a21oi_1",
+    "s5l_a21oi_2",
+    "s5l_a22oi_1",
+    "s5l_a221oi_1",
+    "s5l_and2_1",
+    "s5l_and2_2",
+    "s5l_and3_1",
+    "s5l_and3_2",
+    "s5l_and4_1",
     "s5l_buf_1",
     "s5l_buf_2",
     "s5l_buf_4",
     "s5l_inv_1",
     "s5l_inv_2",
-    "s5l_inv_4"
+    "s5l_inv_4",
+    "s5l_nand2_1",
+    "s5l_nand2_2",
+    "s5l_nand2b_1",
+    "s5l_nand3_1",
+    "s5l_nand3b_1",
+    "s5l_nand4_1",
+    "s5l_nor2_1",
+    "s5l_nor2_2",
+    "s5l_nor2b_1",
+    "s5l_nor3_1",
+    "s5l_nor3_2",
+    "s5l_nor4_1",
+    "s5l_o21ai_1",
+    "s5l_or2_1",
+    "s5l_or2_2",
+    "s5l_or3_1",
+    "s5l_or3_2",
+    "s5l_or4_1"
   ]
 }
