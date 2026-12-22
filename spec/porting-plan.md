@@ -80,9 +80,11 @@ no lock entry carries `"diverged"`.
   engine rode the same `26935d33` element as the layout generator, and record
   0006 adopts it as the one engine: `design/gen_netlists.py` is now the sizing
   adapter, the shared Liberty-function parser is the pinned implementation, and
-  the repo keeps no second copy of either. The committed netlists were
-  regenerated; bodies are byte-identical, header line 2 drops the "sg13_lv
-  devices" phrase the engine does not emit.
+  the repo kept no second copy of either at that pin. The committed netlists
+  were regenerated with byte-identical bodies, and header line 2 drops the
+  "sg13_lv devices" phrase the engine does not emit. Since the 2026-12-22
+  layout pin bump, the separate layout-only companion described above serves
+  the layout generator.
 - **Well ties.** The layout generator requires `nsd` for the well tie
   (`activ & nsd`). The SG13CMOS5L configuration maps it to `7/0`.
 
@@ -115,14 +117,16 @@ no lock entry carries `"diverged"`.
   a pin moves. For the netlist-generator file the pin is also asserted by
   `design/tests/test_gen_netlists.py`, so editing the vendored copy fails a
   test instead of drifting silently (issue #165).
-- [x] The vendored netlist generator is the one engine (issue #165, record
-  0006): regenerating over the merged `design/cells.json` + `process` config
-  reproduced the previously committed 40 netlists with zero body differences
-  and header line 1 byte-identical; only header line 2 moved (the "sg13_lv
-  devices" phrase), and the netlists were regenerated on top of it.
-- [x] The vendored layout generator runs on this repo's config: writes
-  six streams in `layout/gds/`, `--check` exits 0, output byte-identical across
-  independent runs (`npm run check:design-rtl`, wired into `check:ci`).
+- [x] The design-side vendored netlist generator is the engine adopted in
+  issue #165 and record 0006. Regenerating over the merged
+  `design/cells.json` + `process` config reproduced the previously committed
+  40 netlists with zero body differences and header line 1 byte-identical.
+  Only header line 2 moved (the "sg13_lv devices" phrase), and the netlists
+  were regenerated on top of it.
+- [x] At the 2026-12-22 layout pin `233aaf6`, the vendored layout generator
+  writes 35 streams in `layout/gds/` through the adapter. The `--check` command
+  exits 0 and output is byte-identical across independent runs
+  (`npm run check:design-rtl`, wired into `check:ci`).
 - [x] `python -c "import sim.harness"` and `python -m sim.harness.cli list`
   ran on the vendored copy (no PDK or ngspice needed), until
   [decision record 0009](decision-records/0009-remove-vendored-sim-harness.md)
