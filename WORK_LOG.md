@@ -9,8 +9,18 @@ Maintained by the Guide triage role.
 
 ## Entries
 
+### 2026-12-23
+
+- **PR #326**: feat(signoff): pin klt 0.10.9 and attest ci.yml by parsed YAML
+- **Issue #190** (closed): "The signoff gate only re-hashes it" undersells the gate by one notch: it also derives the item-1 check list from the inventory
+- **Issue #187** (closed): Any ci.yml edit stales the item-10 attestation envelope, costing a re-attestation commit per comment-only change
+
 ### 2026-12-22
 
+- **PR #325**: docs: bring the roadmap's item-2 statements to the 35-of-40 census
+- **Issue #324** (closed): ROADMAP item-2 row still reports 6 of 40 placed at the superseded b1773cd pin
+- **PR #323**: docs: report the 35-of-40 layout census in the README status
+- **Issue #322** (closed): Update the README layout count to match the 35-cell census and refresh item-10 evidence
 - **PR #320**: chore(loom): resync installed Loom to v0.20.165
 - **PR #318**: test(layout): remove two duplicate full-library GDS checks
 - **Issue #317** (closed): Remove two redundant full-library GDS freshness tests
