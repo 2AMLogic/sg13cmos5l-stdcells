@@ -8,7 +8,7 @@
 - T1 checklist: shipped by the `klayout-tools` release pinned in
   `layout/toolchain.json` (not vendored locally; per the 2026-11-23 operator
   ruling on issue #117). Read it at the pinned tag in
-  [`docs/design-evidence-tiers.md` (`v0.9.2`)](https://github.com/2AMLogic/klayout-tools/blob/v0.9.2/docs/design-evidence-tiers.md);
+  [`docs/design-evidence-tiers.md` (`v0.10.9`)](https://github.com/2AMLogic/klayout-tools/blob/v0.10.9/docs/design-evidence-tiers.md);
   its digest is recorded as `source_doc_content_hash` in
   `sg13cmos5l-stdcells.signoff.json`.
 
@@ -40,15 +40,18 @@ through a decision record and regenerates the signoff output in the same PR.
   CI runs, re-runs `klt signoff --attest 9 --inventory ... --check ...` on it at
   the pin in `layout/toolchain.json`. `--attest` is absent from klt 0.7.0, so
   that pin cannot go below 0.8.0.
-  The inventory's `pins` block copies this repo's tool and PDK pins, and klt's
-  own `pin` check only verifies that the block is present and well formed,
-  never what it says -- so the copied klt commit drifted across two pin bumps
-  with no gate noticing (issue #131). `check_attest_pins` in
-  `scripts/check_signoff.sh` compares every copied value with the file that
-  owns it (`layout/toolchain.json`, `sim/toolchain.json`, `sim/pdk.json`)
-  before any other check runs, and `scripts/test_check_signoff.sh` is its
-  self-test. A tool or PDK pin bump is therefore a two-file change: bump the
-  pin of record, then bring the inventory with it and re-attest item 9.
+  The inventory's `pins` block copies this repo's tool and PDK pins. From klt
+  0.10.0, klt compares `pins.tools.klt` with its own running version and fails
+  the item when they differ, so that copy is `klt.version_reported` (`0.10.9`),
+  not the release's commit. For the other pins klt only verifies that the block
+  is present and well formed, never what it says; that was true of the klt pin
+  too when it drifted across two pin bumps with no gate noticing (issue #131).
+  `check_attest_pins` in `scripts/check_signoff.sh` compares every copied value,
+  klt's included, with the file that owns it (`layout/toolchain.json`,
+  `sim/toolchain.json`, `sim/pdk.json`) before any other check runs, and
+  `scripts/test_check_signoff.sh` is its self-test. A tool or PDK pin bump is
+  therefore a two-file change: bump the pin of record, then bring the inventory
+  with it and re-attest item 9.
 
 - Item 10: `manifests/evidence/item-10-repo-hygiene.json`, produced from
   `manifests/item-10-inventory.json` with `klt signoff --attest 10`. As for
@@ -65,8 +68,17 @@ through a decision record and regenerates the signoff output in the same PR.
   re-checks exactly the envelopes the manifest cites. It used to be one
   hand-copied block per item, and item 1 never got one: the only cited envelope
   no gate re-checked was the one that had drifted (issue #133).
-  Re-attest after any change to the README, LICENSE, CI workflow or check
-  scripts, then update the hash and regenerate the signoff record.
+  The CI workflow is pinned by its parsed YAML (`"attest": "yaml"`, klt 0.10.0
+  or later), every other hygiene file by its bytes
+  ([decision record 0011](../spec/decision-records/0011-klt-pin-bump-yaml-attest.md)).
+  A YAML comment, formatting or key-order edit to `ci.yml` therefore still
+  matches, and `--check` prints a note that the raw bytes differ. A change to
+  any job, step, command (a `#` line inside a `run: |` block included) or
+  trigger does not match.
+  Re-attest after a functional change to the CI workflow, or after any change
+  to the README, LICENSE, `package.json`, this file or a listed check script,
+  then update the hash and regenerate the signoff record. The hash moves only
+  when the inventory itself does.
 
 - Item 5: cites `verification/functional/records/corners.report.json`, the
   three-corner timing-arc `klt sim` report of issue #120 (**SIMULATED**, never

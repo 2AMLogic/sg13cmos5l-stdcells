@@ -57,6 +57,15 @@ check "a drifted klt pin exits non-zero" "$?" "1"
 grep -q "pins.tools.klt" "$tmp/log"; check "the klt failure names the inventory key" "$?" "0"
 grep -q "layout/toolchain.json" "$tmp/log"; check "the klt failure names the pin of record" "$?" "0"
 
+# klt grades pins.tools.klt against its own running version (issue #187), so
+# the copy is a version. The commit of the same release, what the inventory
+# held before, must be refused here rather than by the slow item-9 re-attest.
+klt_commit="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["klt"]["commit"])' "$ROOT/layout/toolchain.json")"
+edit "tools.klt" "$klt_commit"
+( check_attest_pins "$tmp/clone" ) >"$tmp/log" 2>&1
+check "the pinned release's commit in place of its version exits non-zero" "$?" "1"
+grep -qF "klt.version_reported" "$tmp/log"; check "that failure names klt.version_reported" "$?" "0"
+
 edit "tools.ngspice" "44"
 ( check_attest_pins "$tmp/clone" ) >"$tmp/log" 2>&1
 check "a drifted ngspice pin exits non-zero" "$?" "1"
@@ -82,12 +91,13 @@ import json, sys
 
 with open(sys.argv[1], "rb") as handle:
     pins = json.loads(handle.read().decode("utf-8"))
-del pins["klt"]["commit"]
+del pins["klt"]["version_reported"]
 with open(sys.argv[1], "w", encoding="utf-8") as handle:
     json.dump(pins, handle)
 PY
 ( check_attest_pins "$tmp/clone" ) >"$tmp/log" 2>&1
 check "an unreadable pin of record exits non-zero" "$?" "1"
+grep -qF "cannot read klt.version_reported" "$tmp/log"; check "that failure names the unreadable pin" "$?" "0"
 
 # --- attest_envelopes: the re-checked list is derived from the manifest -------
 # Issue #133: items 9 and 10 each had a hand-copied `--attest N --check` block

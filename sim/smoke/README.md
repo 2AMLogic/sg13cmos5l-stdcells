@@ -20,7 +20,7 @@ is what the batch backend needs to accept an OSDI preload.
 
 ## Status of the five-corner run
 
-klt 0.9.2 (pinned in `layout/toolchain.json`) accepts `ihp-sg13cmos5l` on the
+klt 0.10.9 (pinned in `layout/toolchain.json`) accepts `ihp-sg13cmos5l` on the
 batch backend (klayout-tools#2727, fixed by #4733, first carried by the
 0.9.1 pin).
 
