@@ -6,7 +6,7 @@
   "hygiene": [
     "README.md",
     "LICENSE",
-    ".github/workflows/ci.yml",
+    {"path": ".github/workflows/ci.yml", "attest": "yaml"},
     "scripts/check_design_rtl.sh",
     "package.json",
     "scripts/check_json.py",

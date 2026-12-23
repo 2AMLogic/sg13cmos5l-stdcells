@@ -16,8 +16,11 @@
         "check": "present",
         "role": "hygiene",
         "path": ".github/workflows/ci.yml",
+        "attest": "yaml",
+        "hash_algorithm": "sha256-canonical-yaml-v1",
         "passed": true,
-        "content_hash": "sha256:c11185e6058c7933f0605797f3c741e7024c91590324fd565200fb520006c208"
+        "content_hash": "sha256:a42ffd0a14ae8d66601835e767bd0ad1359ee7b6d551bc9f97de572c6d55ce4b",
+        "raw_content_hash": "sha256:c11185e6058c7933f0605797f3c741e7024c91590324fd565200fb520006c208"
       },
       {
         "check": "present",
@@ -38,7 +41,7 @@
         "role": "hygiene",
         "path": "manifests/README.md",
         "passed": true,
-        "content_hash": "sha256:0bcb01b64afec83e7e0080584828220ef978f6df89ee15d497efcd5b2a26cf7f"
+        "content_hash": "sha256:8a054a5558b1a42f38a347ee796d18f71f9eca9ccce81a61ce5308c04c666f35"
       },
       {
         "check": "present",
@@ -73,7 +76,7 @@
         "role": "hygiene",
         "path": "scripts/check_signoff.sh",
         "passed": true,
-        "content_hash": "sha256:058889238ede36defc379bdec4227f97d90e8999335962dcbaaaeb19e7683e8b"
+        "content_hash": "sha256:710910af707fd4517e416f5ed735b36a7dab07335ddc62f8880342613d2531e7"
       },
       {
         "check": "command",
@@ -170,11 +173,14 @@
         "exit_status": 0,
         "passed": true
       }
-    ]
+    ],
+    "description": "Repo-hygiene inventory for sg13cmos5l-stdcells: README, LICENSE, the CI workflow and the repo check scripts exist; the README has a Reproduce section and names the check entry point; CI runs scripts/check_signoff.sh and that script's own derivation of the attestation envelopes to re-check (attest_envelopes, from the block manifest) includes item 10; no klt version literal is hardcoded under scripts/ or .github/ (the repo has one klt pin, layout/toolchain.json); the evidence JSON parses."
   },
   "provenance": {
-    "klt_version": "0.9.2",
-    "klayout_version": null,
+    "klt_version": "0.10.9",
+    "klt_git_commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
+    "klt_reinstall_spec": "klayout-tools==0.10.9",
+    "klayout_version": "0.30.14",
     "pdk": null,
     "deck": null,
     "input": {
@@ -182,7 +188,7 @@
         "path": "manifests/item-10-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:8b815f91dcba1cb809ceb1fd7d24603439c4245a138285b2bf427fae4c0f81b2"
+      "content_hash": "sha256:a59675d691d3f391986c0f65fbd5e66698ae2a78e5c575ea70f239ceacded1f9"
     }
   }
 }

@@ -26,12 +26,15 @@ usage() {
 }
 
 # check_attest_pins <repo-root>: the item-9 attestation inventory hand-copies
-# this repo's tool and PDK pins, and `klt signoff --attest 9` only checks that
-# its `pins` block is present and well formed -- never what it says. So a copy
-# that drifts from the pin of record is cited evidence no gate notices (issue
-# #131, the drift issue #112 removed from this script's own klt version).
-# Compare the copy with the files that own each pin. Never add a fourth copy:
-# every value below is read, never written here.
+# this repo's tool and PDK pins. `klt signoff --attest 9` compares one of them,
+# `pins.tools.klt`, with its own running version (from klt 0.10.0); for the rest
+# it only checks that the `pins` block is present and well formed -- never what
+# it says. So a copy that drifts from the pin of record is cited evidence no
+# other gate notices (issue #131, the drift issue #112 removed from this
+# script's own klt version). Compare every copy with the file that owns it. The
+# klt copy is `klt.version_reported`, the string klt compares, not `klt.commit`;
+# checking it here too reports drift before the slow item-9 cold start. Never
+# add a fourth copy: every value below is read, never written here.
 check_attest_pins() {
   python3 -I - "${1:-.}" <<'PY'
 import json
@@ -60,8 +63,8 @@ def dig(path, *keys):
 # (inventory key, its value, file owning the pin, key there, its value)
 comparisons = [
     ("pins.tools.klt", dig(INVENTORY, "pins", "tools", "klt"),
-     "layout/toolchain.json", "klt.commit",
-     dig("layout/toolchain.json", "klt", "commit")),
+     "layout/toolchain.json", "klt.version_reported",
+     dig("layout/toolchain.json", "klt", "version_reported")),
     ("pins.tools.ngspice", dig(INVENTORY, "pins", "tools", "ngspice"),
      "sim/toolchain.json", "ngspice.pinned_version",
      dig("sim/toolchain.json", "ngspice", "pinned_version")),

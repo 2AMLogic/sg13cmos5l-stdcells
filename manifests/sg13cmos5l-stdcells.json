@@ -29,11 +29,11 @@
     },
     "9": {
       "file": "sim/attest/item9.envelope.json",
-      "content_hash": "sha256:8f58c3d4546b3c95368bb67179b352f3c28b8bba3f5cecc0d894b7872c20bd38"
+      "content_hash": "sha256:f2d056ad3946942bfdbceb7d87ddbbd16d8b15b37355805b4d1eb982146eafe7"
     },
     "10": {
       "file": "manifests/evidence/item-10-repo-hygiene.json",
-      "content_hash": "sha256:8b815f91dcba1cb809ceb1fd7d24603439c4245a138285b2bf427fae4c0f81b2"
+      "content_hash": "sha256:a59675d691d3f391986c0f65fbd5e66698ae2a78e5c575ea70f239ceacded1f9"
     }
   },
   "spec_rows": {

@@ -13,7 +13,8 @@ evidence (#30).
 Status as of 2026-12-21, `main` @ `808b166`; the tracker was re-read the same
 day. The item-2 statements alone were re-read on 2026-12-22 against `main` @
 `31a94d5` and the census section of that date; nothing else was re-verified
-then. Tracker for the gap to T1: #6. Verdict of record:
+then. The klt pin and the #187 and #190 statements were updated on 2026-12-23
+with the pin move itself. Tracker for the gap to T1: #6. Verdict of record:
 [`manifests/sg13cmos5l-stdcells.signoff.json`](manifests/sg13cmos5l-stdcells.signoff.json).
 [`WORK_PLAN.md`](WORK_PLAN.md) is the generated label view; this file is the
 sequence and its reasons. Every number below is simulated; nothing is measured.
@@ -25,7 +26,7 @@ even though the retarget has begun: in the 2026-12-22 census 35 of the 40
 cells are generated on `main`, none of them through DRC or LVS here.
 
 The signoff record grades **3 of 11 T1 items met** and one `not_applicable`
-(item 6) (klt 0.9.2):
+(item 6) (klt 0.10.9):
 
 | # | Item | Verdict of record | Evidence on `main` | Open issue |
 |---|---|---|---|---|
@@ -156,15 +157,13 @@ a decision record on the operator's behalf.
   waits on #219 and #220; #223 waits on 0008's acceptance.
 - **#27: item 5 tracker** stays open until that chain reaches the verdict
   of record. Items 7 and 8 inherit the outcome through it.
-- **#187: `ci.yml` byte pin in the item-10 attestation** is parked on
-  klayout-tools#6897, the tracker for the 0.10.0 bridge release, which is
-  still open. The canonical-YAML attest mode itself is merged: its feature
-  issue klayout-tools#5862 closed through PR #6322. #187's 2026-12-12 recheck
-  records `klayout-tools==0.10.0` on PyPI and did not confirm that the mode
-  is in it. So the next action is a check that can run now, not a release
-  wait: verify the mode in that release and, if it is there, move the pin in
-  `layout/toolchain.json` (0.9.2 today) and migrate the `ci.yml` entry as
-  #187 describes. #190 waits on #187.
+- **#187: `ci.yml` byte pin in the item-10 attestation** is no longer
+  blocked. The operator released its park on 2026-12-22, and decision record
+  [0011](spec/decision-records/0011-klt-pin-bump-yaml-attest.md) moves the
+  pin in `layout/toolchain.json` to 0.10.9 and pins `ci.yml` by its parsed
+  YAML (`"attest": "yaml"`), so a comment edit there no longer needs a
+  re-attest. #190, a wording fix that waited on #187, can start once this is
+  on `main`.
 
 ## Not planned
 
