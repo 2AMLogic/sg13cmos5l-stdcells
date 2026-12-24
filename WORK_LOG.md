@@ -9,6 +9,10 @@ Maintained by the Guide triage role.
 
 ## Entries
 
+### 2026-12-24
+
+- **PR #329**: chore(loom): resync installed Loom to v0.20.176
+
 ### 2026-12-23
 
 - **PR #326**: feat(signoff): pin klt 0.10.9 and attest ci.yml by parsed YAML
