@@ -17,6 +17,8 @@ Items 2, 3 and 4 remain `unmet` pending the full 40 cells (#24, #25, #26).
 | [`sg13cmos5l-cells.config.json`](sg13cmos5l-cells.config.json) | the SG13CMOS5L configuration: process sizing, row geometry, layer map, cited design rules, and the **names** of the placed cells — it carries no cell definitions | this repo |
 | [`gen_layouts.py`](gen_layouts.py) | the SG13CMOS5L layout adapter: resolves each selected name against [`design/cells.json`](../design/cells.json) and hands the assembled config to the vendored generator, as [`design/gen_netlists.py`](../design/gen_netlists.py) builds the netlists from the same catalog. The one entry point for the vendored pair | this repo |
 | [`gds/`](gds) | the generated GDS, one per selected cell | generator output |
+| [`gen_lef.py`](gen_lef.py) | extracts the Metal1 ports and obstructions and checks signal pin access | this repo |
+| [`lef/sg13cmos5l-stdcells.lef`](lef/sg13cmos5l-stdcells.lef) | one core macro per GDS stream and their shared placement site | generator output |
 | [`census.md`](census.md) | placement results and generator diagnostics for all 40 catalog cells, one dated section per pin, with reproduction commands | this repo |
 | [`drc-lvs/`](drc-lvs/README.md) | per-cell DRC and LVS reports, row abutment, finger-count comparisons and negative controls | this repo |
 
@@ -30,6 +32,64 @@ npm run check:design-rtl
 
 Exit codes: `0` wrote/fresh, `1` stale, `2` invalid config, `3` a cell cannot be
 placed (the reason is named, and no partial GDS is written for any cell).
+
+## Library LEF and signal pin access
+
+Run these commands from the repo root with `uv`. They use the KLayout
+Python wheel and the committed inputs. The LEF checks run separately
+from `npm run check:ci`.
+
+```bash
+uv run --no-project --with klayout==0.30.14 python -I layout/gen_lef.py
+uv run --no-project --with klayout==0.30.14 python -I layout/gen_lef.py --check
+```
+
+Both commands check every signal and print `PASS cell/pin (x, y) nm` for a
+covered grid point or `FAIL cell/pin` with the reason. Pin or rail errors exit 2
+and leave the library untouched. `--check` regenerates in memory and exits 1
+if the LEF is missing or differs by even one byte. For a scratch run use
+`--gds DIR --out FILE`.
+
+The `S5LCore` site is 0.42 × 3.36 µm. A site step preserves the horizontal
+pin grid. The PDK library's `CoreSite` is 0.48 × 3.78 µm. Each macro spans
+the common width of the two Metal1 rails in whole sites, from the VSS
+centerline at y = 0 to the VDD centerline at y = 3.36 µm. The supply pins
+use `SHAPE ABUTMENT`. Both 0.44 µm rails extend 0.22 µm outside the row.
+For example, `s5l_inv_1` occupies
+1.26 × 3.36 µm even though its full GDS bounding box is 1.34 × 4.20 µm.
+
+[`design/cells.json`](../design/cells.json) supplies signal names and
+directions. The [layout config](sg13cmos5l-cells.config.json) supplies
+VDD and VSS, the layer map and row dimensions. Each required label (8/25)
+must occur once and identify one merged Metal1 component (8/0) with no
+other label. The port covers that component exactly. All other Metal1
+goes into `OBS`, including internal nets such as `X_i` in `s5l_buf_1`.
+For each signal, the check looks for a point on the 0.42 × 0.42 µm grid
+anchored at (0, 0) in any rectangle of its port. A label alone cannot
+establish access.
+
+### Read back the library
+
+The [tests](tests/test_gen_lef.py) read the LEF with KLayout, compare
+the outlines, ports and obstructions with the GDS, and exercise missing
+and edited output, displaced metal, label errors and unequal rails on
+scratch copies. Set `TECH_LEF` to include the technology file. The following
+fetches just that file at the [PDK pin](../sim/pdk.json).
+
+```bash
+pin=$(jq -r .pinned_commit sim/pdk.json)
+mkdir -p .cache
+curl -fsSL "https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/$pin/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef" \
+  -o .cache/sg13cmos5l_tech.lef
+TECH_LEF=.cache/sg13cmos5l_tech.lef uv run --no-project --with klayout==0.30.14 python -I layout/tests/test_gen_lef.py
+```
+
+On 2026-12-25, with GDS from `c900585` and the technology LEF from PDK
+`f7bca32694fe3d58be0cc7d9df4b9f5db7161a14`, **KLayout 0.30.14 loaded
+35 macros**. All **125 signal pins passed** the grid check. The committed
+[DRC and LVS smoke results](smoke/README.md) cover the PDK reference
+inverter only. The generated layouts still await DRC and LVS. Access from
+the router's upper metal tracks remains a [benchmark question](../spec/target-spec.md).
 
 ## Cells are selected here and defined in the catalog
 
