@@ -52,6 +52,23 @@ through a decision record and regenerates the signoff output in the same PR.
   `scripts/test_check_signoff.sh` is its self-test. A tool or PDK pin bump is
   therefore a two-file change: bump the pin of record, then bring the inventory
   with it and re-attest item 9.
+  A failed re-check ends with its remedy, and `scripts/check_signoff.sh`
+  tells apart two failures that klt reports the same way (`status: drifted`,
+  exit 3). Evidence drift -- a cited file's bytes, the inventory, a pin or a
+  check's outcome moved -- says to re-attest and commit the envelope, then
+  regenerate the signoff record. A cold start that could not download a
+  pinned input, seen as `scripts/setup-env.sh`'s own `download failed:` line
+  in the failing check's output, is a network failure: klt writes nothing
+  from a failing attest, so re-attesting cannot fix it. The job still fails,
+  and the message says to re-run it. `setup-env.sh` retries a transient
+  failure (a timeout, an HTTP 408, 429 or 5xx) three times first, so only a
+  sustained outage gets that far. The sort reads that one line from a copy of
+  the report that still reaches the CI log; an output klt no longer phrases
+  that way falls back to the re-attest message, never to a pass, and the
+  self-test takes the line from `fetch_verified` itself, so the two cannot
+  drift apart unseen. A report that shows both a download failure and a
+  changed file is sorted as the download failure; once the download succeeds,
+  the drift reports itself.
 
 - Item 10: `manifests/evidence/item-10-repo-hygiene.json`, produced from
   `manifests/item-10-inventory.json` with `klt signoff --attest 10`. As for

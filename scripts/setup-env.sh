@@ -31,10 +31,20 @@ sha256_of() {
 # fetch_verified <url> <expected-sha256> <dest>: download, verify, then move
 # into place. A mismatch deletes the download and aborts; nothing unverified
 # is ever left at <dest>.
+#
+# One un-retried request let a single 503 from the CDN fail jobs that could
+# not have affected the download (issue #341), so curl retries what it calls a
+# transient error -- a timeout, an HTTP 408, 429 or 5xx -- up to FETCH_RETRIES
+# times, with its own backoff. Other errors (a missing file, a 404) fail at
+# once, and a persistent one after 1 + FETCH_RETRIES attempts; both name the
+# URL, and curl reports every attempt. The checksum is what makes a retry
+# safe: a retried download is verified like a first one.
+FETCH_RETRIES=3
 fetch_verified() {
     local url="$1" want="$2" dest="$3" tmp got
     tmp="$(mktemp "${dest}.XXXXXX")"
-    curl -fsSL -o "$tmp" "$url" || { rm -f "$tmp"; die "download failed: $url"; }
+    curl -fsSL --retry "$FETCH_RETRIES" -o "$tmp" "$url" \
+        || { rm -f "$tmp"; die "download failed: $url"; }
     got="$(sha256_of "$tmp")"
     if [[ "$got" != "$want" ]]; then
         rm -f "$tmp"
