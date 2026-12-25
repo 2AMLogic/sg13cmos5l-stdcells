@@ -7,9 +7,9 @@ Generated cell layouts come from the origin's cell layout generator, taken by
 pinned reference and driven by this repo's SG13CMOS5L configuration. **35 of
 the 40 catalog cells place** on the ratified row at the current pin and their
 streams are committed; [`census.md`](census.md) is the dated record of all 40,
-with the five refusals and the finger counts each cell draws. Item 2 stays
-`unmet`: none of these cells has been through DRC or LVS in this repository
-(issues #25, #26), and the 40-cell scope stays (#24).
+with the five refusals and the finger counts each cell draws. The
+[first DRC and LVS census](drc-lvs/README.md) covers those 35 streams.
+Items 2, 3 and 4 remain `unmet` pending the full 40 cells (#24, #25, #26).
 
 | Path | What it is | Owner |
 |---|---|---|
@@ -18,6 +18,7 @@ with the five refusals and the finger counts each cell draws. Item 2 stays
 | [`gen_layouts.py`](gen_layouts.py) | the SG13CMOS5L layout adapter: resolves each selected name against [`design/cells.json`](../design/cells.json) and hands the assembled config to the vendored generator, as [`design/gen_netlists.py`](../design/gen_netlists.py) builds the netlists from the same catalog. The one entry point for the vendored pair | this repo |
 | [`gds/`](gds) | the generated GDS, one per selected cell | generator output |
 | [`census.md`](census.md) | placement results and generator diagnostics for all 40 catalog cells, one dated section per pin, with reproduction commands | this repo |
+| [`drc-lvs/`](drc-lvs/README.md) | per-cell DRC and LVS reports, row abutment, finger-count comparisons and negative controls | this repo |
 
 ```bash
 # regenerate
@@ -82,8 +83,9 @@ simulation reports; decision record 0006 keeps the characterized design, so
 module regardless, so the 15 placed cells with a two-input gate draw finger
 counts that differ from the committed SPICE — same devices, same total
 width, doubled `ng` on the parallel device. [`census.md`](census.md) names
-the devices and the counts; that is an input to LVS (#26) and post-layout
-characterization (#29), not a result.
+the devices and the counts. The [LVS controls](drc-lvs/README.md#finger-count-controls)
+isolate the effect of changing `ng` on comparison. Its effect on post-layout
+characterization remains open (#29).
 
 **How the adapter keeps the two apart.** `layout/gen_layouts.py` loads the
 layout-side `gen_netlists.py` by path and binds it as `gen_netlists` for

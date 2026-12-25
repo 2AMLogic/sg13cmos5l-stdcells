@@ -22,8 +22,8 @@ and repo hygiene (10), and one not applicable: Monte Carlo (6), since the
 ratified spec has no statistical row. What is committed for the rest, and
 which open issue each waits on:
 
-- **Layout, DRC and LVS (item 2, issue #24):** the origin's cell generators
-  are pinned in [`reuse.lock.json`](reuse.lock.json) and the SG13CMOS5L
+- **Layout, DRC and LVS (items 2–4, issues #24, #25, #26)** depend on the
+  origin's cell generators pinned in [`reuse.lock.json`](reuse.lock.json). The SG13CMOS5L
   generator configuration plus a one-cell retarget probe are committed under
   [`layout/`](layout/README.md). In the 2026-12-22 census, with the layout
   generator pinned at upstream `233aaf6`, 35 of the 40 cells place on the
@@ -33,9 +33,9 @@ which open issue each waits on:
   `s5l_xnor2_1`, `s5l_xor2_1`): each needs more than the one Metal1 channel
   track the row allows. They wait on upstream
   [`sg13g2-stdcells#384`](https://github.com/2AMLogic/sg13g2-stdcells/issues/384),
-  and the 40-cell scope stays. Placement is not signoff: no generated cell
-  has been through DRC or LVS in this repository (issues #25, #26), and the
-  signoff record grades item 2 `unmet` (`no_evidence`).
+  and the 40-cell scope stays. The [first DRC and LVS census](layout/drc-lvs/README.md)
+  covers the 35 placed cells and documents the limits of the curated deck.
+  The signoff record still grades items 2–4 `unmet` (`no_evidence`).
 - **Corner verification (item 5, issue #27):** Liberty for all 40 cells at
   TT, FF and SS is committed under
   [`sim/characterize/records/`](sim/characterize/records), and the
@@ -145,7 +145,7 @@ design/        cell catalog (cells.json), the netlist generator, the 40 generate
 rtl/           functional Verilog models of each cell and generator unit tests
 sim/           per-cell SPICE characterization + PVT corner results (ngspice)
 verification/  committed verification records: netlist-vs-RTL functional and three-corner sweeps, tier evidence
-layout/        SG13CMOS5L generator config + vendored origin generators, generated GDS, DRC/LVS smoke
+layout/        SG13CMOS5L generator config + vendored origin generators, generated GDS, DRC/LVS smoke and census
 manifests/     block manifest, evidence citations and graded signoff record
 scripts/       bring-up (setup-env.sh) + the check:ci gate scripts
 measurements/  silicon characterization (empty until tape-out)
@@ -197,6 +197,9 @@ npm run check:ci
 
 `npm test` is an alias for `npm run check:ci` — one entry-point list, so the
 next gate added to `check:ci` needs no second edit.
+
+To reproduce the [35-cell DRC and LVS census](layout/drc-lvs/README.md)
+with Python 3 and `uv`, run `layout/drc-lvs/run.sh`. No PDK checkout is needed.
 
 ## License
 

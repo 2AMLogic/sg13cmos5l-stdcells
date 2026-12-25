@@ -14,7 +14,8 @@ Status as of 2026-12-21, `main` @ `808b166`; the tracker was re-read the same
 day. The item-2 statements alone were re-read on 2026-12-22 against `main` @
 `31a94d5` and the census section of that date; nothing else was re-verified
 then. The klt pin and the #187 and #190 statements were updated on 2026-12-23
-with the pin move itself. Tracker for the gap to T1: #6. Verdict of record:
+with the pin move itself. The DRC and LVS entries reflect the 2026-12-25
+census on `c900585`. Tracker for the gap to T1: #6. Verdict of record:
 [`manifests/sg13cmos5l-stdcells.signoff.json`](manifests/sg13cmos5l-stdcells.signoff.json).
 [`WORK_PLAN.md`](WORK_PLAN.md) is the generated label view; this file is the
 sequence and its reasons. Every number below is simulated; nothing is measured.
@@ -23,7 +24,8 @@ sequence and its reasons. Every number below is simulated; nothing is measured.
 
 On the README's maturity ladder the position still reads **spec ratified**,
 even though the retarget has begun: in the 2026-12-22 census 35 of the 40
-cells are generated on `main`, none of them through DRC or LVS here.
+cells are generated on `main`. The [first DRC and LVS census](layout/drc-lvs/README.md)
+covers those 35 cells.
 
 The signoff record grades **3 of 11 T1 items met** and one `not_applicable`
 (item 6) (klt 0.10.9):
@@ -31,9 +33,9 @@ The signoff record grades **3 of 11 T1 items met** and one `not_applicable`
 | # | Item | Verdict of record | Evidence on `main` | Open issue |
 |---|---|---|---|---|
 | 1 | Design sources | met | `design/cells.json`, `design/gen_netlists.py`, 40 netlists, 40 `rtl/` models, `verification/item1-attest.json` | — |
-| 2 | Layout | unmet (`no_evidence`) | 35 of 40 cells generated under `layout/gds/` at layout pin `233aaf6` (2026-12-22 section of [`layout/census.md`](layout/census.md)); the generator refuses the other five on the channel track count; none of the 35 has been through DRC or LVS here; no item-2 evidence in the manifest | #24 |
-| 3 | DRC clean | unmet (`no_evidence`) | smoke: `klt drc` clean on the reference inverter | #25 |
-| 4 | LVS clean | unmet (`no_evidence`) | smoke: `klt lvs` mismatch on the reference inverter (klt-`0.7.1.dev`-build envelope); `match` recorded at the klt `0.9.2` build | #26 |
+| 2 | Layout | unmet (`no_evidence`) | 35 of 40 cells generated under `layout/gds/` at layout pin `233aaf6` (2026-12-22 section of [`layout/census.md`](layout/census.md)). The generator refuses the other five on the channel track count. No item-2 evidence in the manifest | #24 |
+| 3 | DRC clean | unmet (`no_evidence`) | 35 cells and one abutted row report `clean` within the [curated deck's coverage](layout/drc-lvs/README.md#drc-coverage) | #25 |
+| 4 | LVS clean | unmet (`no_evidence`) | 35 cells report `match` with `combine_devices` enabled. Bodies remain unverified and the separate power check is unchecked | #26 |
 | 5 | Corner verification | unmet (`check_failed`) | Liberty at TT, FF and SS for all 40 cells (`sim/characterize/records/`), three-corner limit-checked sweeps — one propagating state per arc (`verification/functional/records/corners.report.json`) and every propagating state (`corner_states.report.json`) — both recorded **fail**: 2 of 3 corners pass | #27, #219, #220, #221 |
 | 6 | Monte Carlo | not_applicable | `verification/item6-not-applicable.{md,json}`, cited in the manifest with `spec/target-spec.md` (its `Status: ratified` line is metadata from decision record 0010) | — |
 | 7 | Post-layout verification | unmet (`no_evidence`) | none | #29 |
@@ -66,11 +68,11 @@ Two facts shape everything below. Both are now ruled; neither is delivered.
   The generator refuses the other five (`s5l_mux2_1`, `s5l_mux2_2`,
   `s5l_mux4_1`, `s5l_xnor2_1`, `s5l_xor2_1`), each because it needs more than
   the one Metal1 channel track the row allows. That is the one upstream gap
-  of the four still open (see Blocked and waiting). Placement is not signoff:
-  no generated cell has been through DRC or LVS in this repository. The
+  of the four still open (see Blocked and waiting). The
   netlist generator stays pinned separately at `73c8294b`, so 15 of the 35
-  placed cells draw finger counts that differ from the committed SPICE; the
-  census records that as an input to #26 and #29, not a result. The
+  placed cells draw finger counts that differ from the committed SPICE.
+  Changing only `ng` preserved the [controlled LVS verdicts](layout/drc-lvs/README.md#finger-count-controls).
+  The effect on post-layout characterization (#29) remains open. The
   2026-12-07 section, at pin `b1773cd` (PR #297), placed 6 of 40 and is kept
   there as history. Items 3, 4, 7 and 11 hang off #24.
 
