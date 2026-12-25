@@ -119,9 +119,9 @@ request needs:
   `input_delay_ns`/`output_delay_ns` set, so the combinational paths are
   constrained against that clock; the wrapper itself has no register.
 - the cell as a `macros[]` entry: its LEF, and its Liberty per corner
-  (the probe `.lib` here). The repo has no LEF for the cell yet, so the
-  run used a hand-written stub LEF (pins only, not a real abstract);
-  timing comes from the Liberty alone.
+  (the probe `.lib` here). This run predated the
+  [generated library LEF](../../layout/README.md#library-lef-and-signal-pin-access)
+  and used a hand-written stub LEF with pins only. Timing came from the Liberty alone.
 
 No klayout-tools gap found, so none filed. Caveat: OpenSTA could not read
 the PDK's own Liberty from `~/share/pdk` on this host (`cannot read file`,
