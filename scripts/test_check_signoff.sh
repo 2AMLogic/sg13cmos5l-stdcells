@@ -4,9 +4,11 @@
 # hand-copied pins have drifted from this repo's pins of record (issue #131),
 # attest_envelopes, which derives the list of attestation envelopes to
 # re-check from the manifest rather than hand-copying a block per item (issue
-# #133), and check_netlist_identities' pass/fail rule over the `klt sim
-# --check` diagnosis of each functional record (issues #170, #327). No network,
-# no uvx and no klt: sources the script with CHECK_SIGNOFF_SOURCE_ONLY=1 and
+# #133), check_netlist_identities' pass/fail rule over the `klt sim --check`
+# diagnosis of each functional record (issues #170, #327), recheck_attestation,
+# which sorts a failed re-check into the remedy it calls for (issue #341), and
+# attest_failure_remedy, the last word that follows from it. No network, no
+# uvx and no klt: sources the script with CHECK_SIGNOFF_SOURCE_ONLY=1 and
 # exercises each against doctored pin files, synthetic evidence and a stub klt,
 # plus `--help`, which also runs klt-free.
 set -uo pipefail
@@ -236,6 +238,130 @@ grep -q "r2.report.json" "$tmp/log"; check "that failure names the record" "$?" 
 verdict
 check "a glob selecting zero records fails" "$?" "1"
 grep -q "selected no record" "$tmp/log"; check "that failure is loud, not silent" "$?" "0"
+
+# --- recheck_attestation: which failure gets which remedy --------------------
+# Issue #341: klt reports a cold start that could not download a pinned input
+# exactly as it reports evidence drift -- `status: drifted`, exit 3 -- and the
+# script's last word told both to re-attest. recheck_attestation sorts a
+# failure by the failing check's output, read from the copy of the report that
+# still reaches the log. The stub klt replays the text klt 0.10.9 prints (the
+# cold-start failure is job 160167567412 of this repo's CI); its last lines
+# are the real fetch_verified message, taken from scripts/setup-env.sh itself,
+# so the classifier cannot drift from the wording it reads.
+
+# shellcheck disable=SC1091
+SETUP_ENV_SOURCE_ONLY=1 source "$ROOT/scripts/setup-env.sh"
+set +e  # that sourcing leaves `set -e` on as well
+zeros="0000000000000000000000000000000000000000000000000000000000000000"
+( fetch_verified "file://$tmp/nowhere" "$zeros" "$tmp/never" ) 2>"$tmp/tail.txt"
+
+klt_stub() { cat "$REPORT"; return "$RC"; }
+
+cat >"$tmp/klt-match.txt" <<'TXT'
+report: sim/attest/item9.envelope.json
+status: match
+fresh_status: pass
+build_drift: current
+TXT
+cat >"$tmp/klt-drift.txt" <<'TXT'
+report: sim/attest/item9.envelope.json
+status: drifted
+
+drift:
+  attestation.checks.0.content_hash  [testbench present sim/smoke/inverter_dc.cir]:
+      committed: 'sha256:679273088aec583ab9c5c264924696963f82ed983d51b68250c239eeb8809295'
+      fresh:     'sha256:7f8b1dfc466b6249f06cbe55c9174df2578e7754da793fded244ef5cba2a38f1'
+fresh_status: pass
+build_drift: current
+TXT
+{
+    cat <<'TXT'
+report: sim/attest/item9.envelope.json
+status: drifted
+
+drift:
+  attestation.checks.6.exit_status  [cold_start command]:
+      committed: 0
+      fresh:     1
+  attestation.checks.6.passed  [cold_start command]:
+      committed: True
+      fresh:     False
+  attestation.passed_count:
+      committed: 16
+      fresh:     15
+  status:
+      committed: 'pass'
+      fresh:     'fail'
+  summary:
+      committed: 'T1 item 9 (Testbenches shipped): 16/16 attestation checks passed (klt signoff --attest)'
+      fresh:     'T1 item 9 (Testbenches shipped): 15/16 attestation checks passed (klt signoff --attest)'
+fresh_status: fail
+build_drift: current
+[FAIL] cold_start cold_start: bash sim/attest/cold-start.sh (exit 1) in 0.3s
+    | setup-env: fetching klayout-tools scripts @ af4268097dde
+TXT
+    sed 's/^/    | /' "$tmp/tail.txt"
+} >"$tmp/klt-unfetched.txt"
+sed 's/^    | .*$/    | setup-env: error: ngspice build failed; see .cache\/ngspice-build\/make.log/' \
+    "$tmp/klt-unfetched.txt" >"$tmp/klt-cold-start-broken.txt"
+: >"$tmp/klt-no-report.txt"
+
+# recheck_verdict <report> <klt exit status>: recheck_attestation's exit status
+# over one canned re-check, with what it printed left in $tmp/out.
+recheck_verdict() {
+    REPORT="$1" RC="$2"
+    recheck_attestation 9 sim/attest/item9.inventory.json sim/attest/item9.envelope.json klt_stub >"$tmp/out"
+}
+
+recheck_verdict "$tmp/klt-match.txt" 0
+check "a matching envelope exits 0" "$?" "0"
+
+recheck_verdict "$tmp/klt-drift.txt" 3
+check "evidence drift exits 1, the re-attest remedy" "$?" "1"
+
+recheck_verdict "$tmp/klt-unfetched.txt" 3
+check "a cold start that could not download exits 2, the re-run remedy" "$?" "2"
+grep -qF "setup-env: error: download failed: " "$tmp/out"
+check "the failing cold start's output still reaches the log" "$?" "0"
+grep -q "attestation.checks.6.exit_status" "$tmp/out"
+check "and so does the drift it reports" "$?" "0"
+
+recheck_verdict "$tmp/klt-cold-start-broken.txt" 3
+check "a cold start that failed for another reason exits 1" "$?" "1"
+
+recheck_verdict "$tmp/klt-no-report.txt" 1
+check "a re-check klt could not run exits 1" "$?" "1"
+recheck_verdict "$tmp/klt-no-report.txt" 2
+check "and klt's own usage error is not read as a download failure" "$?" "1"
+
+# Only a failed re-check is sorted: a report klt passes is a pass, whatever
+# its text says.
+sed 's/^    | .*$/    | setup-env: error: download failed: https:\/\/example.invalid\/x/' \
+    "$tmp/klt-cold-start-broken.txt" >"$tmp/klt-passing-marker.txt"
+recheck_verdict "$tmp/klt-passing-marker.txt" 0
+check "a passing re-check stays a pass whatever its output says" "$?" "0"
+
+# --- attest_failure_remedy: the last word, per remedy ------------------------
+# Each argument is a list of items, as recheck_attestation sorts them.
+remedy() { attest_failure_remedy "$1" "$2" >"$tmp/out" 2>&1; }
+
+remedy "" "item-9"
+check "a download failure alone fails the job" "$?" "1"
+grep -q "Re-run the job" "$tmp/out"; check "and its remedy is to re-run the job" "$?" "0"
+grep -q "(item-9)" "$tmp/out"; check "and it names the item" "$?" "0"
+grep -qF ": re-attest and commit the envelope" "$tmp/out"; check "and does not present re-attesting as the remedy" "$?" "1"
+grep -q "Traceback" "$tmp/out"; check "and is reported, not crashed on" "$?" "1"
+
+remedy "item-10" ""
+check "evidence drift alone fails the job" "$?" "1"
+grep -qF "re-attest and commit the envelope" "$tmp/out"; check "and still says to re-attest" "$?" "0"
+grep -q "regenerate the signoff record" "$tmp/out"; check "and to regenerate the signoff record" "$?" "0"
+grep -q "Re-run the job" "$tmp/out"; check "and offers no re-run" "$?" "1"
+
+remedy "item-10" "item-9"
+check "both failures together fail the job" "$?" "1"
+grep -qF "(item-10): re-attest and commit the envelope" "$tmp/out"; check "the drift still says to re-attest" "$?" "0"
+grep -qF "(item-9): its cold start could not download" "$tmp/out"; check "the download failure still says to re-run" "$?" "0"
 
 # --- usage(): --help is the whole header comment -----------------------------
 # The help text was a hardcoded `sed -n '2,13p'` line range, so it silently

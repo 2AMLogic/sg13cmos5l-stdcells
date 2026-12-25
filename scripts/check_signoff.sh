@@ -283,9 +283,62 @@ except (ValueError, KeyError, TypeError):
   echo "ok: klt sim --check finds no electrical netlist change ($checked)"
 }
 
+# recheck_attestation <item> <inventory> <envelope> <klt command...>: re-check
+# one attestation envelope and sort a failure by its remedy. Exit 0 when the
+# envelope reproduces and still passes; 2 when it does not because its cold
+# start could not download a pinned input; 1 for any other failure, evidence
+# drift included.
+#
+# klt reports both alike as `status: drifted` (issue #341): a cold start that
+# exits non-zero moves its own check's `exit_status` and `passed`, and the
+# counts. The cause is in what else klt prints -- the failing check's output,
+# which ends in scripts/setup-env.sh's own `download failed:` line. That is a
+# network event no envelope can absorb: klt writes nothing from a failing
+# attest, so re-attesting cannot fix it. The report still goes to the log as
+# before; only a copy is read, for that one line, so an output klt rewords can
+# fall back to 1 (re-attest, what this said before issue #341), never to a pass.
+#
+# The klt command is an argument so the self-test can stand in for it.
+recheck_attestation() {
+  local item="$1" inventory="$2" envelope="$3" capture verdict
+  shift 3
+  capture="$(mktemp)"
+  "$@" signoff --attest "$item" --inventory "$inventory" --check "$envelope" \
+    | tee "$capture"
+  verdict=$?
+  if [ "$verdict" -ne 0 ]; then
+    verdict=1
+    if grep -qF "setup-env: error: download failed: " "$capture"; then verdict=2; fi
+  fi
+  rm -f "$capture"
+  return "$verdict"
+}
+
+# attest_failure_remedy <items to re-attest> <items to re-run>: the last word
+# of a failed run, one message per remedy, then exit 1. Re-attesting and
+# committing the envelope is the remedy for evidence drift, and this script
+# used to say so for every failure -- a cold start that could not download
+# included, where following it does nothing (issue #341). Each argument is
+# empty or a comma-joined list of `item-N` names, as recheck_attestation sorts
+# them.
+attest_failure_remedy() {
+  local reattest="$1" rerun="$2"
+  if [ -n "$reattest" ]; then
+    echo "error: an attestation re-check failed ($reattest): re-attest and commit the envelope" >&2
+    echo "(see manifests/README.md), then regenerate the signoff record." >&2
+  fi
+  if [ -n "$rerun" ]; then
+    echo "error: an attestation re-check failed ($rerun): its cold start could not download a pinned" >&2
+    echo "input (its 'download failed:' line is above). That is a network failure, not evidence" >&2
+    echo "drift: re-attesting and committing the envelope is not the remedy. Re-run the job." >&2
+  fi
+  return 1
+}
+
 # Lets scripts/test_check_signoff.sh exercise check_attest_pins,
-# attest_envelopes and check_netlist_identities (with a stub klt) without uvx,
-# the network or a klt install.
+# attest_envelopes, check_netlist_identities, recheck_attestation (each with
+# a stub klt) and attest_failure_remedy without uvx, the network or a klt
+# install.
 if [ "${CHECK_SIGNOFF_SOURCE_ONLY:-0}" = "1" ]; then return 0 2>/dev/null || exit 0; fi
 
 regenerate=0
@@ -358,18 +411,20 @@ echo "ok: committed signoff record matches a fresh $KLT_SPEC run"
 envelopes="$(attest_envelopes . "$MANIFEST")" || exit 1
 
 attest_rc=0
-rechecked=""
+rechecked="" reattest="" rerun=""
 while IFS=$'\t' read -r item inventory envelope; do
   echo "--- re-checking the item-$item attestation: $envelope"
-  uvx --from "$KLT_SPEC" klt signoff --attest "$item" \
-    --inventory "$inventory" \
-    --check "$envelope" || attest_rc=1
+  recheck_attestation "$item" "$inventory" "$envelope" uvx --from "$KLT_SPEC" klt
+  case $? in
+    0) ;;
+    2) rerun="${rerun:+$rerun, }item-$item"; attest_rc=1 ;;
+    *) reattest="${reattest:+$reattest, }item-$item"; attest_rc=1 ;;
+  esac
   rechecked="${rechecked:+$rechecked, }item-$item"
 done <<< "$envelopes"
 
 if [ "$attest_rc" -ne 0 ]; then
-  echo "error: an attestation re-check failed: re-attest and commit the envelope" >&2
-  echo "(see manifests/README.md), then regenerate the signoff record." >&2
+  attest_failure_remedy "$reattest" "$rerun"
   exit 1
 fi
 echo "ok: every attestation envelope $MANIFEST cites ($rechecked) re-checks clean under $KLT_SPEC"

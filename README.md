@@ -166,10 +166,12 @@ IHP-Open-PDK (the CMOS5L models are symlinks into the sibling), builds ngspice
 models to OSDI, and installs the pinned `klt` in `.venv`. It
 needs `curl`, `tar`, `make`, `gcc`, `bison`, `flex`, `python3` >= 3.10 and `uv`,
 about 1 GB of disk and several minutes (`SETUP_JOBS`, default 2, sets the ngspice
-`make -j`). It installs nothing host-wide and fails closed on any checksum
-mismatch. Pins: [`sim/pdk.json`](sim/pdk.json), [`sim/toolchain.json`](sim/toolchain.json),
+`make -j`). It installs nothing host-wide, retries a transient download failure
+(a timeout, an HTTP 408, 429 or 5xx) three times, and fails closed on any
+checksum mismatch. Pins: [`sim/pdk.json`](sim/pdk.json), [`sim/toolchain.json`](sim/toolchain.json),
 [`layout/toolchain.json`](layout/toolchain.json).
-`scripts/test_setup_env.sh` checks the fail-closed behaviour without the large
+`scripts/test_setup_env.sh` checks the fail-closed behaviour and the retry,
+the latter on a loopback HTTP server, without the large
 downloads; CI runs it (`npm run check:setup-env`), so the claim is gated rather
 than advertised.
 
