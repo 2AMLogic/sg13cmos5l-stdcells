@@ -11,6 +11,8 @@ Maintained by the Guide triage role.
 
 ### 2026-12-25
 
+- **PR #339**: spec: mark decision record 0008 accepted (operator ruling 2026-12-25)
+- **Issue #223** (closed): Amend decision record 0002 for the three resized cells' sizing departure from the PDK counterparts
 - **PR #337**: test(layout): record DRC and LVS for 35 cells and an abutted row
 - **PR #336**: feat(layout): generate LEF from GDS and check Metal1 pin access
 - **PR #335**: Take check_signoff.sh's netlist-identity verdict from klt sim --check
