@@ -86,10 +86,11 @@ TECH_LEF=.cache/sg13cmos5l_tech.lef uv run --no-project --with klayout==0.30.14 
 
 On 2026-12-25, with GDS from `c900585` and the technology LEF from PDK
 `f7bca32694fe3d58be0cc7d9df4b9f5db7161a14`, **KLayout 0.30.14 loaded
-35 macros**. All **125 signal pins passed** the grid check. The committed
+35 macros**. All **125 signal pins passed** the grid check. The
 [DRC and LVS smoke results](smoke/README.md) cover the PDK reference
-inverter only. The generated layouts still await DRC and LVS. Access from
-the router's upper metal tracks remains a [benchmark question](../spec/target-spec.md).
+inverter. The [census](drc-lvs/README.md) covers the 35 generated layouts.
+Access from the router's upper metal tracks remains a
+[benchmark question](../spec/target-spec.md).
 
 ## Cells are selected here and defined in the catalog
 
@@ -190,10 +191,10 @@ original generator commit `26935d33` and the PDK pin in [`/sim/pdk.json`](../sim
   device lines are identical to those in
   [`/design/netlists/s5l_inv_1.spice`](../design/netlists/s5l_inv_1.spice).
 
-**None of this is a DRC, LVS or manufacturability claim.** It is generator
-output checked against generator input; no rule deck has been run on it. DRC is
-issue #25 and LVS is issue #26, and until those land no generated cell is called
-clean. A simulated or generated number is never called measured.
+The original retarget probe checked generator output against generator
+input. It ran no rule deck. The [later DRC and LVS census](drc-lvs/README.md)
+uses the streams from the newer layout pin and makes no manufacturability
+claim. A simulated or generated number is never called measured.
 
 ### The margin budget — the two free parameters
 
