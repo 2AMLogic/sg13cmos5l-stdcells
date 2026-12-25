@@ -4,9 +4,10 @@ One dated section per run at one upstream pin, newest first. A section is a
 record and is not rewritten: each offers all 40 catalog cells to the upstream
 generator on the 3360 nm row (420 nm pitch, one Metal1 channel track) and
 reports what placed, why the rest did not, and how the committed streams
-relate to the generator. T1 item 2 remains `unmet` in every section: no
-generated cell has been through DRC or LVS in this repository (issues #25,
-#26), the 40-cell scope stays, and nothing here is an item-2 evidence entry.
+relate to the generator. T1 item 2 remains `unmet` in every section. The
+40-cell scope stays, and nothing here is an item-2 evidence entry. The
+[2026-12-25 DRC and LVS census](drc-lvs/README.md) follows up on the 35
+placed cells and the question about finger counts below.
 
 ## 2026-12-22: upstream `233aaf6` places 35 of 40
 

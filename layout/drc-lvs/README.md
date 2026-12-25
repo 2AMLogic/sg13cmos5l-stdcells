@@ -1,0 +1,154 @@
+# DRC and LVS census · 2026-12-25
+
+The curated SG13CMOS5L deck reported **zero DRC violations** on each of
+the 35 committed cells and on one abutted row. **All 35 LVS comparisons
+matched** with device combining enabled. Every match carried two
+`device.body_unverified` warnings. The separate power connectivity check
+was `unchecked` throughout.
+
+This census covers the streams available at `c900585`. Five of the 40
+catalog cells still lack layouts (#24). The [signoff record](../../manifests/sg13cmos5l-stdcells.signoff.json)
+keeps T1 items 3 and 4 `unmet` (`no_evidence`). Issues #25 and #26 cover
+all 40 cells.
+
+## Per-cell results
+
+Each verdict links to the complete report. A dash means no violated rule.
+The `ng` column marks the 15 cells where the [layout generator draws
+different finger counts](../census.md#drawn-finger-counts-against-the-committed-spice)
+from the committed SPICE at the same total widths.
+
+| Cell | `ng` differs | DRC | Rule IDs | LVS | Finding types |
+|---|---|---|---|---|---|
+| `s5l_a21o_1` | yes | [clean](drc/s5l_a21o_1.json) | — | [match](lvs/s5l_a21o_1.json) | device.body_unverified |
+| `s5l_a21o_2` | yes | [clean](drc/s5l_a21o_2.json) | — | [match](lvs/s5l_a21o_2.json) | device.body_unverified |
+| `s5l_a21oi_1` | yes | [clean](drc/s5l_a21oi_1.json) | — | [match](lvs/s5l_a21oi_1.json) | device.body_unverified |
+| `s5l_a21oi_2` | yes | [clean](drc/s5l_a21oi_2.json) | — | [match](lvs/s5l_a21oi_2.json) | device.body_unverified |
+| `s5l_a221oi_1` | no | [clean](drc/s5l_a221oi_1.json) | — | [match](lvs/s5l_a221oi_1.json) | device.body_unverified |
+| `s5l_a22oi_1` | no | [clean](drc/s5l_a22oi_1.json) | — | [match](lvs/s5l_a22oi_1.json) | device.body_unverified |
+| `s5l_and2_1` | yes | [clean](drc/s5l_and2_1.json) | — | [match](lvs/s5l_and2_1.json) | device.body_unverified |
+| `s5l_and2_2` | yes | [clean](drc/s5l_and2_2.json) | — | [match](lvs/s5l_and2_2.json) | device.body_unverified |
+| `s5l_and3_1` | no | [clean](drc/s5l_and3_1.json) | — | [match](lvs/s5l_and3_1.json) | device.body_unverified |
+| `s5l_and3_2` | no | [clean](drc/s5l_and3_2.json) | — | [match](lvs/s5l_and3_2.json) | device.body_unverified |
+| `s5l_and4_1` | no | [clean](drc/s5l_and4_1.json) | — | [match](lvs/s5l_and4_1.json) | device.body_unverified |
+| `s5l_buf_1` | no | [clean](drc/s5l_buf_1.json) | — | [match](lvs/s5l_buf_1.json) | device.body_unverified |
+| `s5l_buf_2` | no | [clean](drc/s5l_buf_2.json) | — | [match](lvs/s5l_buf_2.json) | device.body_unverified |
+| `s5l_buf_4` | no | [clean](drc/s5l_buf_4.json) | — | [match](lvs/s5l_buf_4.json) | device.body_unverified |
+| `s5l_inv_1` | no | [clean](drc/s5l_inv_1.json) | — | [match](lvs/s5l_inv_1.json) | device.body_unverified |
+| `s5l_inv_2` | no | [clean](drc/s5l_inv_2.json) | — | [match](lvs/s5l_inv_2.json) | device.body_unverified |
+| `s5l_inv_4` | no | [clean](drc/s5l_inv_4.json) | — | [match](lvs/s5l_inv_4.json) | device.body_unverified |
+| `s5l_nand2_1` | yes | [clean](drc/s5l_nand2_1.json) | — | [match](lvs/s5l_nand2_1.json) | device.body_unverified |
+| `s5l_nand2_2` | yes | [clean](drc/s5l_nand2_2.json) | — | [match](lvs/s5l_nand2_2.json) | device.body_unverified |
+| `s5l_nand2b_1` | yes | [clean](drc/s5l_nand2b_1.json) | — | [match](lvs/s5l_nand2b_1.json) | device.body_unverified |
+| `s5l_nand3_1` | no | [clean](drc/s5l_nand3_1.json) | — | [match](lvs/s5l_nand3_1.json) | device.body_unverified |
+| `s5l_nand3b_1` | no | [clean](drc/s5l_nand3b_1.json) | — | [match](lvs/s5l_nand3b_1.json) | device.body_unverified |
+| `s5l_nand4_1` | no | [clean](drc/s5l_nand4_1.json) | — | [match](lvs/s5l_nand4_1.json) | device.body_unverified |
+| `s5l_nor2_1` | yes | [clean](drc/s5l_nor2_1.json) | — | [match](lvs/s5l_nor2_1.json) | device.body_unverified |
+| `s5l_nor2_2` | yes | [clean](drc/s5l_nor2_2.json) | — | [match](lvs/s5l_nor2_2.json) | device.body_unverified |
+| `s5l_nor2b_1` | yes | [clean](drc/s5l_nor2b_1.json) | — | [match](lvs/s5l_nor2b_1.json) | device.body_unverified |
+| `s5l_nor3_1` | no | [clean](drc/s5l_nor3_1.json) | — | [match](lvs/s5l_nor3_1.json) | device.body_unverified |
+| `s5l_nor3_2` | no | [clean](drc/s5l_nor3_2.json) | — | [match](lvs/s5l_nor3_2.json) | device.body_unverified |
+| `s5l_nor4_1` | no | [clean](drc/s5l_nor4_1.json) | — | [match](lvs/s5l_nor4_1.json) | device.body_unverified |
+| `s5l_o21ai_1` | yes | [clean](drc/s5l_o21ai_1.json) | — | [match](lvs/s5l_o21ai_1.json) | device.body_unverified |
+| `s5l_or2_1` | yes | [clean](drc/s5l_or2_1.json) | — | [match](lvs/s5l_or2_1.json) | device.body_unverified |
+| `s5l_or2_2` | yes | [clean](drc/s5l_or2_2.json) | — | [match](lvs/s5l_or2_2.json) | device.body_unverified |
+| `s5l_or3_1` | no | [clean](drc/s5l_or3_1.json) | — | [match](lvs/s5l_or3_1.json) | device.body_unverified |
+| `s5l_or3_2` | no | [clean](drc/s5l_or3_2.json) | — | [match](lvs/s5l_or3_2.json) | device.body_unverified |
+| `s5l_or4_1` | no | [clean](drc/s5l_or4_1.json) | — | [match](lvs/s5l_or4_1.json) | device.body_unverified |
+
+## DRC coverage
+
+**Clean covers only the modelled rules.** The 35 cells, row and spacing
+control have identical coverage. The curated `sg13cmos5l` deck at
+`sha256:fabcfa5293acf50dcf62c6212dc74ad5af1a0830143e93a93615b0a19a63690d`
+checked 21 rules. These fields come from the [inverter report](drc/s5l_inv_1.json).
+
+- `coverage.layers_in_stream_without_rules` `["8/25"]`
+- `coverage.rules_skipped` `["metal1.enclosing.via1.1", "metal2.enclosing.via1.1", "metal2.enclosing.via2.1", "metal2.space.1", "metal2.width.1", "metal3.enclosing.via2.1", "metal3.enclosing.via3.1", "metal3.space.1", "metal3.width.1", "metal4.enclosing.topvia1.1", "metal4.enclosing.via3.1", "metal4.space.1", "metal4.width.1", "topmetal1.enclosing.topvia1.1", "topmetal1.space.1", "topmetal1.width.1", "topvia1.space.1", "topvia1.width.1", "via1.space.1", "via1.width.1", "via2.space.1", "via2.width.1", "via3.space.1", "via3.width.1"]`
+- `coverage.deck_scope` `["5.1 NWell", "5.16 Metal1", "5.17 Metaln", "5.19 Via1", "5.20 Vian", "5.21 TopVia1", "5.22 TopMetal1", "5.5 Activ", "5.8 GatPoly", "Via1 upper-landing containment (curated)", "Via2 upper-landing containment (curated)", "Via3 upper-landing containment (curated)"]`
+
+All 24 skipped rules appear in `coverage.inapplicable` with reason
+`no_applicable_geometry`. Layer `8/25` carries Metal1 text. The curated
+deck covers only part of the PDK rules.
+
+For the [row check](controls/row.json), the runner places each cell once,
+unmirrored, in filename order from left to right at y = 0. Each x offset
+advances by the Metal1 rail span. The wells overhang the rails, so using
+the full bounding box would leave a gap. The row spans 221.76 µm of rail
+and tests 34 adjacencies in this order only.
+
+## LVS requests and limits
+
+Every per-cell request uses `engine: klayout`, the `sg13cmos5l` deck on
+both sides, the cell name as layout top, `layout.label_layers` set to
+`{"metal1": [8, 25]}` and `reference.form: subckt-call` against
+[`design/netlists/<cell>.spice`](../../design/netlists). The complete
+request `options` for all 35 and the width control are
+`{"combine_devices": true}`. Only the four uncombined control reports
+below use `{"combine_devices": false}`. Each report echoes the expanded
+options including klt defaults.
+
+Combining lets the comparer match parallel extracted fingers to a single
+reference device of the same total width. Both MOS classes list
+`["L", "W"]` in `device_parameter_coverage[].compared`. Each cell has
+zero LVS errors but one warning per MOS class about a synthesized body
+net. The reports show one layout pin (`vsubs`) and no top-level pin
+anchoring. A match therefore leaves body ties and pin naming unverified.
+The reference includes supply nets in the ordinary comparison. With
+`subckt-call`, `power_connectivity.status: unchecked` gives no separate
+power verification.
+
+## Finger-count controls
+
+**Changing only reference `ng` left every verdict unchanged with both settings.**
+Within each pair the layout hash and options are identical. Only the
+reference path and hash change in the reports. The inverter starts from
+a match at both settings. Its [variant](controls/s5l_inv_1.ng2.spice)
+changes `XMP0` from `ng=1` to `ng=2` while the drawing stays at one
+finger. The [NAND variant](controls/s5l_nand2_1.ng2.spice) changes
+`XMP0` and `XMP1` from 1 to 2 to agree with the drawing.
+
+| Layout and original SPICE | `combine_devices` | Original | Changed `ng` |
+|---|---|---|---|
+| [s5l_inv_1](../../design/netlists/s5l_inv_1.spice) | true | [match](lvs/s5l_inv_1.json) | [match](controls/s5l_inv_1.ng2.json) |
+| [s5l_inv_1](../../design/netlists/s5l_inv_1.spice) | false | [match](controls/s5l_inv_1.uncombined.json) | [match](controls/s5l_inv_1.ng2.uncombined.json) |
+| [s5l_nand2_1](../../design/netlists/s5l_nand2_1.spice) | true | [match](lvs/s5l_nand2_1.json) | [match](controls/s5l_nand2_1.ng2.json) |
+| [s5l_nand2_1](../../design/netlists/s5l_nand2_1.spice) | false | [mismatch](controls/s5l_nand2_1.uncombined.json) | [mismatch](controls/s5l_nand2_1.ng2.uncombined.json) |
+
+Without combining, both NAND comparisons see eight layout devices against
+four reference devices and report four `device.unmerged_fingers` and
+twelve `net.unmatched` errors. Correcting the reference finger counts
+alone leaves this mismatch intact. With combining, both see four devices
+on each side and match. These results concern LVS at this pin. They say
+nothing about parasitics or post-layout timing (#29).
+
+## Negative controls
+
+- The [inverter DRC baseline](drc/s5l_inv_1.json) is `clean`. A scratch
+  copy adds one 160 nm square on Metal1, 100 nm from Y instead of the
+  minimum 180 nm. The [spacing report](controls/spacing.json) records
+  exactly one violation of `metal1.space.1`.
+- The [inverter LVS baseline](lvs/s5l_inv_1.json) is `match`. Changing
+  only `XMN0` width from 740 nm to 940 nm in a scratch reference yields
+  [mismatch](controls/width.json) with one `device.property` error on
+  `w_um` and three `topology` errors. The layout and options stay fixed.
+
+## Reproduce
+
+Run these commands from the root of a clean checkout of this revision
+with Python 3 and `uv` installed.
+
+```bash
+layout/drc-lvs/run.sh
+git diff --exit-code -- layout/drc-lvs
+```
+
+The [runner](run.sh) takes klt 0.10.9 from [the repository pin](../toolchain.json)
+and uses the KLayout 0.30.14 wheel. No PDK checkout is needed.
+[`census.py`](census.py) writes the unedited JSON output of `klt drc` and
+`klt lvs`. It keeps reports from exit 3 (`violations` or `mismatch`) and
+continues to the next case. Tool errors stop the run.
+The row, spacing GDS and width reference are recreated in this directory's
+ignored `.cache/`. Their reports record external inputs by hash.
+To check the committed reports, table and controlled pairs offline, run
+`python3 -I layout/drc-lvs/test_census.py`.

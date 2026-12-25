@@ -1,0 +1,731 @@
+{
+  "schema_version": 3,
+  "engine": "klayout",
+  "layout": {
+    "path": "layout/gds/s5l_nand2_1.gds",
+    "scope": "repo"
+  },
+  "label_layers": {
+    "metal1": [
+      8,
+      25
+    ]
+  },
+  "reference": {
+    "path": "design/netlists/s5l_nand2_1.spice",
+    "scope": "repo"
+  },
+  "top": "s5l_nand2_1",
+  "reference_top": "S5L_NAND2_1",
+  "reference_conversion": {
+    "form": "subckt-call",
+    "deck": "sg13cmos5l",
+    "device_map": null
+  },
+  "parameter_tolerance": null,
+  "options": {
+    "combine_devices": false,
+    "combine_devices_per_circuit": null,
+    "combine_devices_max_attempts": 25,
+    "flatten_layout": false,
+    "flatten_reference": false,
+    "netgen_setup": null,
+    "parameter_tolerance": null,
+    "compare_parameters": null,
+    "power_connectivity": null,
+    "anchor_top_level_pins": null,
+    "strict_top_level_pin_count": false,
+    "compare_mos_flavour": false,
+    "ignore_mos_bulk": false,
+    "supply_nets": [
+      "GND",
+      "VCC",
+      "VDD",
+      "VGND",
+      "VPWR",
+      "VSS"
+    ],
+    "finfet_bulk": null,
+    "normalize_stacks": false
+  },
+  "hints_applied": null,
+  "constant_nets_applied": null,
+  "status": "mismatch",
+  "power_connectivity": {
+    "status": "unchecked",
+    "reason": "reference.form is 'subckt-call', whose reference netlist carries its own power/ground pins and nets -- they take part in the ordinary compare, so this check (which exists to cover the signal-only 'gate-level-verilog' form) does not apply",
+    "power_pins": [],
+    "power_pins_derivation": null,
+    "instance_count": 0,
+    "expected_nets": null,
+    "unchecked_expected_pins": [],
+    "excluded_pins": [],
+    "well_pin_method": null,
+    "substrate_pin_method": null,
+    "findings": [],
+    "finding_count": 0
+  },
+  "body_verification": {
+    "status": "unverified",
+    "reason": null,
+    "device_classes": [
+      "nfet",
+      "pfet"
+    ],
+    "device_count": 8,
+    "inspected_count": 8,
+    "findings": [
+      {
+        "class": "nfet",
+        "device_count": 4
+      },
+      {
+        "class": "pfet",
+        "device_count": 4
+      }
+    ],
+    "finding_count": 2
+  },
+  "top_level_pin_anchoring": {
+    "enabled": false,
+    "anchored_pin_count": 0
+  },
+  "device_parameter_coverage": [
+    {
+      "class": "nfet",
+      "device_kind": "mos",
+      "layout_devices": 4,
+      "reference_devices": 2,
+      "compared": [
+        "L",
+        "W"
+      ],
+      "not_compared": [
+        {
+          "parameter": "AS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "AD",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PD",
+          "reason": "secondary"
+        }
+      ]
+    },
+    {
+      "class": "pfet",
+      "device_kind": "mos",
+      "layout_devices": 4,
+      "reference_devices": 2,
+      "compared": [
+        "L",
+        "W"
+      ],
+      "not_compared": [
+        {
+          "parameter": "AS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "AD",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PD",
+          "reason": "secondary"
+        }
+      ]
+    }
+  ],
+  "mismatches_omitted": false,
+  "mismatch_count": 18,
+  "error_count": 16,
+  "category_counts": {
+    "device.body_unverified": 2,
+    "device.unmerged_fingers": 4,
+    "net.unmatched": 12
+  },
+  "category_error_counts": {
+    "device.unmerged_fingers": 4,
+    "net.unmatched": 12
+  },
+  "counts": {
+    "nets": {
+      "layout": 6,
+      "reference": 6,
+      "matched": 0
+    },
+    "devices": {
+      "layout": 8,
+      "reference": 4,
+      "matched": 0
+    },
+    "pins": {
+      "layout": 1,
+      "reference": 5,
+      "matched": 6
+    }
+  },
+  "pin_set_difference": {
+    "deck_synthesized_layout_pins": [
+      "vsubs"
+    ],
+    "layout_only_pins": [],
+    "layout_only_pins_count": 0,
+    "layout_only_pins_truncated": false,
+    "reference_only_pins": [
+      "A",
+      "B",
+      "VDD",
+      "VSS",
+      "Y"
+    ],
+    "reference_only_pins_count": 5,
+    "reference_only_pins_truncated": false
+  },
+  "ignored_layers": [],
+  "warnings": [],
+  "device_classes": [
+    "nfet",
+    "pfet",
+    "cap_cmomi",
+    "cap_cmomf",
+    "resistor"
+  ],
+  "environment": {
+    "engine": "klayout",
+    "engine_version": "0.30.14",
+    "netgen_binary": null,
+    "layout_sha256": "a456ad944745ebbda3c81e2f1c453bae6d7bb41ad14cedbec69f86e5031401bb",
+    "reference_sha256": "476a1032e994d683feb329c4656ac44b8749c0485d759f48dee7b8936d9c38a4",
+    "reference_netlist_closure": [
+      {
+        "path": "design/netlists/s5l_nand2_1.spice",
+        "scope": "repo",
+        "sha256": "476a1032e994d683feb329c4656ac44b8749c0485d759f48dee7b8936d9c38a4"
+      }
+    ],
+    "extracted_netlist": null
+  },
+  "provenance": {
+    "klt_version": "0.10.9",
+    "klt_git_commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
+    "klt_reinstall_spec": "klayout-tools==0.10.9",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": {
+      "name": "sg13cmos5l",
+      "content_hash": "sha256:fabcfa5293acf50dcf62c6212dc74ad5af1a0830143e93a93615b0a19a63690d",
+      "released": true
+    },
+    "input": {
+      "content_hash": "sha256:a456ad944745ebbda3c81e2f1c453bae6d7bb41ad14cedbec69f86e5031401bb",
+      "role": "layout"
+    },
+    "klayout_version_mismatch": false
+  },
+  "mismatches": [
+    {
+      "category": "device.body_unverified",
+      "severity": "warning",
+      "description": "4 NMOS device body terminal(s) were compared against the 'vsubs' deck-synthesized substrate net, not a real schematic net -- either no substrate-tap geometry is drawn, or the drawn tap's net carries no name label (a body resolves only to a *named* net; label the tap-connected conductor, e.g. VSS, to resolve it; see docs/cli/extract.md, \"Coverage\")",
+      "side": "layout",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": null,
+        "class": "nfet"
+      },
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.body_unverified",
+      "severity": "warning",
+      "description": "4 PMOS device body terminal(s) were compared against an anonymous, KLayout-synthesized well net, not a real schematic net -- either no drawn or derived well-tap geometry exists, or the tap-connected net carries no name label (a body resolves only to a *named* net; label the tap-connected conductor, e.g. VDD, to resolve it; see docs/cli/extract.md, \"Coverage\")",
+      "side": "layout",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": null,
+        "class": "pfet"
+      },
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmerged_fingers",
+      "severity": "error",
+      "description": "2 parallel layout fingers of class 'nfet' (same terminals, L=0.13) sum to W=1.48, the width of one reference device; the fingers were not merged. Set options.combine_devices: true to compare them as one device (see docs/cli/lvs.md, 'device.unmerged_fingers')",
+      "side": "both",
+      "net": null,
+      "device": {
+        "layout": "\\$1",
+        "reference": "N0",
+        "class": "nfet"
+      },
+      "property": null,
+      "details": {
+        "fingers": [
+          "\\$1",
+          "\\$2"
+        ],
+        "finger_count": 2,
+        "summed_w_um": 1.48,
+        "reference_w_um": 1.48,
+        "l_um": 0.13,
+        "suggested_option": "options.combine_devices"
+      },
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmerged_fingers",
+      "severity": "error",
+      "description": "2 parallel layout fingers of class 'nfet' (same terminals, L=0.13) sum to W=1.48, the width of one reference device; the fingers were not merged. Set options.combine_devices: true to compare them as one device (see docs/cli/lvs.md, 'device.unmerged_fingers')",
+      "side": "both",
+      "net": null,
+      "device": {
+        "layout": "\\$3",
+        "reference": "N1",
+        "class": "nfet"
+      },
+      "property": null,
+      "details": {
+        "fingers": [
+          "\\$3",
+          "\\$4"
+        ],
+        "finger_count": 2,
+        "summed_w_um": 1.48,
+        "reference_w_um": 1.48,
+        "l_um": 0.13,
+        "suggested_option": "options.combine_devices"
+      },
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmerged_fingers",
+      "severity": "error",
+      "description": "2 parallel layout fingers of class 'pfet' (same terminals, L=0.13) sum to W=1.12, the width of one reference device; the fingers were not merged. Set options.combine_devices: true to compare them as one device (see docs/cli/lvs.md, 'device.unmerged_fingers')",
+      "side": "both",
+      "net": null,
+      "device": {
+        "layout": "\\$5",
+        "reference": "P0",
+        "class": "pfet"
+      },
+      "property": null,
+      "details": {
+        "fingers": [
+          "\\$5",
+          "\\$6"
+        ],
+        "finger_count": 2,
+        "summed_w_um": 1.12,
+        "reference_w_um": 1.12,
+        "l_um": 0.13,
+        "suggested_option": "options.combine_devices"
+      },
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmerged_fingers",
+      "severity": "error",
+      "description": "2 parallel layout fingers of class 'pfet' (same terminals, L=0.13) sum to W=1.12, the width of one reference device; the fingers were not merged. Set options.combine_devices: true to compare them as one device (see docs/cli/lvs.md, 'device.unmerged_fingers')",
+      "side": "both",
+      "net": null,
+      "device": {
+        "layout": "\\$7",
+        "reference": "P1",
+        "class": "pfet"
+      },
+      "property": null,
+      "details": {
+        "fingers": [
+          "\\$7",
+          "\\$8"
+        ],
+        "finger_count": 2,
+        "summed_w_um": 1.12,
+        "reference_w_um": 1.12,
+        "l_um": 0.13,
+        "suggested_option": "options.combine_devices"
+      },
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net has no reference counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "\\$1",
+        "layout_id": 0,
+        "layout_structural_id": "$1.s,$2.d,$5.s,$6.d,$7.s,$8.d",
+        "layout_circuit": "s5l_nand2_1",
+        "layout_anchor": {
+          "cell": "s5l_nand2_1",
+          "layer": 6,
+          "datatype": 0,
+          "bbox_um": {
+            "left": 0.34,
+            "bottom": 0.47,
+            "right": 0.5,
+            "top": 0.63
+          }
+        },
+        "reference": null,
+        "reference_id": null,
+        "reference_structural_id": null,
+        "reference_circuit": null,
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net has no reference counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "\\$2",
+        "layout_id": 1,
+        "layout_structural_id": "$1.d,$2.s,$3.s,$4.d",
+        "layout_circuit": "s5l_nand2_1",
+        "layout_anchor": {
+          "cell": "s5l_nand2_1",
+          "layer": 6,
+          "datatype": 0,
+          "bbox_um": {
+            "left": 0.76,
+            "bottom": 0.81,
+            "right": 0.92,
+            "top": 0.97
+          }
+        },
+        "reference": null,
+        "reference_id": null,
+        "reference_structural_id": null,
+        "reference_circuit": null,
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net has no reference counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "\\$3",
+        "layout_id": 2,
+        "layout_structural_id": "$1.g,$2.g,$5.g,$6.g",
+        "layout_circuit": "s5l_nand2_1",
+        "layout_anchor": {
+          "cell": "s5l_nand2_1",
+          "layer": 5,
+          "datatype": 0,
+          "bbox_um": {
+            "left": 0.565,
+            "bottom": 0.15,
+            "right": 0.695,
+            "top": 3.21
+          }
+        },
+        "reference": null,
+        "reference_id": null,
+        "reference_structural_id": null,
+        "reference_circuit": null,
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net has no reference counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "\\$4",
+        "layout_id": 3,
+        "layout_structural_id": "$3.g,$4.g,$7.g,$8.g",
+        "layout_circuit": "s5l_nand2_1",
+        "layout_anchor": {
+          "cell": "s5l_nand2_1",
+          "layer": 5,
+          "datatype": 0,
+          "bbox_um": {
+            "left": 2.58,
+            "bottom": 1.16,
+            "right": 2.88,
+            "top": 1.46
+          }
+        },
+        "reference": null,
+        "reference_id": null,
+        "reference_structural_id": null,
+        "reference_circuit": null,
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net has no reference counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "\\$6",
+        "layout_id": 4,
+        "layout_structural_id": "$5.b,$5.d,$6.b,$6.s,$7.b,$7.d,$8.b,$8.s",
+        "layout_circuit": "s5l_nand2_1",
+        "layout_anchor": {
+          "cell": "s5l_nand2_1",
+          "layer": 6,
+          "datatype": 0,
+          "bbox_um": {
+            "left": 0.34,
+            "bottom": 3.35,
+            "right": 0.5,
+            "top": 3.51
+          }
+        },
+        "reference": null,
+        "reference_id": null,
+        "reference_structural_id": null,
+        "reference_circuit": null,
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net has no reference counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "vsubs",
+        "layout_id": 5,
+        "layout_structural_id": "$1.b,$2.b,$3.b,$3.d,$4.b,$4.s",
+        "layout_circuit": "s5l_nand2_1",
+        "layout_anchor": {
+          "cell": "s5l_nand2_1",
+          "layer": 6,
+          "datatype": 0,
+          "bbox_um": {
+            "left": 0.34,
+            "bottom": -0.15,
+            "right": 0.5,
+            "top": 0.01
+          }
+        },
+        "reference": null,
+        "reference_id": null,
+        "reference_structural_id": null,
+        "reference_circuit": null,
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "reference net has no layout counterpart",
+      "side": "reference",
+      "net": {
+        "layout": null,
+        "layout_id": null,
+        "layout_structural_id": null,
+        "layout_circuit": null,
+        "layout_anchor": null,
+        "reference": "A",
+        "reference_id": 0,
+        "reference_structural_id": "N0.g,P0.g",
+        "reference_circuit": "S5L_NAND2_1",
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "reference net has no layout counterpart",
+      "side": "reference",
+      "net": {
+        "layout": null,
+        "layout_id": null,
+        "layout_structural_id": null,
+        "layout_circuit": null,
+        "layout_anchor": null,
+        "reference": "B",
+        "reference_id": 1,
+        "reference_structural_id": "N1.g,P1.g",
+        "reference_circuit": "S5L_NAND2_1",
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "reference net has no layout counterpart",
+      "side": "reference",
+      "net": {
+        "layout": null,
+        "layout_id": null,
+        "layout_structural_id": null,
+        "layout_circuit": null,
+        "layout_anchor": null,
+        "reference": "N1",
+        "reference_id": 5,
+        "reference_structural_id": "N0.s,N1.d",
+        "reference_circuit": "S5L_NAND2_1",
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "reference net has no layout counterpart",
+      "side": "reference",
+      "net": {
+        "layout": null,
+        "layout_id": null,
+        "layout_structural_id": null,
+        "layout_circuit": null,
+        "layout_anchor": null,
+        "reference": "VDD",
+        "reference_id": 3,
+        "reference_structural_id": "P0.b,P0.s,P1.b,P1.s",
+        "reference_circuit": "S5L_NAND2_1",
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "reference net has no layout counterpart",
+      "side": "reference",
+      "net": {
+        "layout": null,
+        "layout_id": null,
+        "layout_structural_id": null,
+        "layout_circuit": null,
+        "layout_anchor": null,
+        "reference": "VSS",
+        "reference_id": 4,
+        "reference_structural_id": "N0.b,N1.b,N1.s",
+        "reference_circuit": "S5L_NAND2_1",
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "reference net has no layout counterpart",
+      "side": "reference",
+      "net": {
+        "layout": null,
+        "layout_id": null,
+        "layout_structural_id": null,
+        "layout_circuit": null,
+        "layout_anchor": null,
+        "reference": "Y",
+        "reference_id": 2,
+        "reference_structural_id": "N0.d,P0.d,P1.d",
+        "reference_circuit": "S5L_NAND2_1",
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    }
+  ],
+  "net_correspondence": []
+}
