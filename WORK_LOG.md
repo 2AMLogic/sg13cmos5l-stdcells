@@ -9,6 +9,15 @@ Maintained by the Guide triage role.
 
 ## Entries
 
+### 2026-12-25
+
+- **PR #337**: test(layout): record DRC and LVS for 35 cells and an abutted row
+- **PR #336**: feat(layout): generate LEF from GDS and check Metal1 pin access
+- **PR #335**: Take check_signoff.sh's netlist-identity verdict from klt sim --check
+- **Issue #331** (closed): Run a first DRC and LVS census over the 35 committed cell layouts
+- **Issue #332** (closed): Generate LEF views for the placed cells and check the pin-access row on their drawn pins
+- **Issue #327** (closed): Replace check_signoff.sh's copy of klt's netlist-identity code with klt sim --check
+
 ### 2026-12-24
 
 - **PR #329**: chore(loom): resync installed Loom to v0.20.176
