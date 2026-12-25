@@ -64,3 +64,22 @@ Bump the characterization klt pin of record to the 0.9.2 release:
 - A future klt pin bump that changes the netlist-text normalization surfaces
   first in `check_signoff.sh`'s `check_netlist_identities`; at 0.9.2 it
   recomputes clean for all three functional records.
+
+## Addendum, 2026-12-25 — the identity check is klt's own (issue #327)
+
+The text above is unchanged. Its last consequence, that a pin bump changing
+the netlist-text normalization "surfaces first in `check_signoff.sh`'s
+`check_netlist_identities`", no longer holds as written.
+
+That function carried a copy of klt's normalization. The 0.10.9 bump
+([0011](0011-klt-pin-bump-yaml-attest.md)) changed klt's inline-comment rule,
+and the gate stayed green, because no committed netlist or deck has a line the
+two rules read differently.
+
+Under the operator ruling of 2026-12-24 on #327, the copy is removed. The
+function keeps its name and takes its verdict from `klt sim --check` at the
+pin, passing only on `intact` or `cosmetic`. A normalization change that moves
+a committed record's identity now reads as `normalization_changed` (raw bytes
+all match) or `electrical`, and fails. The check now needs the pinned klt, so
+`npm run check:validate` no longer exercises the hashing; the `signoff` job
+does.
