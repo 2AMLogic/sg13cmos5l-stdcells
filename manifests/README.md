@@ -95,16 +95,21 @@ through a decision record and regenerates the signoff output in the same PR.
   trailing `;`/`$` comments stripped, `+` continuations folded, whitespace
   collapsed, case-folded, `.include` targets reduced to the directive name) of
   the top deck and every closure file in recorded order.
-  `scripts/check_signoff.sh` re-checks the **identity**: it recomputes it from
-  the working tree for every `verification/functional/records/*.report.json`
-  carrying the field and fails on a mismatch, so a netlist change that moves
-  electrical content goes red before any re-grade could bless it (issue #170).
-  The identity is invariant under a comment-only netlist regeneration, which
-  is why it — not the raw closure bytes — is what the gate checks: a
-  comment-only regeneration legitimately stales the per-file byte pins (the
-  hash of record for that generation stays auditable through git history), and
-  a gate on raw bytes would need a hand-maintained exception entry per
-  regeneration, which is how gates stop being gates.
+  `scripts/check_signoff.sh` re-checks the **identity** by running
+  `klt sim --check` at the pin on every
+  `verification/functional/records/*.report.json`, before `klt signoff`. A
+  record passes only when its `diagnosis` is `intact` or `cosmetic`, so a
+  netlist change that moves electrical content goes red before any re-grade
+  could bless it (issues #170, #327). The exit code is not used: it is 3 for
+  any raw-byte drift. A comment-only netlist regeneration reads `cosmetic`,
+  which is why the gate does not check the raw closure bytes: such a
+  regeneration legitimately stales the per-file byte pins (the hash of record
+  for that generation stays auditable through git history), and a gate on raw
+  bytes would need a hand-maintained exception entry per regeneration, which
+  is how gates stop being gates. A repointed `.include` also reads
+  `cosmetic`, because the identity does not cover include targets. This check
+  needs the pinned klt, so it runs in the `signoff` job;
+  `npm run check:validate` covers only its pass/fail rule.
 
   The entry also declares the one spec row this block's full-custom digital
   sub-case needs, ratified by
