@@ -4,7 +4,7 @@ Roadmap generated from GitHub label state by the Guide triage role.
 Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-23T17:37:40Z (snapshot; compare against live labels)_
+_Generated: 2026-12-25T04:45:50Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -44,7 +44,9 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-_None._
+- **#327**: Replace check_signoff.sh's copy of klt's netlist-identity code with klt sim --check
+- **#331**: Run a first DRC and LVS census over the 35 committed cell layouts
+- **#332**: Generate LEF views for the placed cells and check the pin-access row on their drawn pins
 
 ## PRs Awaiting Review
 
@@ -66,10 +68,12 @@ Issues carrying `loom:curated`.
 - **#24**: T1 item 2 (layout): retargeted generator output, committed GDS for the 40 cells on the 8-track SG13CMOS5L row *(curated)*
 - **#26**: T1 item 4 (LVS clean): klt lvs match of every generated cell against its item-1 netlist *(curated)* *(held)*
 - **#223**: Amend decision record 0002 for the three resized cells' sizing departure from the PDK counterparts *(curated)* *(held)*
+- **#331**: Run a first DRC and LVS census over the 35 committed cell layouts *(curated)*
+- **#332**: Generate LEF views for the placed cells and check the pin-access row on their drawn pins *(curated)*
 
 ## Proposed (Architect / Hermit)
 
-- **#327**: Replace check_signoff.sh's copy of klt's netlist-identity code with klt sim --check *(hermit)* *(held)*
+_None._
 
 ## Epics
 
@@ -83,11 +87,11 @@ _None._
 | Very important | 1 |
 | Important | 6 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 0 |
+| In Progress (`loom:building`) | 3 |
 | Held, no other bucket | 5 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 4 |
-| Architect / Hermit proposals | 1 |
+| Curated | 6 |
+| Architect / Hermit proposals | 0 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
