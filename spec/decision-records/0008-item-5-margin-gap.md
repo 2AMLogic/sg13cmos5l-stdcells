@@ -1,7 +1,8 @@
 # 0008 — Item-5 margin gap: close it by widening the failing stack cells' PMOS pull-up
 
-- **Status**: proposed (awaiting the repo's ratification path; the operator's
-  ruling decides the option, not this record's wording of it)
+- **Status**: accepted (operator ruling, 2026-12-25:
+  [#223 comment](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/223#issuecomment-8069639126);
+  layout and characterization still have to pass)
 - **Date**: 2026-11-19
 - **Issue**: #129 (part of #27, T1 item 5)
 - **Ruling**: operator rjwalters, 2026-11-18, `/fleet:decide` round
