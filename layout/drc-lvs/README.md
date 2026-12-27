@@ -143,7 +143,9 @@ layout/drc-lvs/run.sh
 git diff --exit-code -- layout/drc-lvs
 ```
 
-The [runner](run.sh) takes klt 0.10.9 from [the repository pin](../toolchain.json)
+The [runner](run.sh) reads the [35 cell names](cells.txt) in their original
+abutment order so later additions to `layout/gds/` preserve this census. It
+takes klt 0.10.9 from [the repository pin](../toolchain.json)
 and uses the KLayout 0.30.14 wheel. No PDK checkout is needed.
 [`census.py`](census.py) writes the unedited JSON output of `klt drc` and
 `klt lvs`. It keeps reports from exit 3 (`violations` or `mismatch`) and

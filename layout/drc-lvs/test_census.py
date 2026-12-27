@@ -24,10 +24,14 @@ def digest(path):
 class CensusTest(unittest.TestCase):
     def test_cell_reports_and_summary(self):
         config = gen_layouts.build_config()
-        cells = {c["name"]: c for c in config["cells"]}
+        names = (HERE / "cells.txt").read_text().splitlines()
+        self.assertEqual(names, sorted(set(names)))
+        selected = {c["name"]: c for c in config["cells"]}
+        self.assertEqual({p.stem for p in (ROOT / "layout/gds").glob("*.gds")}, selected.keys())
+        cells = {name: selected[name] for name in names}
         self.assertEqual(len(cells), 35)
-        for directory, ext in [(ROOT / "layout/gds", "gds"), (HERE / "drc", "json"), (HERE / "lvs", "json")]:
-            self.assertEqual({p.stem for p in directory.glob(f"*.{ext}")}, cells.keys())
+        for directory in (HERE / "drc", HERE / "lvs"):
+            self.assertEqual({p.stem for p in directory.glob("*.json")}, cells.keys())
 
         summary = (HERE / "README.md").read_text()
         self.assertEqual(summary.count("| `s5l_"), len(cells))

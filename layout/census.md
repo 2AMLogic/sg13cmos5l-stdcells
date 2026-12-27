@@ -9,6 +9,58 @@ relate to the generator. T1 item 2 remains `unmet` in every section. The
 [2026-12-25 DRC and LVS census](drc-lvs/README.md) follows up on the 35
 placed cells and the question about finger counts below.
 
+## 2026-12-27 · upstream `304a877` places 39 of 40
+
+The upstream layout and netlist generators at
+`304a877b2ecd8fe54490af96d6909e5cd2846532` and the pair in
+`layout/vendor/sg13g2-stdcells/layout/` each placed **39 of 40** cells on the
+3360 nm row. Both used the catalog, process and layout rules from downstream
+`4e8f10fd90606bc7c81bc04f37b0afd0d50947ca`. T1 item 2 remains `unmet`
+(`no_evidence`).
+
+| Cells | Exit | GDS comparison |
+|---|---:|---|
+| [35 cells placed on 2026-12-22](#placed-35) | 0 | Both runs reproduce every stream from the build base byte-for-byte. |
+| `s5l_mux2_1`, `s5l_mux2_2`, `s5l_xnor2_1`, `s5l_xor2_1` | 0 | Both runs reproduce the four new committed streams byte-for-byte. |
+| `s5l_mux4_1` | 3 | Both runs give the diagnostic below and produce no stream. |
+
+```text
+gen_layouts: cannot place: cell 's5l_mux4_1': nets ['X', 'n1', 'n10', 'n11', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'S0_b', 'S1_b', 'X_i'] need 15 channel tracks, config allows 1
+```
+
+The remaining mux4 placement is tracked in
+[sg13g2-stdcells#496](https://github.com/2AMLogic/sg13g2-stdcells/issues/496).
+
+### Finger counts at `304a877`
+
+Across all 39 placed cells the layout engine's device list agrees with the
+committed SPICE on drain, gate, source and total width. The design netlist
+pin is `73c8294b`. In 19 cells the layout engine draws a different number of
+fingers. The [15 cells and device counts tabulated on 2026-12-22](#drawn-finger-counts-against-the-committed-spice)
+reproduce exactly. The table gives the differences in the four additional cells.
+
+| Cell | Gate | SPICE devices | Committed `ng` | Drawn `ng` |
+|---|---|---|---:|---:|
+| `s5l_mux2_1`, `s5l_mux2_2` | S | XMN0, XMP0 | 1 | 2 |
+| `s5l_xnor2_1`, `s5l_xor2_1` | B | XMN1, XMP0 | 1 | 2 |
+| `s5l_xnor2_1`, `s5l_xor2_1` | A | XMN3, XMP1 | 1 | 2 |
+
+All other devices in the four new cells retain their committed finger counts.
+
+### Reproduce the 39-cell result
+
+From this revision, run the [per-cell census command](#reproduce-the-census)
+with `304a877b2ecd8fe54490af96d6909e5cd2846532` as the commit in the
+`git fetch` line. This runs each of the 40 cells separately through upstream
+and through the vendored adapter, prints each exit code and stderr, and
+byte-compares every successful stream with `layout/gds/`. To check the
+committed selection, the mux4 diagnostic and the finger counts locally, run
+
+```bash
+python3 -I layout/gen_layouts.py --out layout/gds --check
+python3 -I layout/tests/test_gen_layouts.py CensusTest
+```
+
 ## 2026-12-22: upstream `233aaf6` places 35 of 40
 
 Upstream `2AMLogic/sg13g2-stdcells` commit
