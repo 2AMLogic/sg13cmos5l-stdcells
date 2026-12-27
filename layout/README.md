@@ -4,11 +4,11 @@ Physical-verification toolchain pin ([`toolchain.json`](toolchain.json)) and the
 DRC/LVS smoke on a PDK reference cell ([`smoke/`](smoke/README.md)).
 
 Generated cell layouts come from the origin's cell layout generator, taken by
-pinned reference and driven by this repo's SG13CMOS5L configuration. **35 of
+pinned reference and driven by this repo's SG13CMOS5L configuration. **39 of
 the 40 catalog cells place** on the ratified row at the current pin and their
-streams are committed; [`census.md`](census.md) is the dated record of all 40,
-with the five refusals and the finger counts each cell draws. The
-[first DRC and LVS census](drc-lvs/README.md) covers those 35 streams.
+streams are committed. [`census.md`](census.md) is the dated record of all 40,
+with the `s5l_mux4_1` refusal and the finger counts each cell draws. The
+[first DRC and LVS census](drc-lvs/README.md) covers the original 35 streams.
 Items 2, 3 and 4 remain `unmet` pending the full 40 cells (#24, #25, #26).
 
 | Path | What it is | Owner |
@@ -88,15 +88,17 @@ On 2026-12-25, with GDS from `c900585` and the technology LEF from PDK
 `f7bca32694fe3d58be0cc7d9df4b9f5db7161a14`, **KLayout 0.30.14 loaded
 35 macros**. All **125 signal pins passed** the grid check. The
 [DRC and LVS smoke results](smoke/README.md) cover the PDK reference
-inverter. The [census](drc-lvs/README.md) covers the 35 generated layouts.
-Access from the router's upper metal tracks remains a
+inverter. The [census](drc-lvs/README.md) covers those same 35 layouts.
+At layout pin `304a877`, KLayout 0.30.14 reads back 39 macros and all
+139 signal pins pass the grid check. Access from the router's upper metal
+tracks remains a
 [benchmark question](../spec/target-spec.md).
 
 ## Cells are selected here and defined in the catalog
 
-`sg13cmos5l-cells.config.json` lists the placed cells by name — 35 since the
-2026-12-22 pin bump, six before it;
-`design/cells.json` defines each one — drive, inputs, outputs — once. The
+`sg13cmos5l-cells.config.json` lists the placed cells by name. The
+2026-12-27 selection contains 39 names. `design/cells.json` defines each
+cell’s drive, inputs and outputs once. The
 netlists (`design/gen_netlists.py`) and the layouts are generated from that one
 definition, so a catalog edit reaches the GDS freshness check instead of leaving
 it green on a cell the catalog no longer defines (issue #299: the config used
@@ -126,8 +128,8 @@ to be:
 
 | Vendored file | Upstream commit | Used by |
 |---|---|---|
-| `vendor/sg13g2-stdcells/layout/gen_layouts.py` | `233aaf6` | `layout/gen_layouts.py` |
-| `vendor/sg13g2-stdcells/layout/gen_netlists.py` | `233aaf6` | the layout engine above, which calls `contact_floor_nm` in it |
+| `vendor/sg13g2-stdcells/layout/gen_layouts.py` | `304a877` | `layout/gen_layouts.py` |
+| `vendor/sg13g2-stdcells/layout/gen_netlists.py` | `304a877` | the layout engine above, which calls `contact_floor_nm` in it |
 | `vendor/sg13g2-stdcells/design/gen_netlists.py` | `73c8294b` | `design/gen_netlists.py`: the 40 committed netlists, the Liberty parser `rtl/gen_models.py` imports, and every characterization and functional record |
 
 The first two are one `imports[]` element in `reuse.lock.json`: the engine
@@ -141,10 +143,9 @@ Generating the netlists with it changes finger counts in 24 of the 40
 netlists and breaks the electrical identities of the three functional
 simulation reports; decision record 0006 keeps the characterized design, so
 `design/netlists/` stays at `73c8294b`. The layouts draw through the newer
-module regardless, so the 15 placed cells with a two-input gate draw finger
-counts that differ from the committed SPICE — same devices, same total
-width, doubled `ng` on the parallel device. [`census.md`](census.md) names
-the devices and the counts. The [LVS controls](drc-lvs/README.md#finger-count-controls)
+module. In 19 placed cells at this pin, devices sharing a gate draw a larger
+`ng` than in the committed SPICE, with the same total width.
+[`census.md`](census.md) names the devices and the counts. The [LVS controls](drc-lvs/README.md#finger-count-controls)
 isolate the effect of changing `ng` on comparison. Its effect on post-layout
 characterization remains open (#29).
 
@@ -160,16 +161,9 @@ either order, and checks exactly that.
 
 **Run the vendored engine only through the adapter.** The engine finds its
 netlist module by putting its own `../design` on `sys.path`, and in this tree
-that directory holds the *design* pin — an older revision without
-`contact_floor_nm`:
-
-```
-$ python3 -I layout/vendor/sg13g2-stdcells/layout/gen_layouts.py --config c.json
-AttributeError: module 'gen_netlists' has no attribute 'contact_floor_nm'
-```
-
-That is not a supported entry point. `python3 -I layout/gen_layouts.py` is;
-it reads the repo's config and catalog, and the per-cell census drives a
+that directory holds the *design* pin. Only the adapter binds the engine to
+the matching layout-side module. Run `python3 -I layout/gen_layouts.py`.
+It reads the repo's config and catalog, and the per-cell census drives a
 copy of it from a shadow tree ([`census.md`](census.md), "Reproduce the
 census").
 

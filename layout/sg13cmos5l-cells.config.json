@@ -145,6 +145,8 @@
     "s5l_inv_1",
     "s5l_inv_2",
     "s5l_inv_4",
+    "s5l_mux2_1",
+    "s5l_mux2_2",
     "s5l_nand2_1",
     "s5l_nand2_2",
     "s5l_nand2b_1",
@@ -162,6 +164,8 @@
     "s5l_or2_2",
     "s5l_or3_1",
     "s5l_or3_2",
-    "s5l_or4_1"
+    "s5l_or4_1",
+    "s5l_xnor2_1",
+    "s5l_xor2_1"
   ]
 }

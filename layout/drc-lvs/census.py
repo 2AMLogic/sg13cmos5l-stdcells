@@ -112,7 +112,8 @@ def main():
     check_toolchain()
     for directory in (HERE / "drc", HERE / "lvs", CONTROLS, SCRATCH):
         directory.mkdir(exist_ok=True)
-    streams = sorted(GDS.glob("*.gds"))
+    names = (HERE / "cells.txt").read_text().splitlines()
+    streams = [GDS / f"{name}.gds" for name in names]
     for stream in streams:
         name = stream.stem
         drc(stream, name, HERE / f"drc/{name}.json")

@@ -8,13 +8,14 @@ Default mode (re)writes one `<cell>.gds` per config cell under --out (default:
 difference against the files on disk (changed, missing, or stray `.gds`).
 Output is byte-deterministic (own GDSII writer, zero timestamps, fixed
 ordering), so the check is a byte compare. Exit 2 means the config is invalid;
-exit 3 means a cell cannot be placed (the reason is named, and no partial GDS
-is written for any cell).
+exit 3 means a cell cannot be placed, or that its finished drawing would break
+one of the config's own width or space rules (the reason is named, and no
+partial GDS is written for any cell).
 
-The devices come from design/gen_netlists.py (`build`), so layout and netlist
-agree by construction. The engine holds no PDK constants: row height, pitch,
-layer map and every design rule come from the config's `layout` object
-(contract in layout/README.md).
+The devices come from design/gen_netlists.py (`build`), a `sizing.output_stage`
+override included, so layout and netlist agree by construction. The engine
+holds no PDK constants: row height, pitch, layer map and every design rule come
+from the config's `layout` object (contract in layout/README.md).
 
 Placement model (deliberately small; anything outside it is a named failure):
   * one NMOS diffusion strip (bottom) and one PMOS strip (top), one gate
@@ -34,7 +35,10 @@ Placement model (deliberately small; anything outside it is a named failure):
     diffusion/implant space-or-notch rules tolerate it only when the shapes
     merge (opening <= 0) or the opening clears that layer's space minimum, so
     a valley that falls into some layer's forbidden band is a named failure
-    rather than a drawn shape;
+    rather than a drawn shape. So is a step whose side edge lies under a
+    gate: the taller run reaches past the node it shares with the shorter
+    one, and where a gate lies within that reach two diffusion heights lie
+    under it, which the finished-drawing check refuses;
   * the strips are ordered so each is one or more chains of devices sharing a
     source/drain net, and both orderings have the same gate-net sequence, with
     aligned column blocks. Neighbouring chains are separated by
@@ -96,7 +100,12 @@ Placement model (deliberately small; anything outside it is a named failure):
     device of one finger, over a complement of one odd fold, the chain
     strip's rail-side devices turn their rail outward and the complement
     takes the pin and its outer junction on the channel-facing row, its
-    rail and inner junction on the rail-facing one;
+    rail and inner junction on the rail-facing one.
+    Two such chains selected by one input (MUX2) take the select inverter
+    between them. Its two drains join through the gate poly of the device it
+    drives, not in Metal1: each drain has a bar to a contact on a poly stem
+    in the break beside that gate, so the stage output's run and the other
+    strip's junction strap pass over the join;
   * one well tap (n-well tie to VDD, under the VDD rail) and one substrate tap
     (p-substrate tie to VSS, under the VSS rail) per cell, so the extracted
     device bodies land on VDD/VSS instead of a synthesized well/substrate net.
@@ -131,6 +140,10 @@ class _TrackFitError(PlaceError):
     alternative strip pairing may resolve."""
 
 
+class _DrawnRuleError(PlaceError):
+    """A finished drawing that breaks one of the config's own rules."""
+
+
 # ---------------------------------------------------------------- config
 def _posint(v):
     return isinstance(v, int) and not isinstance(v, bool) and v > 0
@@ -160,6 +173,8 @@ def validate_layout(config):
             raise ValueError(f"layout.rules.{k} missing or not a positive int")
     if lay["gate_pitch_nm"] % 2:
         raise ValueError("layout.gate_pitch_nm must be even (node centres sit on half pitches)")
+    if rules["poly_width_nm"] % 2:
+        raise ValueError("layout.rules.poly_width_nm must be even (a gate stripe is centred on its column)")
     return lay
 
 
@@ -436,6 +451,110 @@ def _overlap_or_close(a, b, gap):
     return not (a[2] + gap <= b[0] or b[2] + gap <= a[0] or a[3] + gap <= b[1] or b[3] + gap <= a[1])
 
 
+# The rules a finished drawing is measured against: (rule key, layer, the layer
+# its edges face). None faces the layer's own far edge: a width.
+DRAWN_RULES = (
+    ("poly_width_nm", "gatpoly", None), ("m1_width_nm", "metal1", None), ("cont_nm", "cont", None),
+    ("poly_space_nm", "gatpoly", "gatpoly"), ("m1_space_nm", "metal1", "metal1"),
+    ("cont_space_nm", "cont", "cont"), ("activ_space_nm", "activ", "activ"),
+    ("psd_space_nm", "psd", "psd"), ("nwell_space_nm", "nwell", "nwell"),
+    ("poly_to_activ_nm", "gatpoly", "activ"),
+)
+
+
+def _closest_facing(a, b, xs, ys):
+    """The least distance from an edge of `a` to an edge of `b` that faces it
+    from the right or from above, as (squared distance, x, y), else None.
+
+    `a` and `b` are rows of covered cells: cell [j][i] ends at xs[i] and ys[j],
+    and the outermost cells are open-ended. Edges that overlap along their
+    length are a run apart in some row or column; the others are nearest at
+    their corners."""
+    found = []
+    for turned, rows_a, rows_b, us, vs in ((False, a, b, xs, ys), (True, list(zip(*a)), list(zip(*b)), ys, xs)):
+        for v, ra, rb in zip(vs, rows_a, rows_b):
+            end = None
+            for i, u in enumerate(us):
+                if ra[i] and not ra[i + 1]:
+                    end = u
+                if end is not None and rb[i + 1] and not rb[i]:
+                    found.append(((u - end) ** 2, *((v, end) if turned else (end, v))))
+    # A corner of `a` and the opposite corner of `b`, up to the right of it
+    # and, with the rows read downwards, down to the right.
+    for rows_a, rows_b, vs in ((a, b, ys), (a[::-1], b[::-1], ys[::-1])):
+        tops, bottoms = [], []
+        for j, v in enumerate(vs):
+            for i, u in enumerate(xs):
+                if rows_a[j][i] and not rows_a[j][i + 1] and not rows_a[j + 1][i]:
+                    tops.append((u, v))
+                if rows_b[j + 1][i + 1] and not rows_b[j + 1][i] and not rows_b[j][i + 1]:
+                    bottoms.append((u, v))
+        found.extend(((u2 - u) ** 2 + (v2 - v) ** 2, u, v) for u, v in tops for u2, v2 in bottoms
+                     if u <= u2 and (v <= v2 if vs is ys else v2 <= v))
+    return min(found, default=None)
+
+
+def _gate_over_step(gate, diff, xs, ys):
+    """The first side edge of the merged diffusion `diff` that the merged poly
+    `gate` covers, as (x, y0, y1), else None.
+
+    Both are grids of covered cells as `_drawn_rule_violation` builds them:
+    cell [j][i] ends at xs[i] and ys[j]. A gate covers a side edge where it
+    lies over both cells a column boundary parts and the diffusion is under
+    one of them only: two diffusion heights lie under that gate. The y range
+    is the covered part of the edge, in whole rows."""
+    def covered(j, i):
+        return gate[j][i] and gate[j][i + 1] and diff[j][i] != diff[j][i + 1]
+
+    for i in range(1, len(xs)):
+        for j in range(1, len(ys)):
+            if not covered(j, i):
+                continue
+            top = j
+            while top > 1 and covered(top - 1, i):
+                top -= 1
+            bottom = j + 1
+            while bottom < len(ys) and covered(bottom, i):
+                bottom += 1
+            return xs[i], ys[top - 1], ys[bottom - 1]
+    return None
+
+
+def _drawn_rule_violation(boxes, R):
+    """The first of DRAWN_RULES the merged shapes of `boxes` break, described,
+    else None. A space is also a notch: two edges of one polygon count.
+    Refused too, though it is no width or space: a gate covering a side edge
+    of the merged diffusion, where the taller of two neighbouring runs reaches
+    under the gate beside the shorter (issue #495). It is measured with
+    poly_to_activ_nm, on the same merged shapes."""
+    for key, layer, other in DRAWN_RULES:
+        rects = {name: [b[1:] for b in boxes if b[0] == name] for name in (layer, other)}
+        edges = [r for rs in rects.values() for r in rs]
+        xs, ys = (sorted({r[k] for r in edges for k in (axis, axis + 2)}) for axis in (0, 1))
+        col, row = ({v: i for i, v in enumerate(vs, 1)} for vs in (xs, ys))
+        cover = {}
+        for name, rs in rects.items():
+            cover[name] = grid = [[False] * (len(xs) + 1) for _ in range(len(ys) + 1)]
+            for x0, y0, x1, y1 in rs:
+                for j in range(row[y0], row[y1]):
+                    grid[j][col[x0]:col[x1]] = [True] * (col[x1] - col[x0])
+        a = cover[layer]
+        if other is None:  # a width is the space between the uncovered sides
+            a = [[not c for c in cells] for cells in a]
+        b = a if other in (None, layer) else cover[other]
+        hits = [_closest_facing(a, b, xs, ys)] + ([] if b is a else [_closest_facing(b, a, xs, ys)])
+        hit = min((h for h in hits if h), default=None)
+        if hit and hit[0] < R[key] ** 2:
+            what = f"{layer} width" if other is None else f"{layer} space" + (f" to {other}" if other != layer else "")
+            return f"the finished {what} is {hit[0] ** 0.5:.4g} nm at ({hit[1]}, {hit[2]}), under {key}={R[key]} nm"
+        if (layer, other) == ("gatpoly", "activ"):
+            step = _gate_over_step(a, b, xs, ys)
+            if step:
+                return (f"the finished diffusion has a side edge at x {step[0]} nm over y {step[1]}..{step[2]} nm "
+                        "under a gate: two diffusion heights lie under one gate")
+    return None
+
+
 def _dev_at(order, devs_, cols_, c):
     """The (folded) device drawn in column `c` of a strip."""
     return devs_[order[cols_[c]][0]]
@@ -571,42 +690,6 @@ def _folded_two_input(stack, parallel, rail, other_rail):
     return sord, (1, 2), pord, (1,)
 
 
-def _folded_input_inverter(stack, parallel, rail, other_rail):
-    """Place the single-finger input inverter beside the device it drives.
-
-    build() can emit the inverter at different indices in the two strips.
-    Removing it leaves the stack in output-to-rail order on both. Face its
-    drains into the common break, to the left or right of the folded pair.
-    """
-    single_s = [i for i, d in enumerate(stack) if d[5] == 1]
-    single_p = [i for i, d in enumerate(parallel) if d[5] == 1]
-    if len(single_s) != 1 or len(single_p) != 1:
-        return None
-    si, pi = single_s[0], single_p[0]
-    inv, pinv = stack[si], parallel[pi]
-    logic_s = [(i, d) for i, d in enumerate(stack) if i != si]
-    logic_p = [(i, d) for i, d in enumerate(parallel) if i != pi]
-    d0, d1 = (d for _, d in logic_s)
-    p0, p1 = (d for _, d in logic_p)
-    driven = inv[1]
-    if (not _two_input_stage(d0, d1, p0, p1, rail, other_rail)
-            or inv[3] != rail or pinv[1:4] != (driven, inv[2], other_rail)
-            or driven in (d0[1], d0[3], rail, other_rail, inv[2])
-            or (d0[2], d1[2]).count(driven) != 1):
-        return None
-    sord = [(i, d[1], d[3]) for i, d in logic_s]
-    pord = [(i, d[1], d[3]) for i, d in logic_p]
-    if d0[2] == driven:
-        sord.insert(0, (si, rail, driven))
-        pord.insert(0, (pi, other_rail, driven))
-        brk = (1,)
-    else:
-        sord.append((si, driven, rail))
-        pord.append((pi, driven, other_rail))
-        brk = (2,)
-    return (sord, (1, 2), pord, brk), d0[1], d0[3]
-
-
 def _single_stage_two_input(stack, parallel, rail, other_rail):
     """The single-stage two-input NAND/NOR shape (issue #384, row 0004-R1 of
     spec 0004): a series chain of two folded devices from the cell pin to
@@ -704,55 +787,54 @@ def _single_stage_three_input(stack, parallel, rail, other_rail):
     return sord, () if f % 2 else (1, 2), pord, ()
 
 
-def _single_stage_input_inverter(stack, parallel, rail, other_rail):
-    """The three-input stack with an input inverter (issue #384): the
-    single-stage shape of `_single_stage_three_input` beside a single-finger
-    inverter that drives the gate of the stack's first or last device.
+def _input_inverter(network, stack, parallel, rail, other_rail):
+    """A folded series stack with an input inverter (issue #384): the
+    single-stage shape `network` recognizes (`_single_stage_two_input` or
+    `_single_stage_three_input`) beside a single-finger inverter that drives
+    the gate of the stack's first or last device.
 
-    build() emits the inverter at any index of either strip. Removing it
-    leaves the stack in pin-to-rail order on both, so the plan is that
-    shape's -- its breaks, and one more beside the inverter -- with the
-    inverter at the end its load is, its drains facing the stack across the
-    break both strips share. Returns ((stack_order, stack_breaks,
-    parallel_order, parallel_breaks), pin, (first junction, second
-    junction)), else None.
+    build() emits the inverter at any index of either strip. Without it both
+    strips are that shape's, so the plan is that shape's -- its breaks, and
+    one more beside the inverter -- with the inverter at the end its load is,
+    its drains facing the stack across the break both strips share. Both
+    strips must hold their gates in one order, which `network` need not
+    check. Returns ((stack_order, stack_breaks, parallel_order,
+    parallel_breaks), pin, junctions from the pin to the rail), else None.
     """
     single_s = [i for i, d in enumerate(stack) if d[5] == 1]
     if len(single_s) != 1:
         return None
-    si = single_s[0]
-    inv = stack[si]
-    single_p = [i for i, p in enumerate(parallel) if p[5] == 1 and p[1] == inv[1]]
+    si, = single_s
+    driven, gate = stack[si][1:3]
+    single_p = [i for i, p in enumerate(parallel) if p[5] == 1 and p[1] == driven]
     if len(single_p) != 1:
         return None
-    pi = single_p[0]
-    pinv = parallel[pi]
-    logic_s = [(i, d) for i, d in enumerate(stack) if i != si]
-    logic_p = [(i, d) for i, d in enumerate(parallel) if i != pi]
-    d0, d1, d2 = (d for _, d in logic_s)
-    p0, p1, p2 = (d for _, d in logic_p)
-    plan = _single_stage_three_input((d0, d1, d2), (p0, p1, p2), rail, other_rail)
+    pi, = single_p
+    keep_s = [i for i in range(len(stack)) if i != si]
+    keep_p = [i for i in range(len(parallel)) if i != pi]
+    plan = network([stack[i] for i in keep_s], [parallel[i] for i in keep_p], rail, other_rail)
     if not plan:
         return None
-    driven, gates = inv[1], (d0[2], d1[2], d2[2])
-    if (inv[3] != rail or pinv[1:4] != (driven, inv[2], other_rail)
-            or driven in (d0[1], d0[3], d1[3], rail, other_rail, inv[2])
-            or (p0[2], p1[2], p2[2]) != gates or gates.count(driven) != 1):
-        return None
     sord, sbrk, pord, pbrk = plan
-    sord = [(logic_s[i][0], l, r) for i, l, r in sord]
-    pord = [(logic_p[i][0], l, r) for i, l, r in pord]
+    sord = [(keep_s[i], l, r) for i, l, r in sord]
+    pord = [(keep_p[i], l, r) for i, l, r in pord]
+    signal, junctions = sord[0][1], tuple(r for _, _, r in sord[:-1])
+    gates = [stack[i][2] for i, _, _ in sord]
+    if (stack[si][3] != rail or parallel[pi][2:4] != (gate, other_rail)
+            or driven in (signal, *junctions, rail, other_rail, gate)
+            or [parallel[i][2] for i, _, _ in pord] != gates or gates.count(driven) != 1):
+        return None
     if gates[0] == driven:
         sord.insert(0, (si, rail, driven))
         pord.insert(0, (pi, other_rail, driven))
         sbrk, pbrk = (1,) + tuple(b + 1 for b in sbrk), (1,) + tuple(b + 1 for b in pbrk)
-    elif gates[2] == driven:
+    elif gates[-1] == driven:
+        sbrk, pbrk = sbrk + (len(sord),), pbrk + (len(pord),)
         sord.append((si, driven, rail))
         pord.append((pi, driven, other_rail))
-        sbrk, pbrk = sbrk + (3,), pbrk + (3,)
     else:
         return None
-    return (sord, sbrk, pord, pbrk), d0[1], (d0[3], d1[3])
+    return (sord, sbrk, pord, pbrk), signal, junctions
 
 
 def _series_parallel(stack, parallel, rail, other_rail):
@@ -976,6 +1058,119 @@ def _two_series_chains_direct(stack, parallel, rail, other_rail):
     return None
 
 
+def _chain_breaks(order, devs):
+    """The positions of `order` where a strip's chain ends: the device there
+    does not start on the net the one before it ends on."""
+    return tuple(k for k in range(1, len(order)) if order[k][1] != _tail(order[:k], devs))
+
+
+def _stage_inverters(devs, rail, other_rail):
+    """The devices of one strip that drive a net no other device of the strip
+    touches from `rail`: {(output, input): index}."""
+    return {(d[1], d[2]): i for i, d in enumerate(devs)
+            if d[3] == rail and d[1] not in (rail, other_rail, d[2])
+            and sum(d[1] in (x[1], x[3]) for x in devs) == 1}
+
+
+def _two_series_chains_select(stack, parallel, rail, other_rail):
+    """The MUX2 shape (issue #384): the network of `_two_series_chains`, an
+    output inverter on the network's output, and a select inverter whose
+    input drives one chain and whose output drives the other. Returns
+    ((stack_order, stack_breaks, parallel_order, parallel_breaks), signal,
+    (first junction, second junction, other junction), select output), else
+    None. The output inverter comes first. The select inverter sits between
+    the chains, beside the device that shares its gate and the device it
+    drives, each chain turned to face it; its fold starts on the rail. Its
+    two drains join through the gate poly of the device it drives, in the
+    break beside it (`poly_link` of `_layout_pairing`), so the network
+    output's run passes over the join. build() emits the devices in any
+    order: every one is found by its terminals.
+    """
+    if len(stack) != 6 or len(parallel) != 6:
+        return None
+
+    inv_s = _stage_inverters(stack, rail, other_rail)
+    inv_p = _stage_inverters(parallel, other_rail, rail)
+    pairs = [key for key in inv_s if key in inv_p]
+    for select, output in ((a, b) for a in pairs for b in pairs if a != b):
+        si, pi, so, po = inv_s[select], inv_p[select], inv_s[output], inv_p[output]
+        if stack[si][5] != parallel[pi][5] or stack[so][5] != parallel[po][5]:
+            continue
+        keep_s = [i for i in range(6) if i not in (si, so)]
+        keep_p = [i for i in range(6) if i not in (pi, po)]
+        plan = _two_series_chains([stack[i] for i in keep_s], [parallel[i] for i in keep_p], rail, other_rail)
+        if not plan or plan[0][0][1] != output[1]:
+            continue
+        sord = [(keep_s[i], l, r) for i, l, r in plan[0]]
+        pord = [(keep_p[i], l, r) for i, l, r in plan[2]]
+        gates = [stack[i][2] for i, _, _ in sord]
+        driven, shared = select
+        if gates.count(driven) != 1 or gates.count(shared) != 1 or gates.index(driven) // 2 == gates.index(shared) // 2:
+            continue
+
+        def chain(gate, last):
+            """The positions of the chain holding `gate`, with `gate` last or first."""
+            k = gates.index(gate)
+            mate = k ^ 1
+            return [mate, k] if last else [k, mate]
+
+        left, right = chain(shared, True), chain(driven, False)
+        sord = [(so, output[0], rail), *(sord[k] for k in left), (si, rail, driven), *(sord[k] for k in right)]
+        pord = [(po, output[0], other_rail), *(pord[k] for k in left), (pi, other_rail, driven),
+                *(pord[k] for k in right)]
+        return ((sord, _chain_breaks(sord, stack), pord, _chain_breaks(pord, parallel)),
+                output[1], plan[4], driven)
+    return None
+
+
+def _two_series_chains_inputs(stack, parallel, rail, other_rail):
+    """The XOR2 and XNOR2 shape (issue #384): the network of
+    `_two_series_chains` with two input inverters, each driving one chain and
+    sharing its input with the other, and an output inverter when the
+    network's output is not the cell pin. Returns ((stack_order,
+    stack_breaks, parallel_order, parallel_breaks), signal, (first junction,
+    second junction, other junction), linked output, far output), else None.
+    The chain whose complement pair is on the output comes first, after the
+    output inverter, its pin-side device last. The inverter sharing that
+    device's gate follows and drives the pin-side device of the second chain
+    beside it, through that gate's poly as in `_two_series_chains_select`.
+    The other one ends the row beside the second chain's rail-side device,
+    whose gate it shares, and its output is the net left to run back to the
+    first chain. Both strips part between those two, though they could meet
+    on the rail: the inverter's fingers are shorter, and a chain that steps
+    in height between two gates a pitch apart has no room for both the
+    source/drain extension of the taller device and the poly-to-Activ space
+    of the shorter one. build() emits the devices in any order: every one is
+    found by its terminals.
+    """
+    if len(stack) not in (6, 7) or len(parallel) != len(stack):
+        return None
+    inv_s = _stage_inverters(stack, rail, other_rail)
+    inv_p = _stage_inverters(parallel, other_rail, rail)
+    pairs = [key for key in inv_s if key in inv_p and stack[inv_s[key]][5] == parallel[inv_p[key]][5]]
+    if len(pairs) != len(stack) - 4:
+        return None
+    keep_s = [i for i in range(len(stack)) if i not in {inv_s[key] for key in pairs}]
+    keep_p = [i for i in range(len(stack)) if i not in {inv_p[key] for key in pairs}]
+    plan = _two_series_chains([stack[i] for i in keep_s], [parallel[i] for i in keep_p], rail, other_rail)
+    if not plan:
+        return None
+    signal, (first, second, other) = plan[0][0][1], plan[4]
+    a, b, c, d = (keep_s[i] for i, _, _ in plan[0])
+    pa, pb, pc, pd = (keep_p[i] for i, _, _ in plan[2])
+    linked, far = (stack[c][2], stack[a][2]), (stack[b][2], stack[d][2])
+    output = [key for key in pairs if key not in (linked, far)]
+    if linked not in pairs or far not in pairs or any(key[1] != signal for key in output):
+        return None
+    sord = [*((inv_s[key], key[0], rail) for key in output), (b, first, rail), (a, signal, first),
+            (inv_s[linked], rail, linked[0]), (c, signal, second), (d, second, rail), (inv_s[far], rail, far[0])]
+    pord = [*((inv_p[key], key[0], other_rail) for key in output), (pb, signal, other), (pa, signal, other),
+            (inv_p[linked], other_rail, linked[0]), (pc, other, other_rail), (pd, other, other_rail),
+            (inv_p[far], other_rail, far[0])]
+    return ((sord, _chain_breaks(sord, stack), pord, _chain_breaks(pord, parallel)),
+            signal, plan[4], linked[0], far[0])
+
+
 def _series_stack_edges(stack, links, parallel, parallel_rail=None):
     """Contact rows of a simple series stack (issue #463), anchored at the
     rail. `links` names the nets of the `stack` strip in chain order from
@@ -996,18 +1191,46 @@ def _series_stack_edges(stack, links, parallel, parallel_rail=None):
     return edges
 
 
+def _compound_gate_edges(stack, signal, junctions, rail, parallel, other_rail):
+    """Contact rows of a compound-gate network: the series-parallel shape and
+    the two series chains, each alone or beside its inverters. The stage
+    output takes the rail-facing row of each strip, every junction the
+    channel-facing row of its own strip and each strip's rail its
+    rail-facing one (True: the channel-facing row). The recognizers name
+    the `stack` strip's junctions first and the `parallel` strip's last.
+    Returns the strip-to-net map `_layout_pairing` reads, keyed by the
+    strips' kinds, so a PMOS `stack` swaps the two."""
+    return {stack: {signal: False, **dict.fromkeys(junctions[:-1], True), rail: False},
+            parallel: {signal: False, junctions[-1]: True, other_rail: False}}
+
+
+def _nmos_first(stack, plan):
+    """The strip pairing `_layout_pairing` draws, (NMOS order, NMOS breaks,
+    PMOS order, PMOS breaks), from a folded plan, which leads with the series
+    strip: (stack_order, stack_breaks, parallel_order, parallel_breaks), then
+    any nets its recognizer names after them. Each order moves with its own
+    breaks as one strip, so a PMOS `stack` swaps the two strips whole."""
+    series, complement = plan[:2], plan[2:4]
+    nmos, pmos = (series, complement) if stack[0][0] == "n" else (complement, series)
+    return (*nmos, *pmos)
+
+
 def _folded_stack(ndevs, pdevs, proc):
     """Group a folded series chain in electrical order, with its optional
     output inverter first or an input inverter beside its load: four
-    devices of four fingers (issue #385), the two-input shapes of
-    `_folded_two_input` and `_folded_input_inverter`, and
-    `_single_stage_two_input`, which has no inverter; the three-input
-    shape of `_folded_three_input`, or the single-stage shapes of
-    `_single_stage_three_input`, `_single_stage_input_inverter` and
-    `_series_parallel` (issue #384), the last of those beside an output
+    devices of four fingers (issue #385), the two- and three-input shapes
+    of `_folded_two_input` and `_folded_three_input`, or the single-stage
+    shapes of `_single_stage_two_input`, `_single_stage_three_input` and
+    `_series_parallel` (issue #384), either of the first two beside an
+    input inverter, `_input_inverter`, the last beside an output
     inverter, `_series_parallel_output_inverter`, and two series chains,
     alone or beside a direct device: `_two_series_chains` and
-    `_two_series_chains_direct`. Across the stack, successive nets
+    `_two_series_chains_direct`, or beside a select inverter and an output
+    inverter, `_two_series_chains_select`, or beside two input inverters,
+    `_two_series_chains_inputs`. Those last two carry a fourth entry, the net
+    `_layout_pairing` joins through gate poly (`poly_link`), and the very last
+    a fifth, the net it runs on the gate pads' row (`pad_run`).
+    Across the stack, successive nets
     alternate between the rail-facing and channel-facing edges of the
     diffusion, the rail net on the rail-facing edge (`_series_stack_edges`).
     Each internal net then spans just its two incident devices on one edge.
@@ -1022,8 +1245,8 @@ def _folded_stack(ndevs, pdevs, proc):
         if len(stack) == 2:
             plan = _single_stage_two_input(stack, parallel, rail, other_rail)
             if plan:
-                sord, sbrk, pord, pbrk = plan
-                pairing = (sord, sbrk, pord, pbrk) if stack[0][0] == "n" else (pord, pbrk, sord, sbrk)
+                sord = plan[0]
+                pairing = _nmos_first(stack, plan)
                 # The two-input stack's phase, the stage output being the
                 # cell pin here: it drives no gate, so its one run is free to
                 # take the channel side holding most of the parallel strip's
@@ -1035,15 +1258,14 @@ def _folded_stack(ndevs, pdevs, proc):
             plan = _folded_two_input(stack, parallel, rail, other_rail)
             folded_output = plan is not None and stack[2][5] > 1
             if plan:
-                signal, junction = stack[0][1], stack[0][3]
+                signal, junctions = stack[0][1], (stack[0][3],)
             else:
-                inverted = _folded_input_inverter(stack, parallel, rail, other_rail)
+                inverted = _input_inverter(_single_stage_two_input, stack, parallel, rail, other_rail)
                 if inverted:
-                    plan, signal, junction = inverted
+                    plan, signal, junctions = inverted
             if plan:
-                sord, sbrk, pord, pbrk = plan
-                pairing = (sord, sbrk, pord, pbrk) if stack[0][0] == "n" else (pord, pbrk, sord, sbrk)
-                edges = _series_stack_edges(stack[0][0], (signal, junction, rail), parallel[0][0])
+                pairing = _nmos_first(stack, plan)
+                edges = _series_stack_edges(stack[0][0], (signal, *junctions, rail), parallel[0][0])
                 if folded_output:
                     # A folded inverter alternates its output with the rail
                     # across its fingers (X, rail, X, ... per `end_net`), so
@@ -1060,31 +1282,28 @@ def _folded_stack(ndevs, pdevs, proc):
                 return pairing, edges, signal
             plan = _single_stage_three_input(stack, parallel, rail, other_rail)
             if plan:
-                sord, sbrk, pord, pbrk = plan
                 signal = stack[0][1]
-                pairing = (sord, sbrk, pord, pbrk) if stack[0][0] == "n" else (pord, pbrk, sord, sbrk)
+                pairing = _nmos_first(stack, plan)
                 links = (signal, stack[0][3], stack[1][3], rail)
                 return pairing, _series_stack_edges(stack[0][0], links, parallel[0][0], other_rail), signal
             plan = _series_parallel(stack, parallel, rail, other_rail)
             if plan:
-                sord, sbrk, pord, pbrk, junctions = plan
+                sord, junctions = plan[0], plan[4]
                 signal = sord[0][1]
-                pairing = (sord, sbrk, pord, pbrk) if stack[0][0] == "n" else (pord, pbrk, sord, sbrk)
+                pairing = _nmos_first(stack, plan)
                 # Each strip straps the pin on its rail-facing row and its
                 # junction on the channel-facing one, over the rail drop in
                 # the middle of the junction's device. The pin's third
                 # device in the stack strip sits in shorter columns, whose
                 # contact row is not the strap's: its nodes are islands.
-                edges = {stack[0][0]: {signal: False, junctions[0]: True, rail: False},
-                         parallel[0][0]: {signal: False, junctions[1]: True, other_rail: False}}
+                edges = _compound_gate_edges(stack[0][0], signal, junctions, rail, parallel[0][0], other_rail)
                 return pairing, edges, signal
             continue
         if len(stack) == 4:
             plan = _folded_three_input(stack, parallel, rail, other_rail)
             if plan:
-                sord, sbrk, pord, pbrk = plan
                 signal = stack[0][1]
-                pairing = (sord, sbrk, pord, pbrk) if stack[0][0] == "n" else (pord, pbrk, sord, sbrk)
+                pairing = _nmos_first(stack, plan)
                 edges = _series_stack_edges(stack[0][0], (signal, stack[0][3], stack[1][3], rail),
                                             parallel[0][0], other_rail)
                 if stack[3][5] > 1:
@@ -1096,24 +1315,22 @@ def _folded_stack(ndevs, pdevs, proc):
                     for strip_edges in edges.values():
                         strip_edges[stack[3][1]] = True
                 return pairing, edges, signal
-            inverted = _single_stage_input_inverter(stack, parallel, rail, other_rail)
+            inverted = _input_inverter(_single_stage_three_input, stack, parallel, rail, other_rail)
             if inverted:
                 plan, signal, junctions = inverted
-                sord, sbrk, pord, pbrk = plan
-                pairing = (sord, sbrk, pord, pbrk) if stack[0][0] == "n" else (pord, pbrk, sord, sbrk)
+                pairing = _nmos_first(stack, plan)
                 edges = _series_stack_edges(stack[0][0], (signal, *junctions, rail), parallel[0][0], other_rail)
                 return pairing, edges, signal
             inverted = _series_parallel_output_inverter(stack, parallel, rail, other_rail)
             if inverted:
                 plan, signal, junctions = inverted
-                sord, sbrk, pord, pbrk = plan
-                pairing = (sord, sbrk, pord, pbrk) if stack[0][0] == "n" else (pord, pbrk, sord, sbrk)
+                sord = plan[0]
+                pairing = _nmos_first(stack, plan)
                 # The network straps as the single-stage shape does: its
                 # output on the rail-facing row of each strip, each junction
                 # on the channel-facing one. The output is the inverter's
                 # gate now, so its run ends at that gate's pad.
-                edges = {stack[0][0]: {signal: False, junctions[0]: True, rail: False},
-                         parallel[0][0]: {signal: False, junctions[1]: True, other_rail: False}}
+                edges = _compound_gate_edges(stack[0][0], signal, junctions, rail, parallel[0][0], other_rail)
                 if stack[sord[0][0]][5] > 1:
                     # A folded inverter alternates its output with the rail,
                     # so its output islands strap on the channel-facing edge
@@ -1124,23 +1341,22 @@ def _folded_stack(ndevs, pdevs, proc):
                 return pairing, edges, signal
             plan = _two_series_chains(stack, parallel, rail, other_rail)
             if plan:
-                sord, sbrk, pord, pbrk, junctions = plan
+                sord, junctions = plan[0], plan[4]
                 signal = sord[0][1]
-                pairing = (sord, sbrk, pord, pbrk) if stack[0][0] == "n" else (pord, pbrk, sord, sbrk)
+                pairing = _nmos_first(stack, plan)
                 # Both chains strap as the single-stage shape does: the pin on
                 # the rail-facing row of each strip, each junction on the
                 # channel-facing one. The stack strip's pin has one strap per
                 # chain, parted by the rail drop of the chain's second
                 # device; each strap is a terminal of the pin's one run.
-                edges = {stack[0][0]: {signal: False, junctions[0]: True, junctions[1]: True, rail: False},
-                          parallel[0][0]: {signal: False, junctions[2]: True, other_rail: False}}
+                edges = _compound_gate_edges(stack[0][0], signal, junctions, rail, parallel[0][0], other_rail)
                 return pairing, edges, signal
         if len(stack) == 5:
             plan = _two_series_chains_direct(stack, parallel, rail, other_rail)
             if plan:
-                sord, sbrk, pord, pbrk, junctions = plan
-                first, second, near, far = junctions
-                pairing = (sord, sbrk, pord, pbrk) if stack[0][0] == "n" else (pord, pbrk, sord, sbrk)
+                sord = plan[0]
+                first, second, near, far = plan[4]
+                pairing = _nmos_first(stack, plan)
                 # The stack straps as the two series chains do, its
                 # rail-side devices turned rail outward so the rail drops
                 # and the pin's straps alternate on the rail-facing row. The
@@ -1151,6 +1367,21 @@ def _folded_stack(ndevs, pdevs, proc):
                 edges = {stack[0][0]: {sord[0][2]: False, first: True, second: True, rail: False},
                           parallel[0][0]: {sord[0][2]: True, near: False, far: True, other_rail: False}}
                 return pairing, edges, sord[0][2]
+        if len(stack) in (6, 7):
+            select = (_two_series_chains_select(stack, parallel, rail, other_rail)
+                      or _two_series_chains_inputs(stack, parallel, rail, other_rail))
+            if select:
+                plan, signal, junctions, *links = select
+                # The network straps as the two series chains do. The linked
+                # inverter's contacts take their rows from the poly link.
+                edges = _compound_gate_edges(stack[0][0], signal, junctions, rail, parallel[0][0], other_rail)
+                out, output, _ = plan[0][0]
+                if stack[out][2] == signal and stack[out][5] > 1:
+                    # A folded output inverter straps and joins its output as
+                    # beside the series-parallel network.
+                    for strip_edges in edges.values():
+                        strip_edges[output] = True
+                return _nmos_first(stack, plan), edges, signal, *links
         if len(stack) not in (4, 5):
             continue
         # build() emits the series stage from output to rail. Check its
@@ -1180,41 +1411,54 @@ def _folded_stack(ndevs, pdevs, proc):
                 _series_stack_edges(stack[0][0], links, parallel[0][0], other_rail), signal)
 
 
-def layout_cell(cell, proc, lay):
-    """Return (Shapes, width_nm, height_nm) for one config cell, or raise PlaceError."""
-    c = gn.build(cell, proc, gn.contact_floor_nm(lay))
+def layout_cell(cell, proc, lay, out_units=None):
+    """Return (Shapes, width_nm, height_nm) for one config cell, or raise PlaceError.
+    `out_units` is the cell's `sizing.output_stage` override (gn.output_stage_units),
+    passed to `build` only when the cell has one."""
+    floor = gn.contact_floor_nm(lay)
+    c = gn.build(cell, proc, floor) if out_units is None else gn.build(cell, proc, floor, out_units)
     ndevs = [d for d in c.devices if d[0] == "n"]
     pdevs = [d for d in c.devices if d[0] == "p"]
-    first_error = None
+    errors = []
     track_fit_failures = []
     for pairing in order_strips(ndevs, pdevs):
         try:
             return _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing)
         except PlaceError as e:
-            if first_error is None:
-                first_error = e
+            errors.append(e)
             if isinstance(e, _TrackFitError):
                 track_fit_failures.append(pairing)
 
     for pairing in track_fit_failures:
         try:
             return _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, allow_shared=True)
-        except PlaceError:
-            continue
+        except PlaceError as e:
+            errors.append(e)
     folded = _folded_stack(ndevs, pdevs, proc)
     if folded:
-        pairing, edges, signal = folded
+        # A fourth entry names the net joined through its own gate poly, a
+        # fifth the net that runs on the gate pads' row.
+        pairing, edges, signal, *links = folded
         try:
             return _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, strip_edges_by_net=edges,
-                                   stack_signal=signal)
-        except PlaceError:
-            pass  # keep the preferred pairing's diagnostic when every draw fails
-    raise first_error
+                                   stack_signal=signal, **dict(zip(("poly_link", "pad_run"), links)))
+        except PlaceError as e:
+            errors.append(e)
+    # When every draw fails, a rule that stopped a finished one is what stands
+    # in the way; otherwise keep the preferred pairing's diagnostic.
+    raise next((e for e in errors if isinstance(e, _DrawnRuleError)), errors[0])
 
 
 def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=False,
-                    strip_edges_by_net=None, stack_signal=None):
-    """Draw one candidate with fresh geometry and routing state."""
+                    strip_edges_by_net=None, stack_signal=None, poly_link=None, pad_run=None):
+    """Draw one candidate with fresh geometry and routing state. `poly_link`
+    names an inverter's output that joins its two drains through the gate
+    poly of the next block, which it drives, in the break between them.
+    `pad_run` names another inverter's output, whose run to the gate it
+    drives takes the gate pads' row over the linked blocks while the stage
+    output takes the channel floor under them. The input pads leave that row:
+    the gate the linked inverter shares has its contact in the NMOS break
+    beside that inverter, and the others sit on the channel floor."""
     R, P = lay["rules"], lay["gate_pitch_nm"]
     H = lay["row_height_nm"]
     grid = gn.grid_nm(proc)
@@ -1235,7 +1479,10 @@ def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=Fals
     # space rules there are space-*or-notch* rules: legal only when the shapes
     # merge or the notch opening clears the layer's minimum. Refuse only a
     # valley that falls into some layer's forbidden band, and name the rule it
-    # would break; a monotone step or a fully admitted valley is drawn.
+    # would break; a monotone step or a fully admitted valley is drawn, unless
+    # a gate lies over the step's side edge: the taller run's diffusion would
+    # then lie under that gate beside the shorter one, which the finished-drawing
+    # check refuses (issue #495).
     nprof = _strip_profile(nord, ndevs, cols)
     pprof = _strip_profile(pord, pdevs, cols)
     half_c = R["cont_nm"] // 2
@@ -1522,6 +1769,21 @@ def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=Fals
         base = lo + slack // 2
         return [(base + t * pitch_steps) * grid for t in range(intervals + 1)]
 
+    # The poly link's inverter block, and the break to the block it drives.
+    link_block, link_x, link_cuts, link_poly = range(0), None, [], []
+    if poly_link is not None:
+        link_pos = gates.index(poly_link) - 1
+        if (link_pos < 0 or poly_link not in nord[link_pos][1:] or poly_link not in pord[link_pos][1:]
+                or blocks[link_pos].stop not in nbrk_c & pbrk_c):
+            raise PlaceError(f"net {poly_link} has no inverter across a common break from the gate it drives")
+        link_block = blocks[link_pos]
+        link_x = (bx[link_block.stop] + brk_w // 2) // grid * grid
+
+    def in_link(b, bside):
+        """Whether the node at boundary `b` belongs to the link's inverter."""
+        return (link_block.start < b < link_block.stop or (b == link_block.start and bside == "R")
+                or (b == link_block.stop and bside == "L"))
+
     net_m1 = {}  # net -> list of (rect, side): one per diffusion node
     strip_m1 = []  # local straps across the folded stack's alternating contact rows
     # An output strapped on both strips -- a folded inverter's, whose islands
@@ -1534,6 +1796,7 @@ def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=Fals
             ("p", pnodes, pord, pdevs, pprof, "above", pbrk_c)):
         local = {}
         drawn = []  # (net, rect, boundary) of every node of this strip, in column order
+        link_drains, link_rail = [], None  # the link inverter's drain contacts, its rail contacts' channel edge
         for net, x, b, bside in nodes_:
             # The node's contact stack has to fit inside every neighbouring
             # column of its own chain, so the contact floor is a per-device
@@ -1550,9 +1813,21 @@ def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=Fals
             if channel_side is not None:
                 take_upper = channel_side if strip == "n" else not channel_side
                 cys = [cys[-1] if take_upper else cys[0]]
+            linked = link_block and in_link(b, bside)
+            if linked:
+                # The rail contacts take the diffusion's rail edge and the
+                # drains its channel edge, so the drains' bar clears the rail
+                # drops on its way to the break.
+                low, high = -(-(y0 + enc) // grid) * grid, (y1 - enc - cont) // grid * grid
+                cys = [low if (strip == "n") == (net != poly_link) else high]
             for cy in cys:
                 S.box("cont", x - half_c, cy, x + half_c, cy + R["cont_nm"])
             lo, hi = cys[0], cys[-1] + R["cont_nm"]
+            if linked and net == poly_link:
+                link_drains.append((x - landing_w // 2, lo, x - landing_w // 2 + landing_w, hi))
+                continue
+            if linked:
+                link_rail = hi if strip == "n" else lo
             if net == vss and strip == "n":
                 lo = -rail // 2
             elif net == vdd and strip == "p":
@@ -1566,6 +1841,15 @@ def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=Fals
                 local.setdefault(net, []).append((rect, h, b))
             else:
                 net_m1.setdefault(net, []).append((rect, side))
+        if link_drains:
+            # One bar over the drains, past the rail drops, to a contact on
+            # the link's poly in the break.
+            bar = ((link_rail + R["m1_space_nm"], link_rail + R["m1_space_nm"] + landing_w) if strip == "n"
+                   else (link_rail - R["m1_space_nm"] - landing_w, link_rail - R["m1_space_nm"]))
+            strip_m1.append((poly_link, (link_drains[0][0], bar[0], link_x - landing_w // 2 + landing_w, bar[1])))
+            for x0, y0, x1, y1 in link_drains:
+                strip_m1.append((poly_link, (x0, min(y0, bar[0]), x1, max(y1, bar[1]))))
+            link_cuts.append((link_x - half_c, bar[0], link_x + half_c, bar[0] + cont))
         straps = []
         for net, items in local.items():
             # All contacts of this net lie on one edge, including across
@@ -1618,13 +1902,83 @@ def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=Fals
             for rect, _ in off_row:
                 net_m1.setdefault(net, []).append((rect, side))
 
-    # Gate contacts: a poly pad in the channel, on the column's poly.
-    pad_h = R["cont_nm"] + 2 * R["poly_enc_cont_nm"]
+    # Gate contacts: a poly pad in the channel, on the column's poly. It
+    # encloses the contact and, where it leaves the stripe, is itself a poly
+    # line, so it is no lower than the minimum poly width.
+    pad_h = max(R["cont_nm"] + 2 * R["poly_enc_cont_nm"], pw)
     gate_pad_y = p_y0 - R["poly_to_activ_nm"] - R["poly_enc_cont_nm"] - R["cont_nm"]
     # The same pad on the channel floor, as high as the NMOS strip allows.
     low_pad_y = -(-(n_y1 + R["poly_to_activ_nm"] + R["poly_enc_cont_nm"]) // grid) * grid
-    if gate_pad_y - R["poly_enc_cont_nm"] < n_y1 + R["poly_to_activ_nm"]:
+    if p_y0 - R["poly_to_activ_nm"] - pad_h < n_y1 + R["poly_to_activ_nm"]:
         raise PlaceError("channel too short for a gate contact pad")
+
+    def pad_y0(py):
+        """Bottom of the poly pad of a gate contact at `py`. A pad taller than
+        its contact needs grows away from the strip its contact is placed
+        against: up from the channel floor, down from under the PMOS strip."""
+        return (py if py == low_pad_y else py + cont + 2 * R["poly_enc_cont_nm"] - pad_h) - R["poly_enc_cont_nm"]
+
+    if poly_link is not None:
+        # The link: a pad-wide stem in the break over both contacts, and an
+        # arm at pad height to the driven gate's nearest finger, whose bridge
+        # joins the others. It carries the net past every Metal1 wire between
+        # the two contacts. Like the pad, the stem encloses its contacts and
+        # is no narrower than the minimum poly width, rounded up to the grid;
+        # it spans the arm, so neither is it shorter.
+        arm_y = pad_y0(gate_pad_y)
+        stem_half = max(half_c + R["poly_enc_cont_nm"], -(-pw // (2 * grid)) * grid)
+        stem = (link_x - stem_half, min(arm_y, *(r[1] - R["poly_enc_cont_nm"] for r in link_cuts)),
+                link_x + stem_half, max(arm_y + pad_h, *(r[3] + R["poly_enc_cont_nm"] for r in link_cuts)))
+        finger = link_block.stop
+        link_poly = [stem, (stem[0], arm_y, gate_x[finger] + pw // 2, arm_y + pad_h)]
+        for r in link_poly:
+            if any(b[0] == "activ" and _overlap_or_close(r, b[1:], R["poly_to_activ_nm"]) for b in S.boxes):
+                raise PlaceError(f"the poly link of net {poly_link} is not clear of the diffusion beside its break")
+            if any(_overlap_or_close(r, (gate_x[k] - pw // 2, r[1], gate_x[k] + pw // 2, r[3]), R["poly_space_nm"])
+                   for k in range(N) if k != finger):
+                raise PlaceError(f"the poly link of net {poly_link} is not clear of another gate")
+            S.box("gatpoly", *r)
+        for r in link_cuts:
+            # Against every diffusion and tap contact, and the link's other one.
+            if any(b[0] == "cont" and _overlap_or_close(r, b[1:], R["cont_space_nm"]) for b in S.boxes):
+                raise PlaceError(f"a contact of the poly link of net {poly_link} is not "
+                                 f"{R['cont_space_nm']} nm clear of another contact")
+            S.box("cont", *r)
+        S.labels.append(("metal1_label", link_x, link_cuts[0][1] + half_c, poly_link))
+
+    track_base = n_y1 - R["activ_enc_cont_nm"] + R["m1_space_nm"]  # clear the NMOS contact stubs
+    break_gate = None
+    if pad_run is not None:
+        # The linked inverter's input: both channel wires pass over its gates,
+        # so its contact goes in the NMOS break before the inverter, under the
+        # stage output's run. Its poly rises from the bridge that joins the
+        # gate's fingers across the break. The Metal1 fills the height between
+        # the rail and the run, and the label takes the highest grid point
+        # the contact fits.
+        break_gate, start = gates[link_pos], link_block.start
+        bar_y0, bar_y1 = rail // 2 + R["m1_space_nm"], track_base - R["m1_space_nm"]
+        cy = (bar_y1 - half_c) // P * P
+        stem_half = max(half_c + R["poly_enc_cont_nm"], -(-pw // (2 * grid)) * grid)
+        for cx in range(bx[start] + P, bx[start] + brk_w, P):
+            cut = (cx - half_c, cy - half_c, cx + half_c, cy - half_c + cont)
+            stem = (cx - stem_half, bridge_y0, cx + stem_half, cut[3] + R["poly_enc_cont_nm"])
+            bar = (cx - landing_w // 2, bar_y0, cx - landing_w // 2 + landing_w, bar_y1)
+            if (cut[1] >= bar_y0
+                    and not any(_overlap_or_close(stem, b[1:], R["poly_to_activ_nm"]) for b in S.boxes if b[0] == "activ")
+                    and not any(_overlap_or_close(cut, b[1:], R["cont_space_nm"]) for b in S.boxes if b[0] == "cont")
+                    and not any(_overlap_or_close(stem, (gx - pw // 2, stem[1], gx + pw // 2, stem[3]), R["poly_space_nm"])
+                                for gx in gate_x)
+                    and not any(_overlap_or_close(bar, r, R["m1_space_nm"])
+                                for _, r in (*strip_m1, *((n2, r) for n2, att in net_m1.items() for r, _ in att)))):
+                break
+        else:
+            raise PlaceError(f"no clear grid point for the gate contact of {break_gate} in the NMOS break "
+                             "beside the inverter it drives")
+        S.box("gatpoly", *stem)
+        S.box("cont", *cut)
+        strip_m1.append((break_gate, bar))
+        link_poly.append(stem)
+        S.labels.append(("metal1_label", cx, cy, break_gate))
 
     # A gate pad whose net is also driven from diffusion (a multi-stage cell's
     # internal net, e.g. buf's Y_i) must land on that net's route: a labelled
@@ -1645,7 +1999,6 @@ def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=Fals
     shared_tracks = False
     need = [n for n, att in net_m1.items() if n not in (vss, vdd) and len(att) > 1]
     need.sort(key=lambda net: (net in driven, net))
-    track_base = n_y1 - R["activ_enc_cont_nm"] + R["m1_space_nm"]  # clear the NMOS contact stubs
     direct = set()
     tracks_tight = (len(need) > lay["channel_tracks"]
                     or (len(need) > 1 and len(need) > _channel_capacity(track_base, gate_pad_y, R)))
@@ -1661,7 +2014,15 @@ def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=Fals
     # other side -- the floor, when the parallel strip is the PMOS one.
     input_pad_y = driven_pad_y = gate_pad_y
     gap_pad = None
-    if (strip_m1 and need and stack_signal in cell["outputs"] and len(nbrk_c & pbrk_c) == 1
+    if pad_run is not None and set(need) == {stack_signal, pad_run}:
+        # Two wires of the channel, one over the other: the stage output on
+        # the floor track and the far inverter's output on the pads' row,
+        # which is clear once the input pads leave it. place_gates checks
+        # both spans.
+        tracks = {stack_signal: (track_base, track_base + mw), pad_run: (gate_pad_y, gate_pad_y + mw)}
+        input_pad_y = low_pad_y
+        need = []
+    elif (strip_m1 and need and stack_signal in cell["outputs"] and len(nbrk_c & pbrk_c) == 1
             and driven == {need[-1]}
             and (need == [stack_signal, need[-1]] or stack_signal in direct)):
         # The input inverter and the output use opposite ends of one track:
@@ -1680,10 +2041,11 @@ def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=Fals
         need = []
     elif strip_m1 and need == [stack_signal] and stack_signal in driven:
         spine = next(r[0] + landing_w // 2 for net, r in strip_m1 if net == stack_signal)
-        far = {side for rect, side in net_m1[stack_signal] if (rect[0] + rect[2]) // 2 != spine}
-        run_y = track_base if far == {"below"} else gate_pad_y
+        far = [side for rect, side in net_m1[stack_signal] if (rect[0] + rect[2]) // 2 != spine]
+        below, above = far.count("below"), far.count("above")
+        run_y = track_base if below > above else gate_pad_y
         tracks[stack_signal] = (run_y, run_y + mw)
-        if far == {"above"}:
+        if above > below:
             input_pad_y = low_pad_y
         need = []
     elif (strip_m1 and need == [stack_signal] and stack_signal not in driven
@@ -1778,7 +2140,9 @@ def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=Fals
     ch_lo, ch_hi = n_y1, p_y0
     grid_ys = sorted((y for y in range((ch_lo // P + 1) * P, ch_hi, P)),
                      key=lambda y: abs(y - (gate_pad_y + half_c)))
-    gate_order = sorted(((grp[0], gates[grp[0]]) for grp in gate_groups), key=lambda t: (t[1] not in driven, t[0]))
+    gate_order = sorted(((grp[0], gates[grp[0]]) for grp in gate_groups
+                         if gates[grp[0]] not in (poly_link, break_gate)),
+                        key=lambda t: (t[1] not in driven, t[0]))
     group_cols = {grp[0]: range(blocks[grp[0]].start, blocks[grp[-1]].stop) for grp in gate_groups}
     pad_half = R["poly_enc_cont_nm"] + half_c
     existing_conts = [b[1:] for b in S.boxes if b[0] == "cont"]
@@ -1861,7 +2225,7 @@ def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=Fals
         if not extended and shared_tracks and not m1_clean(base_m1):
             return None, None
         allow_compact = not extended and (not shared_tracks or not grid_ys)
-        poly_pads = []
+        poly_pads = list(link_poly)
         placed_conts = list(existing_conts) if extended else None
         placed_gate_m1 = []
         placements = []
@@ -1910,8 +2274,8 @@ def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=Fals
                 for cx, node_cols in cx_items:
                     if cx - pad_half < 0 or cx + pad_half > W:
                         continue
-                    ppad = (min(cx - pad_half, gate_x[j] - pw // 2), py - R["poly_enc_cont_nm"],
-                            max(cx + pad_half, gate_x[j] + pw // 2), py - R["poly_enc_cont_nm"] + pad_h)
+                    ppad = (min(cx - pad_half, gate_x[j] - pw // 2), pad_y0(py),
+                            max(cx + pad_half, gate_x[j] + pw // 2), pad_y0(py) + pad_h)
                     # The pad merges with its own column's stripe, but the space
                     # rule is blind to nets, so every *other* stripe -- including
                     # the other fingers of the same gate, which the pad only sits
@@ -2003,7 +2367,7 @@ def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=Fals
             track_h = max(mw, cont)
             if (low_pad_y >= tracks[top_g][0]
                     and low_pad_y + track_h + R["m1_space_nm"] <= gate_pad_y
-                    and low_pad_y + cont + R["poly_enc_cont_nm"] + R["poly_to_activ_nm"] <= p_y0):
+                    and pad_y0(low_pad_y) + pad_h + R["poly_to_activ_nm"] <= p_y0):
                 low_tracks = dict(tracks)
                 top_band = tracks[top_g]
                 for net, band in tracks.items():
@@ -2063,6 +2427,11 @@ def _layout_pairing(cell, proc, lay, ndevs, pdevs, pairing, *, allow_shared=Fals
         for net_b, rb in m1:
             if net_a != net_b and (ra[0] < rb[2] and rb[0] < ra[2] and ra[1] < rb[3] and rb[1] < ra[3]):
                 raise PlaceError(f"Metal1 of {net_a} overlaps {net_b} (routing model cannot separate them)")
+    # Each step above checks what it draws against the shapes it knows of. This
+    # measures what they merge into, whichever path drew them (issue #483).
+    broken = _drawn_rule_violation(S.boxes, R)
+    if broken:
+        raise _DrawnRuleError(broken)
     return S, W, H
 
 
@@ -2128,7 +2497,7 @@ def generate(config):
     files = {}
     for cell in config["cells"]:
         try:
-            shapes, _, _ = layout_cell(cell, proc, lay)
+            shapes, _, _ = layout_cell(cell, proc, lay, gn.output_stage_units(config, cell))
         except (PlaceError, ValueError) as e:
             raise PlaceError(f"cell {cell['name']!r}: {e}")
         files[f"{cell['name']}.gds"] = gds_bytes(cell["name"], shapes, layers)

@@ -13,9 +13,9 @@ keeping its own netlist module whichever is imported first -- and the
 scratch-tree tests drive the CLI end to end: a catalog edit must reach the
 GDS check, and a selection that is not a catalog name must fail before
 anything is drawn. The census tests hold layout/census.md to what the
-engines produce: the selection is every catalog cell that places, the five
-refusals are verbatim, and the finger counts drawn differently from the
-committed SPICE are the fifteen cells the census names.
+engines produce: the selection is every catalog cell that places, the
+refusal is verbatim, and the finger counts drawn differently from the
+committed SPICE are the nineteen cells the census names.
 """
 import hashlib
 import importlib.util
@@ -51,18 +51,14 @@ CONFIG = json.loads(CONFIG_PATH.read_text())
 BY_NAME = {c["name"]: c for c in CATALOG["cells"]}
 SELECTED = CONFIG["cells"]
 REFUSED = {
-    "s5l_mux2_1": "nets ['n1', 'n2', 'n3', 'S_b', 'X_i'] need 5 channel tracks, config allows 1",
-    "s5l_mux2_2": "nets ['n1', 'n2', 'n3', 'S_b', 'X_i'] need 5 channel tracks, config allows 1",
     "s5l_mux4_1": "nets ['X', 'n1', 'n10', 'n11', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', "
                   "'S0_b', 'S1_b', 'X_i'] need 15 channel tracks, config allows 1",
-    "s5l_xnor2_1": "nets ['Y', 'n1', 'n2', 'n3', 'A_b', 'B_b'] need 6 channel tracks, config allows 1",
-    "s5l_xor2_1": "nets ['n1', 'n2', 'n3', 'A_b', 'B_b', 'X_i'] need 6 channel tracks, config allows 1",
 }
 # The cells whose drawn finger counts differ from the committed SPICE, as
-# layout/census.md records them (the parallel device of a two-input gate
-# takes the series device's count).
+# layout/census.md records them.
 DRAWN_FINGERS_DIFFER = {
     "s5l_a21o_1", "s5l_a21o_2", "s5l_a21oi_1", "s5l_a21oi_2", "s5l_and2_1", "s5l_and2_2",
+    "s5l_mux2_1", "s5l_mux2_2", "s5l_xnor2_1", "s5l_xor2_1",
     "s5l_nand2_1", "s5l_nand2_2", "s5l_nand2b_1", "s5l_nor2_1", "s5l_nor2_2", "s5l_nor2b_1",
     "s5l_o21ai_1", "s5l_or2_1", "s5l_or2_2",
 }
@@ -155,7 +151,7 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(
             {f["local"] for f in elements[0]["files"]}, {rel(VENDORED), rel(VENDORED_NETLIST)}
         )
-        self.assertEqual(commit, "233aaf6140a99d729eb77936060ae7ebb47801b8")
+        self.assertEqual(commit, "304a877b2ecd8fe54490af96d6909e5cd2846532")
 
     def test_the_design_netlist_engine_is_a_separate_pin(self):
         """design/netlists/ comes from the 73c8294b engine, which stays
@@ -261,14 +257,16 @@ class ImportOrderTest(unittest.TestCase):
 class ConfigTest(unittest.TestCase):
     """The assembled config is the selection, resolved from the catalog."""
 
-    def test_selection_is_the_35_placed_catalog_names(self):
+    def test_selection_is_the_39_placed_catalog_names(self):
         self.assertEqual(SELECTED, [
             "s5l_a21o_1", "s5l_a21o_2", "s5l_a21oi_1", "s5l_a21oi_2", "s5l_a22oi_1", "s5l_a221oi_1",
             "s5l_and2_1", "s5l_and2_2", "s5l_and3_1", "s5l_and3_2", "s5l_and4_1",
             "s5l_buf_1", "s5l_buf_2", "s5l_buf_4", "s5l_inv_1", "s5l_inv_2", "s5l_inv_4",
+            "s5l_mux2_1", "s5l_mux2_2",
             "s5l_nand2_1", "s5l_nand2_2", "s5l_nand2b_1", "s5l_nand3_1", "s5l_nand3b_1", "s5l_nand4_1",
             "s5l_nor2_1", "s5l_nor2_2", "s5l_nor2b_1", "s5l_nor3_1", "s5l_nor3_2", "s5l_nor4_1",
             "s5l_o21ai_1", "s5l_or2_1", "s5l_or2_2", "s5l_or3_1", "s5l_or3_2", "s5l_or4_1",
+            "s5l_xnor2_1", "s5l_xor2_1",
         ])
 
     def test_selection_is_in_catalog_order_and_leaves_exactly_the_refused(self):
@@ -300,7 +298,9 @@ class CensusTest(unittest.TestCase):
     def drawn_devices(self, name):
         """What the engine draws for one cell, tagged as the netlist renderer tags devices."""
         proc, lay = CONFIG["process"], CONFIG["layout"]
-        devices = gl.engine.gn.build(BY_NAME[name], proc, gl.engine.gn.contact_floor_nm(lay)).devices
+        cell = BY_NAME[name]
+        gn = gl.engine.gn
+        devices = gn.build(cell, proc, gn.contact_floor_nm(lay), gn.output_stage_units(CONFIG, cell)).devices
         counters = {"n": 0, "p": 0}
         out = []
         for kind, drain, gate, source, w, ng in devices:
@@ -318,7 +318,7 @@ class CensusTest(unittest.TestCase):
 
     def test_finger_counts_differ_from_the_committed_spice_exactly_where_recorded(self):
         """Same devices, same order, same widths; `ng` is the one value the
-        layout pin may draw differently, and it does so in the fifteen cells
+        layout pin may draw differently, and it does so in the nineteen cells
         the census names -- nowhere else."""
         differ = set()
         for name in SELECTED:
@@ -443,14 +443,12 @@ class ScratchTreeTest(unittest.TestCase):
         self.assertEqual(r.stdout, "")
 
     def test_an_unplaceable_selection_keeps_the_engine_refusal(self):
-        """Exit 3 and the engine's named reason, as the vendored CLI reports it
-        (s5l_mux2_1 is a channel-track failure in layout/census.md; the former
-        fixture, s5l_nand2_1, places at this pin)."""
+        """The mux4 still exceeds the channel track count at the layout pin."""
         config = dict(CONFIG, cells=list(SELECTED))
-        config["cells"][3] = "s5l_mux2_1"
+        config["cells"][3] = "s5l_mux4_1"
         r = self.check(self.tree(config=config))
         self.assertEqual(r.returncode, 3, r.stderr)
-        self.assertIn(f"gen_layouts: cannot place: cell 's5l_mux2_1': {REFUSED['s5l_mux2_1']}", r.stderr)
+        self.assertIn(f"gen_layouts: cannot place: cell 's5l_mux4_1': {REFUSED['s5l_mux4_1']}", r.stderr)
         self.assertEqual(r.stdout, "")
 
 
