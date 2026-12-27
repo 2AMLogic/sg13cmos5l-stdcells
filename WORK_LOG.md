@@ -9,8 +9,20 @@ Maintained by the Guide triage role.
 
 ## Entries
 
+### 2026-12-27
+
+- **PR #346**: feat: generate four more SG13CMOS5L cell layouts
+
+### 2026-12-26
+
+- **PR #345**: chore(loom): resync installed Loom to v0.20.187
+- **PR #344**: chore(loom): resync installed Loom to v0.20.186
+
 ### 2026-12-25
 
+- **PR #343**: fix(ci): retry a transient download and name the remedy for a failed re-check
+- **PR #342**: chore(loom): resync installed Loom to v0.20.184
+- **Issue #341** (closed): test flake: cold_start fails on signoff via un-retried curl 503 fetching the pinned klayout-tools script
 - **PR #339**: spec: mark decision record 0008 accepted (operator ruling 2026-12-25)
 - **Issue #223** (closed): Amend decision record 0002 for the three resized cells' sizing departure from the PDK counterparts
 - **PR #337**: test(layout): record DRC and LVS for 35 cells and an abutted row
@@ -309,19 +321,3 @@ Maintained by the Guide triage role.
 - **PR #8**: ci: validate JSON evidence and graded klt signoff record
 - **Issue #5** (closed): Repo hygiene and CI (T1 item 10): real CI checks, a graded klt signoff manifest, README spec-issue fix
 
-### 2026-10-27
-
-- **PR #51**: build: pin klayout-tools 0.8.0 release and check klt by version
-- **Issue #49** (closed): Bump klayout-tools pin dce956c3c399 → 0.8.0
-- **PR #48**: refactor: share one strict Liberty-function parser between SPICE and Verilog generators
-- **PR #47**: test(sim): verify w/ng semantics and 40 netlists against PDK models
-- **PR #42**: feat(design): add netlist generator and 40 derived sg13_lv netlists
-- **PR #41**: feat(rtl): generate functional Verilog models from the cell catalog
-- **PR #39**: feat(design): ratify 40-cell combinational catalog with count check
-- **PR #38**: feat(sim): attest T1 item 9 testbenches with klt signoff inventory
-- **PR #37**: feat: add item 6 not_applicable statement with spec hash check
-- **Issue #46** (closed): Consolidate duplicate Liberty-function parsers in gen_models.py and gen_netlists.py
-- **Issue #44** (closed): Verify generated netlists against the pinned PDK sg13_lv models (w total vs per-finger)
-- **Issue #35** (closed): T1 item 1c: generated functional Verilog models for the 40 cells with exhaustive cocotb test
-- **Issue #34** (closed): T1 item 1b: committed netlist generator and 40 derived sg13_lv netlists with freshness check
-- **Issue #33** (closed): T1 item 1a: ratify the 40-cell combinational list (catalog and decision record)
