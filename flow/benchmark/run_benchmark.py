@@ -3,12 +3,12 @@
 `sg13cmos5l_stdcell` (issue #352).
 
 Selection, mapping, census, the proof of each output, clockless timing, ratios,
-the repeated control, the design rationales and record checking are the shared runner of `sg13g2-stdcells`, vendored unedited
-under `flow/vendor/` and pinned in `reuse.lock.json`; `config.json` beside this
-file is its configuration. What is added here is only what that runner does not
-provide (spec/decision-records/0012): the catalog checks, the cell families
-behind each area difference, this port's report, a record free of host paths,
-and the print and arithmetic precision of OpenROAD timing values. Stdlib only.
+the repeated control, the design rationales and record checking are the shared
+runner of `sg13g2-stdcells`, vendored unedited under `flow/vendor/` and pinned in
+`reuse.lock.json`. The runner reads `config.json` beside this file. This port
+checks the relationships between its legs and adds family area differences,
+the report, log normalization and OpenROAD timing precision
+(spec/decision-records/0012). Stdlib only.
 
     python3 flow/benchmark/run_benchmark.py --record DIR [--scratch DIR]
     python3 flow/benchmark/run_benchmark.py --record DIR --check
@@ -42,6 +42,7 @@ shared.ROOT = ROOT
 
 CONFIG = ROOT / "flow/benchmark/config.json"
 CATALOG = ROOT / "design/cells.json"
+CONTROL_PAIR = ["pdk_general", "pdk_control"]
 #: The proof description of the committed schema 2 record, written before the
 #: shared runner recorded a verdict per output (schema 3 uses its own).
 LEGACY_PROOF = ("Yosys miter of each mapped netlist against the elaborated RTL; the whole miter is "
@@ -143,16 +144,34 @@ shared.run_leg = run_leg
 shared.check_leg = check_leg
 
 
-def check_allowlist(config: dict) -> None:
-    """The restricted leg must list exactly the catalog counterparts of the eligible cells."""
-    own = config["legs"]["project"]
-    cells = shared.liberty_cells(ROOT / own["liberty"])
-    eligible, _ = shared.select_cells(cells, shared.lef_macros([ROOT / p for p in own["lef"]]))
+def check_leg_relationships(summary: dict) -> list[str]:
+    """Validate the shared runner's resolved legs before publication or during replay."""
+    baseline, repeat = CONTROL_PAIR
+    if summary["settings"]["control"] != CONTROL_PAIR:
+        return [f"config.json: control must repeat {baseline} as {repeat}"]
+
     catalog = {c["name"]: c["pdk_counterpart"] for c in json.loads(CATALOG.read_text())["cells"]}
-    expected = sorted({catalog[n] for n in eligible})
-    if sorted(config["legs"]["pdk_restricted"]["allowlist"]) != expected:
-        raise SystemExit("config.json: the pdk_restricted allowlist differs from the catalog counterparts "
-                         "of the eligible project cells")
+    problems = []
+    for top, design in summary["designs"].items():
+        legs = design["legs"]
+        general, control = legs[baseline], legs[repeat]
+        inputs = ("liberty", "lef", "tech_lef", "eligible_cells")
+        differences = [key for key in inputs if general[key] != control[key]]
+        if differences:
+            problems.append(f"{top}: {repeat} must use the same mapping and timing inputs as {baseline} "
+                            f"({', '.join(differences)} differ)")
+
+        project = set(legs["project"]["eligible_cells"])
+        if missing := project - catalog.keys():
+            problems.append(f"{top}: eligible project cells lack catalog counterparts: {', '.join(sorted(missing))}")
+            continue
+        expected = {catalog[name] for name in project}
+        restricted = set(legs["pdk_restricted"]["eligible_cells"])
+        if restricted != expected:
+            problems.append(f"{top}: pdk_restricted eligible cells differ from the catalog counterparts "
+                            f"of eligible project cells (missing {sorted(expected - restricted)}, "
+                            f"unexpected {sorted(restricted - expected)})")
+    return problems
 
 
 def family(cell: str) -> str:
@@ -225,9 +244,11 @@ def render(b: dict) -> str:
             deltas = ", ".join(f"{k} {v:+g}" for k, v in design["family_deltas_um2"][pair].items() if v)
             lines.append(f"| {name} | {pair} | {r['area']}x | {difference(r['area'], 'smaller', 'larger')} | "
                          f"{r['delay']}x | {difference(r['delay'], 'shorter', 'longer')} | {deltas or 'none'} |")
-    lines += ["", "The control leg `pdk_control` reproduced the counts, areas and delays of `pdk_general`",
-              "exactly on every design (a difference fails the run).", "",
-              "## Checking and reproducing", "", "```",
+    if all(d["control"] and d["control"]["legs"] == CONTROL_PAIR and d["control"]["identical"]
+           for d in b["designs"].values()):
+        lines += ["", "The control leg `pdk_control` reproduced the counts, areas and delays of `pdk_general`",
+                  "exactly on every design (a difference fails the run)."]
+    lines += ["", "## Checking and reproducing", "", "```",
               "python3 flow/benchmark/run_benchmark.py --record <this record> --check",
               "scripts/setup-env.sh && source .cache/env.sh",
               "python3 flow/benchmark/run_benchmark.py --record <new record dir>", "```", ""]
@@ -325,7 +346,7 @@ def check_record(record: Path) -> list[str]:
         if summary.get("catalog") != shared._file_entry(CATALOG, "repo", ROOT, ROOT):
             problems.append("catalog: the path or digest differs from design/cells.json")
         else:
-            check_allowlist(config)
+            problems += check_leg_relationships(summary)
         for top, design in summary["designs"].items():
             if design.get("family_deltas_um2") != comparison_deltas(design):
                 problems.append(f"{top}: family area deltas differ from the verified leg areas")
@@ -351,8 +372,9 @@ def normalize_log(text: str, scratch: Path) -> str:
 def build(record: Path, scratch: Path) -> dict:
     """Run the shared comparison into `record`, then add what it does not record."""
     config = shared.load_config(CONFIG)
-    check_allowlist(config)
     summary = shared.build_comparison(record, scratch, config, CONFIG)
+    if problems := check_leg_relationships(summary):
+        raise SystemExit("\n".join(problems))
     summary["catalog"] = shared._file_entry(CATALOG, "repo", ROOT, ROOT)
     for top, design in summary["designs"].items():
         design["family_deltas_um2"] = comparison_deltas(design)

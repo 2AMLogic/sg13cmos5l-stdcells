@@ -3,6 +3,7 @@ behaviour of that runner the port relies on. PDK-free; the proof tests need
 `yosys` and are skipped without it, except under CI, where they must run."""
 
 import contextlib
+import io
 import json
 import os
 import pathlib
@@ -149,13 +150,6 @@ class Report(unittest.TestCase):
         b = {"area_by_type_um2": {"sg13cmos5l_nand2_1": 10.0, "sg13cmos5l_inv_1": 4.0}}
         self.assertEqual(rb.family_deltas(a, b), {"nand2": 20.0, "inv": -4.0})
 
-    def test_configured_allowlist_matches_the_catalog(self):
-        config = shared.load_config(rb.CONFIG)
-        rb.check_allowlist(config)
-        config["legs"]["pdk_restricted"]["allowlist"].pop()
-        with self.assertRaisesRegex(SystemExit, "allowlist differs"):
-            rb.check_allowlist(config)
-
 
 @needs_yosys
 class SavedEvidence(unittest.TestCase):
@@ -171,9 +165,13 @@ class SavedEvidence(unittest.TestCase):
         (repo / "add16.v").write_text("module add16(input a, output y, z);\n"
                                      "  assign y = ~a;\n  assign z = a;\nendmodule\n")
         catalog = repo / "cells.json"
-        catalog.write_text(json.dumps({"cells": [{"name": "s5l_inv_1", "pdk_counterpart": "sg13cmos5l_inv_1"}]}))
-        cls.write_views(repo, {"s5l_inv_1": "!A"})
-        cls.write_views(pdk, {"sg13cmos5l_inv_1": "!A", "sg13cmos5l_buf_1": "A"})
+        catalog.write_text(json.dumps({"cells": [
+            {"name": f"s5l_inv_{drive}", "pdk_counterpart": f"sg13cmos5l_inv_{drive}"}
+            for drive in (1, 2)
+        ]}))
+        cls.write_views(repo, {"s5l_inv_1": "!A", "s5l_inv_2": "!A"})
+        cls.write_views(pdk, {"sg13cmos5l_inv_1": "!A", "sg13cmos5l_inv_2": "!A",
+                              "sg13cmos5l_buf_1": "A"})
         (pdk / "synth_exclude.cells").touch()
         (pdk / ".fetched-version").write_text("test\n")
         config = repo / "config.json"
@@ -185,7 +183,7 @@ class SavedEvidence(unittest.TestCase):
             "legs": {
                 "project": {"liberty": "cells.lib", "lef": ["cells.lef"]},
                 "pdk_general": {"library": "pdk"},
-                "pdk_restricted": {"library": "pdk", "allowlist": ["sg13cmos5l_inv_1"]},
+                "pdk_restricted": {"library": "pdk", "allowlist": ["sg13cmos5l_inv_1", "sg13cmos5l_inv_2"]},
                 "pdk_control": {"library": "pdk"},
             },
             "comparisons": [["project", "pdk_general"], ["pdk_general", "pdk_restricted"],
@@ -234,6 +232,68 @@ class SavedEvidence(unittest.TestCase):
     def assert_rejected(self, message):
         problems = rb.check_record(self.record)
         self.assertTrue(any(message in problem for problem in problems), problems)
+
+    def run_with_config(self, config, rejection=None):
+        with (tempfile.TemporaryDirectory(dir=rb.ROOT) as holder,
+              mock.patch.object(shared, "tool_version", return_value="test"),
+              mock.patch.object(shared, "sta_clockless", self.stub_timing),
+              contextlib.redirect_stdout(io.StringIO())):
+            work = pathlib.Path(holder)
+            config_path = work / "config.json"
+            config_path.write_text(json.dumps(config))
+            record = work / "record"
+            args = ["--record", str(record), "--scratch", str(work / "scratch")]
+            with mock.patch.object(rb, "CONFIG", config_path):
+                if rejection is None:
+                    self.assertEqual(rb.main(args), 0)
+                    self.assertEqual(rb.check_record(record), [])
+                else:
+                    with self.assertRaisesRegex(SystemExit, rejection):
+                        rb.main(args)
+                    self.assertFalse(record.exists())
+                    # Make an otherwise valid record as an older publisher would.
+                    with mock.patch.object(rb, "check_leg_relationships", return_value=[]):
+                        self.assertEqual(rb.main(args), 0)
+                    problems = rb.check_record(record)
+                    self.assertTrue(any(rejection in p for p in problems), problems)
+            return json.loads((record / "benchmark.json").read_text())["designs"]["add16"]
+
+    def test_control_pair_is_required(self):
+        for pair in (None, ["pdk_general", "pdk_general"]):
+            with self.subTest(pair=pair):
+                config = json.loads(rb.CONFIG.read_text())
+                if pair is None:
+                    del config["control"]
+                else:
+                    config["control"] = pair
+                design = self.run_with_config(config, "control must repeat pdk_general as pdk_control")
+                self.assertNotEqual(design["control"] and design["control"]["legs"], rb.CONTROL_PAIR)
+
+    def test_control_must_use_the_same_selection_even_when_the_figures_match(self):
+        config = json.loads(rb.CONFIG.read_text())
+        config["legs"]["pdk_control"]["allowlist"] = config["legs"]["pdk_restricted"]["allowlist"]
+        design = self.run_with_config(config, "pdk_control must use the same mapping and timing inputs")
+        self.assertTrue(design["control"]["identical"])
+
+    def test_restricted_leg_matches_the_actual_project_selection(self):
+        config = json.loads(rb.CONFIG.read_text())
+        config["legs"]["project"]["exclude_patterns"] = ["_2$"]
+        self.run_with_config(config, "pdk_restricted eligible cells differ from the catalog counterparts")
+
+        # Apply the matching restriction through selection as well.
+        config["legs"]["pdk_restricted"]["exclude_patterns"] = ["_2$"]
+        design = self.run_with_config(config)
+        self.assertEqual(design["legs"]["project"]["eligible_cells"], ["s5l_inv_1"])
+        self.assertEqual(design["legs"]["pdk_restricted"]["eligible_cells"], ["sg13cmos5l_inv_1"])
+
+    def test_report_requires_a_matching_control_result(self):
+        conclusion = "The control leg `pdk_control` reproduced"
+        self.assertIn(conclusion, rb.render(self.summary))
+        design = self.summary["designs"]["add16"]
+        design["control"]["identical"] = False
+        self.assertNotIn(conclusion, rb.render(self.summary))
+        design["control"] = None
+        self.assertNotIn(conclusion, rb.render(self.summary))
 
     def test_valid_record_and_normalized_logs(self):
         self.assertEqual(rb.check_record(self.record), [])

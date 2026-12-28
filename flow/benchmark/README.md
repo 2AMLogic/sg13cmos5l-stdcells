@@ -70,9 +70,13 @@ the clock period is reported with its negative slack, not rejected.
 |---|---|---|
 | `project` | the 39 cells with both a Liberty and a LEF macro (`s5l_mux4_1` has no layout) | this library |
 | `pdk_general` | the 52 PDK cells the shared selection rule accepts, less `synth_exclude.cells` | the baseline as a user maps it |
-| `pdk_restricted` | the 39 `pdk_counterpart` cells of the eligible project cells (listed in `config.json`, checked against the catalog) | the baseline on the same catalog functions |
+| `pdk_restricted` | the 39 `pdk_counterpart` cells of the eligible project cells with the shipped configuration | the baseline on the same catalog functions |
 | `pdk_control` | `pdk_general` run a second time | proves the flow repeats |
 
+Generation and replay check the eligible sets after all mapping restrictions.
+The restricted PDK set must equal the catalog counterparts of the selected
+project set. The required PDK control uses the same library views and eligible
+cells as the general PDK leg and must reproduce its counts, areas and delays.
 `benchmark.json` lists every excluded cell with its reason.
 
 ## Designs and why

@@ -23,7 +23,11 @@ combined rounding of two arrivals and slack. It also includes the per-output
 proofs and configured design rationales introduced at `b1facd4`. The local
 `flow/benchmark/run_benchmark.py` supplies the following additions.
 
-- the check that the restricted allowlist equals the catalog counterparts;
+- checks on the shared runner's resolved cell selections. The restricted PDK
+  selection must equal the catalog counterparts of the eligible project
+  selection. The required repeat of the general PDK leg uses the same
+  library views and eligible cells. Both checks apply during generation
+  and replay.
 - the cell families behind each area difference, and a report worded for this
   port (the shared report names its own origin issue);
 - verification of the catalog digest, family area deltas and rendered report;
