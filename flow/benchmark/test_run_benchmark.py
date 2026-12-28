@@ -2,6 +2,8 @@
 behaviour of that runner the port relies on. PDK-free; the proof tests need
 `yosys` and are skipped without it."""
 
+import contextlib
+import json
 import pathlib
 import shutil
 import sys
@@ -100,6 +102,128 @@ class Report(unittest.TestCase):
         config["legs"]["pdk_restricted"]["allowlist"].pop()
         with self.assertRaisesRegex(SystemExit, "allowlist differs"):
             rb.check_allowlist(config)
+
+
+@unittest.skipUnless(shutil.which("yosys"), "yosys not installed")
+class SavedEvidence(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        resources = contextlib.ExitStack()
+        cls.addClassCleanup(resources.close)
+        root = pathlib.Path(resources.enter_context(tempfile.TemporaryDirectory()))
+        repo = root / "repo"
+        pdk = root / "test-pdk"
+        repo.mkdir()
+        pdk.mkdir()
+        (repo / "add16.v").write_text("module add16(input a, output y, z);\n"
+                                     "  assign y = ~a;\n  assign z = a;\nendmodule\n")
+        catalog = repo / "cells.json"
+        catalog.write_text(json.dumps({"cells": [{"name": "s5l_inv_1", "pdk_counterpart": "sg13cmos5l_inv_1"}]}))
+        cls.write_views(repo, {"s5l_inv_1": "!A"})
+        cls.write_views(pdk, {"sg13cmos5l_inv_1": "!A", "sg13cmos5l_buf_1": "A"})
+        (pdk / "synth_exclude.cells").touch()
+        (pdk / ".fetched-version").write_text("test\n")
+        config = repo / "config.json"
+        config.write_text(json.dumps({
+            "designs": ["add16.v"],
+            "pdk": {"variant": "test-pdk", "root": str(pdk), "commit": "test",
+                    "baseline_liberty": "cells.lib", "cell_lef": "cells.lef",
+                    "synth_exclude": "synth_exclude.cells"},
+            "legs": {
+                "project": {"liberty": "cells.lib", "lef": ["cells.lef"]},
+                "pdk_general": {"library": "pdk"},
+                "pdk_restricted": {"library": "pdk", "allowlist": ["sg13cmos5l_inv_1"]},
+                "pdk_control": {"library": "pdk"},
+            },
+            "comparisons": [["project", "pdk_general"], ["pdk_general", "pdk_restricted"],
+                            ["pdk_control", "pdk_general"]],
+            "control": ["pdk_general", "pdk_control"],
+        }))
+        resources.enter_context(mock.patch.multiple(rb, ROOT=repo, CONFIG=config, CATALOG=catalog))
+        resources.enter_context(mock.patch.object(shared, "ROOT", repo))
+        cls.original = root / "record"
+        cls.original.mkdir()
+        cls.scratch = root / "private-scratch"
+        cls.scratch.mkdir()
+        with mock.patch.object(shared, "tool_version", return_value="test"), \
+                mock.patch.object(shared, "sta_clockless", cls.stub_timing):
+            rb.build(cls.original, cls.scratch)
+
+    @staticmethod
+    def write_views(directory, cells):
+        lib = "".join(f'  cell ({cell}) {{\n'
+                      '    pin (A) {\n      direction : input;\n    }\n'
+                      f'    pin (Y) {{\n      direction : output;\n      function : "{function}";\n    }}\n'
+                      '  }\n' for cell, function in cells.items())
+        (directory / "cells.lib").write_text(f"library (test) {{\n{lib}}}\n")
+        (directory / "cells.lef").write_text("".join(f"MACRO {cell}\n  SIZE 1 BY 1 ;\nEND {cell}\n"
+                                                     for cell in cells))
+
+    @staticmethod
+    def stub_timing(liberty, lefs, netlist, top, constraints, work):
+        (work / "openroad.log").write_text("Fixture uses a 1 ns path.\n")
+        report = {"checks": [{"path_type": "max", "startpoint": "a", "endpoint": "y", "slack": 5e-9,
+                              "source_path": [{"instance": "", "arrival": 2e-9},
+                                              {"instance": "u", "arrival": 3e-9},
+                                              {"instance": "", "arrival": 3e-9}]}]}
+        return report, shared.sta_script(liberty.name, [f"{i}_{p.name}" for i, p in enumerate(lefs)],
+                                         netlist.name, top, constraints)
+
+    def setUp(self):
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        self.record = pathlib.Path(holder.name) / "record"
+        shutil.copytree(self.original, self.record)
+        self.summary = json.loads((self.record / "benchmark.json").read_text())
+
+    def save_summary(self, *, render=True):
+        (self.record / "benchmark.json").write_text(json.dumps(self.summary, sort_keys=True))
+        if render:
+            (self.record / "RECORD.md").write_text(rb.render(self.summary))
+
+    def assert_rejected(self, message):
+        problems = rb.check_record(self.record)
+        self.assertTrue(any(message in problem for problem in problems), problems)
+
+    def test_valid_record_and_normalized_logs(self):
+        self.assertEqual(rb.check_record(self.record), [])
+        for log in self.record.glob("*/*/yosys.log"):
+            self.assertNotIn(str(self.scratch), log.read_text())
+        self.assertEqual(rb.normalize_log(f"ABC: + read_library {self.scratch}/cells.genlib\n", self.scratch),
+                         "ABC: + read_library cells.genlib\n")
+
+    def test_rejects_swapped_legs_with_valid_artifact_hashes(self):
+        design = self.record / "add16"
+        general = design / "pdk_general"
+        restricted = design / "pdk_restricted"
+        spare = design / "spare"
+        general.rename(spare)
+        restricted.rename(general)
+        spare.rename(restricted)
+        legs = self.summary["designs"]["add16"]["legs"]
+        legs["pdk_general"], legs["pdk_restricted"] = legs["pdk_restricted"], legs["pdk_general"]
+        self.save_summary(render=False)
+        self.assert_rejected("add16/pdk_restricted: allowlist differs")
+
+    def test_rejects_wrong_catalog_digest(self):
+        self.summary["catalog"]["sha256"] = "0" * 64
+        self.save_summary()
+        self.assert_rejected("catalog: the path or digest differs")
+
+    def test_rejects_nonexistent_proven_output(self):
+        self.summary["designs"]["add16"]["proven_outputs"] = ["y", "nonexistent"]
+        self.save_summary()
+        self.assert_rejected("proven_outputs differs from the elaborated RTL outputs")
+
+    def test_rejects_wrong_family_delta(self):
+        self.summary["designs"]["add16"]["family_deltas_um2"]["project/pdk_general"]["inv"] = -1000000.0
+        self.save_summary()
+        self.assert_rejected("family area deltas differ from the verified leg areas")
+
+    def test_rejects_edited_report(self):
+        path = self.record / "RECORD.md"
+        path.write_text(path.read_text().replace("| project | 1 | 1.0 |", "| project | 1 | 0.01 |"))
+        self.assert_rejected("RECORD.md differs from the rendered benchmark summary")
 
 
 if __name__ == "__main__":

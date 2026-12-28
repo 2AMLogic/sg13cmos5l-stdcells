@@ -39,6 +39,8 @@ shared.ROOT = ROOT
 
 CONFIG = ROOT / "flow/benchmark/config.json"
 CATALOG = ROOT / "design/cells.json"
+PROOF = ("Yosys miter of each mapped netlist against the elaborated RTL; the whole miter is "
+         "proven by SAT, covering every output listed per design in `proven_outputs`.")
 #: Each design is purely combinational (this library has no flip-flops) and has a
 #: different shape.
 WHY = {
@@ -94,6 +96,15 @@ def family_deltas(a: dict, b: dict) -> dict:
     return {name: round(value, 6) for name, value in ranked[:5]}
 
 
+def comparison_deltas(design: dict) -> dict:
+    legs = design["legs"]
+    deltas = {}
+    for pair in design["ratios"]:
+        numerator, denominator = pair.split("/")
+        deltas[pair] = family_deltas(legs[numerator], legs[denominator])
+    return deltas
+
+
 def difference(ratio: float, less: str, more: str) -> str:
     percent = round((ratio - 1) * 100)
     return "equal" if percent == 0 else f"{abs(percent)} % {less if percent < 0 else more}"
@@ -146,27 +157,113 @@ def render(b: dict) -> str:
     return "\n".join(lines)
 
 
+def check_configured_inputs(record: Path, summary: dict, config: dict) -> list[str]:
+    """Verify that the shared selection check used the inputs configured for each named leg."""
+    pdk = shared.resolve_pdk(config["pdk"], record)
+    installed = pdk["installed"]
+
+    def entry(source):
+        return shared._file_entry(*source, installed) if source else None
+
+    # Use the same resolver as mapping to apply global and per-leg restrictions.
+    expected_legs = {}
+    for name, leg in shared.comparison_legs(config, pdk).items():
+        expected_legs[name] = {
+            "liberty": entry(leg["liberty"]),
+            "lef": [entry(source) for source in leg["lef"]],
+            "tech_lef": entry(leg["tech_lef"]) if leg["lef"] else None,
+            "synth_exclude": entry(leg["synth_exclude"]),
+            "allowlist": leg["allowlist"],
+            "exclude_patterns": leg["exclude_patterns"],
+        }
+
+    problems = []
+    for key, source in (("liberty", "baseline_liberty"), ("cell_lef", "cell_lef"),
+                        ("tech_lef", "tech_lef"), ("synth_exclude", "synth_exclude")):
+        expected = entry((pdk[source], "pdk")) if pdk[source] else None
+        if summary["pdk"][key] != expected:
+            problems.append(f"PDK: {key} differs from the saved configuration")
+    for key in ("variant", "commit"):
+        if summary["pdk"][key] != pdk[key]:
+            problems.append(f"PDK: {key} differs from the saved configuration")
+    for source in config["designs"]:
+        rtl = shared._read(source)
+        top = rtl.stem
+        design = summary["designs"][top]
+        if design["rtl"] != entry((rtl, "repo")):
+            problems.append(f"{top}: RTL differs from the saved configuration")
+        for name, expected in expected_legs.items():
+            recorded = design["legs"][name]
+            for key, value in expected.items():
+                if recorded[key] != value:
+                    problems.append(f"{top}/{name}: {key} differs from the saved configuration")
+    return problems
+
+
+def check_record(record: Path) -> list[str]:
+    """Verify the shared evidence, its configuration, and the local report."""
+    try:
+        problems = shared.check_record(record)
+        if problems:
+            return problems
+
+        summary = json.loads((record / "benchmark.json").read_text())
+        config = shared.load_config(record / "config.json")
+        problems = check_configured_inputs(record, summary, config)
+        if problems:
+            return problems
+
+        if summary.get("catalog") != shared._file_entry(CATALOG, "repo", ROOT):
+            problems.append("catalog: the path or digest differs from design/cells.json")
+        else:
+            check_allowlist(config)
+        if summary.get("proof") != PROOF:
+            problems.append("the proof description differs from the whole-miter method")
+        with tempfile.TemporaryDirectory(prefix="benchmark-check-") as scratch:
+            for top, design in summary["designs"].items():
+                if top not in WHY:
+                    problems.append(f"{top}: no such design in this benchmark")
+                    continue
+                outputs = output_ports(ROOT / design["rtl"]["path"], top, Path(scratch) / top)
+                if design.get("proven_outputs") != outputs:
+                    problems.append(f"{top}: proven_outputs differs from the elaborated RTL outputs")
+                if design.get("family_deltas_um2") != comparison_deltas(design):
+                    problems.append(f"{top}: family area deltas differ from the verified leg areas")
+                if design.get("why") != WHY[top]:
+                    problems.append(f"{top}: the design rationale differs from the benchmark runner")
+        report = record / "RECORD.md"
+        if not problems and (not report.is_file() or report.read_bytes() != render(summary).encode()):
+            problems.append("RECORD.md differs from the rendered benchmark summary")
+        return problems
+    except SystemExit as error:
+        return [str(error)]
+    except shared._EVIDENCE_ERRORS as error:
+        return [f"the evidence does not recompute ({error!r})"]
+
+
+def normalize_log(text: str, scratch: Path) -> str:
+    text = re.sub(r"/[^\s`'\"]+/share/yosys/", "<yosys>/share/yosys/", text)
+    return text.replace(f"{scratch}/", "").replace(f"{ROOT}/", "")
+
+
 def build(record: Path, scratch: Path) -> dict:
     """Run the shared comparison into `record`, then add what it does not record."""
     config = shared.load_config(CONFIG)
     check_allowlist(config)
     summary = shared.build_comparison(record, scratch, config, CONFIG)
-    summary["proof"] = ("Yosys miter of each mapped netlist against the elaborated RTL; the whole miter is "
-                        "proven by SAT, covering every output listed per design in `proven_outputs`.")
+    summary["proof"] = PROOF
     catalog = shared._file_entry(CATALOG, "repo", ROOT)
     summary["catalog"] = catalog
     for top, design in summary["designs"].items():
         design["why"] = WHY[top]
         design["proven_outputs"] = output_ports(ROOT / design["rtl"]["path"], top, scratch / "ports" / top)
-        design["family_deltas_um2"] = {
-            pair: family_deltas(*(design["legs"][n] for n in pair.split("/"))) for pair in design["ratios"]}
+        design["family_deltas_um2"] = comparison_deltas(design)
         for name, leg in design["legs"].items():
-            # Tool logs name the Yosys install tree: elide it, and re-hash what changed.
+            # Elide host paths before committing their digests to the summary.
             for artifact in leg["artifacts"]:
                 path = record / top / name / artifact
                 if path.suffix == ".log":
-                    text = re.sub(r"/[^\s`'\"]+/share/yosys/", "<yosys>/share/yosys/", path.read_text())
-                    path.write_text(text.replace(str(ROOT) + "/", ""))
+                    path.write_text(normalize_log(path.read_text(), scratch))
                     leg["artifacts"][artifact] = shared.sha256(path)
     (record / "benchmark.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
     # Read back so the report sees the key order the published JSON has.
@@ -183,7 +280,14 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     record = args.record.resolve()
     if args.check:
-        return shared.main(["--record", str(record), "--check"])
+        if not record.is_dir():
+            ap.error(f"record {str(record)!r} does not exist")
+        problems = check_record(record)
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        print(json.dumps({"record": str(record), "status": "fail" if problems else "pass",
+                          "problems": len(problems)}, indent=1))
+        return 1 if problems else 0
     if record.exists():
         ap.error(f"record {str(record)!r} already exists; records are never overwritten")
     parent = args.scratch.resolve()

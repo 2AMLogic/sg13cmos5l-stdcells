@@ -27,9 +27,14 @@ local `flow/benchmark/run_benchmark.py` calls it and adds only:
 - the check that the restricted allowlist equals the catalog counterparts;
 - the cell families behind each area difference, and a report worded for this
   port (the shared report names its own origin issue);
+- verification of the catalog digest, elaborated output names, family area
+  deltas and rendered report;
 - removal of host paths from tool logs.
 
-Neither selection, mapping, proof nor timing is reimplemented.
+The local check also matches each leg's recorded inputs and restrictions to
+its name in the saved configuration. It uses the shared resolver and
+selection check from the pinned runner. This binding can move into the
+shared checker when the origin provides it.
 
 ## Consequences
 

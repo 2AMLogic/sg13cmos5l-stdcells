@@ -20,10 +20,12 @@ python3 flow/benchmark/run_benchmark.py --record flow/benchmark/records/<date>-<
 It needs `yosys` and `openroad` on PATH (the versions used are recorded). The
 record appears only after every leg succeeds, an existing record is never
 overwritten, and each run works in its own directory under `--scratch`,
-removing only that directory. `--check` re-verifies a record's hashes and
-figures without running STA. `python3 -m unittest
-flow/benchmark/test_run_benchmark.py` is the PDK-free test (its proof tests
-need `yosys`); CI runs it in `npm run check:validate`.
+removing only that directory. `--check` matches each leg to the saved
+configuration, re-verifies its hashes and figures, elaborates the RTL with
+`yosys` to check the proven output names, and checks the catalog, family
+area deltas and published report. It needs the pinned PDK and runs without
+OpenROAD. Run the PDK-free tests with `npm run check:benchmark`. CI runs
+the same tests in `npm run check:validate`.
 
 The committed record to read is
 [`records/20261228-6993baa/`](records/20261228-6993baa/RECORD.md)
