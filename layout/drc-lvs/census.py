@@ -4,14 +4,19 @@ import json
 import subprocess
 from pathlib import Path
 
-from klayout import db
+try:
+    from klayout import db
+except ImportError:  # test_census.py imports this file offline for the row placements only
+    db = None
 
+ROOT = Path(__file__).resolve().parents[2]
+# klt records the paths it is given, so these stay relative to the repo root (run.sh cds there).
 HERE = Path("layout/drc-lvs")
 CONTROLS = HERE / "controls"
 SCRATCH = HERE / ".cache"
 GDS = Path("layout/gds")
 SPICE = Path("design/netlists")
-LAYERS = json.loads(Path("layout/sg13cmos5l-cells.config.json").read_text())["layout"]["layers"]
+LAYERS = json.loads((ROOT / "layout/sg13cmos5l-cells.config.json").read_text())["layout"]["layers"]
 DECK = "sg13cmos5l"
 
 
@@ -66,20 +71,42 @@ def write_gds(layout, path):
     layout.write(str(path), options)
 
 
-def abut(streams):
+def abut(placements, path, output):
+    """Place (cell, mirrored) pairs left to right at y = 0, each after the last rail span."""
     layout = db.Layout()
     row = layout.create_cell("row")
+    cells = {}
     x = 0
-    for stream in streams:
-        layout.read(str(stream))
-        cell = layout.cell(stream.stem)
+    for name, mirrored in placements:
+        if name not in cells:
+            layout.read(str(GDS / f"{name}.gds"))
+            cells[name] = layout.cell(name)
         # The rails span [0, W]. Well overhang makes the full bbox too wide.
-        rails = cell.bbox_per_layer(layout.layer(*LAYERS["metal1"]))
-        row.insert(db.CellInstArray(cell.cell_index(), db.Trans(x, 0)))
+        rails = cells[name].bbox_per_layer(layout.layer(*LAYERS["metal1"]))
+        if mirrored:
+            # A left-right mirror sends [left, right] to [x0 - right, x0 - left]:
+            # the origin goes at the right edge of the new slot, not the left.
+            trans = db.Trans(x + rails.right, 0) * db.Trans.M90
+        else:
+            trans = db.Trans(x, 0)
+        placed = rails.transformed(trans)
+        slot = (x, rails.bottom, x + rails.width(), rails.top)
+        if (placed.left, placed.bottom, placed.right, placed.top) != slot:
+            raise RuntimeError(f"{name} mirrored={mirrored}: rails {placed} outside slot {slot}")
+        row.insert(db.CellInstArray(cells[name].cell_index(), trans))
         x += rails.width()
-    path = SCRATCH / "row.gds"
     write_gds(layout, path)
-    drc(path, row.name, CONTROLS / "row.json")
+    drc(path, row.name, output)
+
+
+def row39(names, added):
+    """Every cell once in filename order, each added cell followed by itself and by its own mirror."""
+    row = []
+    for name in sorted(names + added):
+        row.append((name, False))
+        if name in added:
+            row += [(name, False), (name, True)]
+    return row
 
 
 def negative_controls():
@@ -91,11 +118,14 @@ def negative_controls():
     layout.top_cell().shapes(metal).insert(db.DBox(1.020, 1.000, 1.180, 1.160))
     write_gds(layout, SCRATCH / "spacing.gds")
     drc(SCRATCH / "spacing.gds", name, CONTROLS / "spacing.json")
+    width_control(name, CONTROLS / "width.json")
 
+
+def width_control(name, output):
     original = (SPICE / f"{name}.spice").read_bytes()
-    width = SCRATCH / "width.spice"
+    width = SCRATCH / f"{name}.width.spice"
     width.write_bytes(original.replace(b"w=740n", b"w=940n", 1))
-    lvs(name, width, CONTROLS / "width.json")
+    lvs(name, width, output)
 
 
 def finger_controls(name):
@@ -113,13 +143,14 @@ def main():
     for directory in (HERE / "drc", HERE / "lvs", CONTROLS, SCRATCH):
         directory.mkdir(exist_ok=True)
     names = (HERE / "cells.txt").read_text().splitlines()
-    streams = [GDS / f"{name}.gds" for name in names]
-    for stream in streams:
-        name = stream.stem
-        drc(stream, name, HERE / f"drc/{name}.json")
+    added = (HERE / "added.txt").read_text().splitlines()
+    for name in names + added:
+        drc(GDS / f"{name}.gds", name, HERE / f"drc/{name}.json")
         lvs(name, SPICE / f"{name}.spice", HERE / f"lvs/{name}.json")
-    abut(streams)
+    abut([(name, False) for name in names], SCRATCH / "row.gds", CONTROLS / "row.json")
+    abut(row39(names, added), SCRATCH / "row39.gds", CONTROLS / "row39.json")
     negative_controls()
+    width_control("s5l_mux2_1", CONTROLS / "s5l_mux2_1.width.json")
     finger_controls("s5l_inv_1")
     finger_controls("s5l_nand2_1")
 

@@ -1,4 +1,12 @@
-# DRC and LVS census · 2026-12-25
+# DRC and LVS census
+
+One dated section per run of the curated SG13CMOS5L deck, oldest first. Every
+verdict below comes from klt 0.10.9 and KLayout 0.30.14 at
+[the repository pin](../toolchain.json), and **clean covers only the modelled
+rules**: the [DRC coverage](#drc-coverage) and [LVS limits](#lvs-requests-and-limits)
+of the first run apply to every report here.
+
+## 2026-12-25 · 35 cells and one row
 
 The curated SG13CMOS5L deck reported **zero DRC violations** on each of
 the 35 committed cells and on one abutted row. **All 35 LVS comparisons
@@ -6,12 +14,12 @@ matched** with device combining enabled. Every match carried two
 `device.body_unverified` warnings. The separate power connectivity check
 was `unchecked` throughout.
 
-This census covers the streams available at `c900585`. Five of the 40
-catalog cells still lack layouts (#24). The [signoff record](../../manifests/sg13cmos5l-stdcells.signoff.json)
+This run covers the streams available at `c900585`. Five of the 40 catalog
+cells still lacked layouts (#24). The [signoff record](../../manifests/sg13cmos5l-stdcells.signoff.json)
 keeps T1 items 3 and 4 `unmet` (`no_evidence`). Issues #25 and #26 cover
 all 40 cells.
 
-## Per-cell results
+### Per-cell results
 
 Each verdict links to the complete report. A dash means no violated rule.
 The `ng` column marks the 15 cells where the [layout generator draws
@@ -56,7 +64,7 @@ from the committed SPICE at the same total widths.
 | `s5l_or3_2` | no | [clean](drc/s5l_or3_2.json) | — | [match](lvs/s5l_or3_2.json) | device.body_unverified |
 | `s5l_or4_1` | no | [clean](drc/s5l_or4_1.json) | — | [match](lvs/s5l_or4_1.json) | device.body_unverified |
 
-## DRC coverage
+### DRC coverage
 
 **Clean covers only the modelled rules.** The 35 cells, row and spacing
 control have identical coverage. The curated `sg13cmos5l` deck at
@@ -77,7 +85,7 @@ advances by the Metal1 rail span. The wells overhang the rails, so using
 the full bounding box would leave a gap. The row spans 221.76 µm of rail
 and tests 34 adjacencies in this order only.
 
-## LVS requests and limits
+### LVS requests and limits
 
 Every per-cell request uses `engine: klayout`, the `sg13cmos5l` deck on
 both sides, the cell name as layout top, `layout.label_layers` set to
@@ -98,7 +106,7 @@ The reference includes supply nets in the ordinary comparison. With
 `subckt-call`, `power_connectivity.status: unchecked` gives no separate
 power verification.
 
-## Finger-count controls
+### Finger-count controls
 
 **Changing only reference `ng` left every verdict unchanged with both settings.**
 Within each pair the layout hash and options are identical. Only the
@@ -122,7 +130,7 @@ alone leaves this mismatch intact. With combining, both see four devices
 on each side and match. These results concern LVS at this pin. They say
 nothing about parasitics or post-layout timing (#29).
 
-## Negative controls
+### Negative controls
 
 - The [inverter DRC baseline](drc/s5l_inv_1.json) is `clean`. A scratch
   copy adds one 160 nm square on Metal1, 100 nm from Y instead of the
@@ -132,6 +140,73 @@ nothing about parasitics or post-layout timing (#29).
   only `XMN0` width from 740 nm to 940 nm in a scratch reference yields
   [mismatch](controls/width.json) with one `device.property` error on
   `w_um` and three `topology` errors. The layout and options stay fixed.
+
+## 2026-12-28 · four more cells and a 39-cell row
+
+The four streams committed on 2026-12-27 at layout pin `304a877` went
+through the same deck, tool and options as the first census. The deck
+reported **zero DRC violations** on each and **all four LVS comparisons
+matched** with `combine_devices` on, each with the same two
+`device.body_unverified` warnings and the same `unchecked` power check. A
+new [row check](controls/row39.json) places all 39 committed cells, each of
+the four beside itself and beside its own mirror, and reports **zero DRC
+violations**. Nothing failed, so nothing is waived. The 2026-12-25 reports
+and its row are unchanged byte for byte. `s5l_mux4_1` is still unplaced
+(#24), so T1 items 3 and 4 stay `unmet` (#25, #26).
+
+### Per-cell results
+
+Same columns and the same request options as the first census. All four draw
+finger counts that differ from the committed SPICE at the same total widths
+([layout census](../census.md)) and match with combining enabled. No
+uncombined control was run for them.
+
+| Cell | `ng` differs | DRC | Rule IDs | LVS | Finding types |
+|---|---|---|---|---|---|
+| `s5l_mux2_1` | yes | [clean](drc/s5l_mux2_1.json) | — | [match](lvs/s5l_mux2_1.json) | device.body_unverified |
+| `s5l_mux2_2` | yes | [clean](drc/s5l_mux2_2.json) | — | [match](lvs/s5l_mux2_2.json) | device.body_unverified |
+| `s5l_xnor2_1` | yes | [clean](drc/s5l_xnor2_1.json) | — | [match](lvs/s5l_xnor2_1.json) | device.body_unverified |
+| `s5l_xor2_1` | yes | [clean](drc/s5l_xor2_1.json) | — | [match](lvs/s5l_xor2_1.json) | device.body_unverified |
+
+Each DRC input hash is the committed GDS and each LVS reference hash is the
+committed netlist under `design/netlists/`. The four `coverage` blocks equal
+the first census's: 21 rules checked, 24 skipped for
+`no_applicable_geometry`, layer `8/25` without rules and the same
+`deck_scope` ([DRC coverage](#drc-coverage)). The
+[LVS requests and limits](#lvs-requests-and-limits) of the first census apply
+unchanged: bodies and pin naming remain unverified on these four too.
+
+### The 39-cell row
+
+The [runner](census.py) places the 39 cells once each in filename order at
+y = 0, advancing by the Metal1 rail span as before. After each of the four
+new cells it places that cell again, then a left-right mirror of it
+(KLayout `M90`: a reflection in the vertical axis, so the columns reverse
+while VDD and VSS keep their y). The added cells therefore appear as
+
+```text
+… | s5l_inv_4 | s5l_mux2_1 | s5l_mux2_1 | s5l_mux2_1 mirrored | s5l_mux2_2 | s5l_mux2_2 | s5l_mux2_2 mirrored | s5l_nand2_1 | …
+… | s5l_or4_1 | s5l_xnor2_1 | s5l_xnor2_1 | s5l_xnor2_1 mirrored | s5l_xor2_1 | s5l_xor2_1 | s5l_xor2_1 mirrored
+```
+
+Every new cell has a self-adjacency (`X | X`) and an adjacency to a mirrored
+neighbour (`X | mirrored X`), and each mirrored instance touches the next
+cell. The row has 47 instances, 46 adjacencies and 371.70 µm of rail. A
+mirrored instance's origin sits at the right edge of its slot, not the
+left, so the runner checks each instance's rails against its slot before
+writing the stream. The [report](controls/row39.json) is `clean` with the
+first census's coverage. Like the first row, it tests these adjacencies in
+this order only.
+
+### Width control
+
+The [`s5l_mux2_1` LVS baseline](lvs/s5l_mux2_1.json) is `match`. Changing
+only `XMN0` width from 740 nm to 940 nm in a scratch reference yields
+[mismatch](controls/s5l_mux2_1.width.json) with one `device.property` error
+on `w_um` (0.74 against 0.94) and three `topology` errors. The layout hash
+and options are those of the baseline. This repeats the first census's
+inverter control on a new cell: here too the comparison reports a changed
+width as `mismatch`.
 
 ## Reproduce
 
@@ -144,13 +219,14 @@ git diff --exit-code -- layout/drc-lvs
 ```
 
 The [runner](run.sh) reads the [35 cell names](cells.txt) in their original
-abutment order so later additions to `layout/gds/` preserve this census. It
+abutment order and the [four added names](added.txt) in filename order, so a
+cell added later changes neither the first census's reports nor its row. It
 takes klt 0.10.9 from [the repository pin](../toolchain.json)
 and uses the KLayout 0.30.14 wheel. No PDK checkout is needed.
 [`census.py`](census.py) writes the unedited JSON output of `klt drc` and
 `klt lvs`. It keeps reports from exit 3 (`violations` or `mismatch`) and
 continues to the next case. Tool errors stop the run.
-The row, spacing GDS and width reference are recreated in this directory's
-ignored `.cache/`. Their reports record external inputs by hash.
-To check the committed reports, table and controlled pairs offline, run
-`python3 -I layout/drc-lvs/test_census.py`.
+The rows, spacing GDS and width references are recreated in this
+directory's ignored `.cache/`. Their reports record external inputs by hash.
+To check the committed reports, both tables, the row placements and the
+controlled pairs offline, run `python3 -I layout/drc-lvs/test_census.py`.
