@@ -1,0 +1,14 @@
+read_verilog cells_func.v
+read_verilog mult8x8.v
+hierarchy -top mult8x8
+flatten
+proc
+opt_clean
+rename mult8x8 gate
+read_verilog mult8x8_rtl.v
+proc
+techmap
+opt_clean
+rename mult8x8 gold
+miter -equiv -flatten -make_assert gold gate miter
+sat -verify -prove-asserts -show-ports miter
