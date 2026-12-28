@@ -9,8 +9,21 @@ Maintained by the Guide triage role.
 
 ## Entries
 
+### 2026-12-28
+
+- **PR #358**: feat(flow): record the first synthesis-stage benchmark against sg13cmos5l_stdcell
+- **PR #354**: fix(signoff): check functional reports against their archived netlists so #219 can land
+- **PR #355**: feat(layout): first supply and body-tie ERC on the 39 cells and a row
+- **PR #356**: chore(loom): resync installed Loom to v0.20.196
+- **PR #353**: test(layout): record DRC and LVS for the four added cells and a 39-cell row
+- **Issue #352** (closed): Build the synthesis benchmark flow and get a first area and delay comparison with the PDK library
+- **Issue #349** (closed): Let signoff check old timing reports against the netlists they used, so the three resized cells can land
+- **Issue #351** (closed): First supply and body-tie check on the 39 placed cells and an abutted row
+- **Issue #350** (closed): Extend the DRC and LVS census to the four new cells and a 39-cell row
+
 ### 2026-12-27
 
+- **PR #348**: chore(loom): resync installed Loom to v0.20.192
 - **PR #346**: feat: generate four more SG13CMOS5L cell layouts
 
 ### 2026-12-26
