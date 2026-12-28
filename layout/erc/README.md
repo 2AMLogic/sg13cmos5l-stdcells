@@ -225,7 +225,9 @@ report exactly — `unverified`, two warnings, `vsubs` the only layout pin.
 Both `match`; `combine_devices` is `true` as in the census. So the body
 nets are verifiable with the pinned tool and a corrected request; the
 census itself is left as recorded, and re-running it with `metal0` over
-all 39 cells belongs with #350.
+all 39 cells belongs with #350. The silent acceptance of the ineffective
+override is reported upstream as
+[klayout-tools#11715](https://github.com/2AMLogic/klayout-tools/issues/11715).
 
 ## Limits
 
