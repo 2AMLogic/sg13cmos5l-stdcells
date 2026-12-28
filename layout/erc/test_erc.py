@@ -222,6 +222,23 @@ class ErcTest(unittest.TestCase):
         self.assertTrue(0 < coverage["extent_uncovered_fraction"] < 1)
         self.assertEqual(self.row["erc_coverage"]["well_assertion_coverage"], [])
 
+    def test_bars_are_internal_nets(self):
+        record = read("controls/row.bar-nets.json")
+        bars = record["bars"]
+        self.assertEqual(record["provenance"]["klt_version"], self.pin["version_reported"])
+        self.assertEqual(record["provenance"]["deck"], self.row["provenance"]["deck"])
+        self.assertEqual(record["layout_sha256"], {bar["cell"]: digest(ROOT / f"layout/gds/{bar['cell']}.gds") for bar in bars})
+        # One probe for every island the ungated control lists, in its own cell.
+        self.assertEqual(len(bars), 67)
+        for name, report in self.cells.items():
+            self.assertEqual(sum(bar["cell"] == name for bar in bars), nets(report)["VDD"]["unlabelled_islands"], name)
+        for bar in bars:
+            with self.subTest(cell=bar["cell"], probe=bar["probe_um"]):
+                self.assertTrue(in_channel(bar["cell_bbox_nm"]))
+                self.assertEqual((bar["pin"], bar["label_count"]), (False, 0))
+                self.assertNotIn(bar["net"], ("VDD", "VSS", "vsubs"))
+                self.assertGreater(bar["device_count"], 0)
+
     def test_lvs_body_net_controls(self):
         self.assertEqual(set(self.lvs), {"metal0", "metal1"})
         good, bad = self.lvs["metal0"], self.lvs["metal1"]
@@ -266,7 +283,7 @@ class ErcTest(unittest.TestCase):
             "`body_verification` `verified`",
         ):
             self.assertIn(fact, self.summary)
-        for path in ("cells/s5l_inv_1.json", "row.json", "controls/s5l_inv_1.no-well-tap.json", "controls/s5l_inv_1.cut-vdd.json", "controls/row.ungated.json", "controls/row.enclosing-substrate.json", "controls/lvs/metal0.json", "controls/lvs/metal1.json", "sg13cmos5l-supply.json", "erc.py", "run.sh", "test_erc.py"):
+        for path in ("cells/s5l_inv_1.json", "row.json", "controls/s5l_inv_1.no-well-tap.json", "controls/s5l_inv_1.cut-vdd.json", "controls/row.ungated.json", "controls/row.enclosing-substrate.json", "controls/row.bar-nets.json", "controls/lvs/metal0.json", "controls/lvs/metal1.json", "sg13cmos5l-supply.json", "erc.py", "run.sh", "test_erc.py"):
             self.assertIn(f"]({path})", self.summary)
 
 

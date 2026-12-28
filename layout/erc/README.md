@@ -144,25 +144,36 @@ all 40 runs apart from the gate ids):
 
 Both supplies own `metal1`, and 33 cells carry Metal1 that no label
 reaches: 67 single-shape bars, 160 nm tall, between y = 470 and 2890 nm.
-Each is a horizontal strap joining one row of contacts on shared
-source/drain diffusion strips (on the NMOS side, the PMOS side or both);
-the net's label lands on the vertical strap that reaches the same strip
-through its other contacts. Diffusion is not a conductor in the stackup
-(see Spec), so the bar reads as `floating`. None touches a rail track
-(`y ≤ 220` or `y ≥ 3140` nm). The [ungated row control](controls/row.ungated.json)
-is the evidence: without the channel carve-out it reports all 67 with
-their boxes, every one `floating`, on `metal1`, wholly inside the channel;
-with the carve-out, every cell reports `unlabelled_islands` equal to
-`unlabelled_allowed_islands` and the row `67 / 67`. The carve-out is why
-the six cells without such bars (`buf` ×3, `inv` ×3) and the other 33 all
-read `clean`; the issue's scratch run, which declared `roles` without the
-carve-out, flagged those same 33.
+None touches a rail track (`y ≤ 220` or `y ≥ 3140` nm). Two pieces of
+evidence classify them:
+
+- **Position and shape** come from the [ungated row
+  control](controls/row.ungated.json): without the channel carve-out it
+  reports all 67 with their boxes, every one `floating`, on `metal1`,
+  wholly inside the channel.
+- **Connectivity** comes from device extraction. The runner probes the
+  centre of each of those 67 boxes, translated back into its source cell,
+  with `klt extract` and the Metal1 labels enabled. [Every probe](controls/row.bar-nets.json)
+  resolves to an internal net: it has device terminals, `pin` is `false`
+  and it carries no label. These are internal signal routing, not rail
+  fragments.
+
+For example, the bar at (2.10, 0.89) µm in `s5l_nand2_1` is the anonymous
+junction between the A and B NMOS devices (four device terminals), which
+the reference netlist calls `n1`. ERC reports such a net as `floating`
+because diffusion is not a conductor in the stackup (see Spec).
+
+With the carve-out, every cell reports `unlabelled_islands` equal to
+`unlabelled_allowed_islands` and the row `67 / 67`. It is why the six cells
+without such bars (`buf` ×3, `inv` ×3) and the other 33 all read `clean`;
+the issue's scratch run, which declared `roles` without the carve-out,
+flagged those same 33.
 
 ### The four row strips are the substrate model, not the layout
 
 Seven wells reach y = 3840 nm and the other 32 stop at 3820 nm. The
-substrate is the top-cell extent minus NWell, so the row's extent is
-3840 nm tall and the 32 shorter wells each leave a 20 nm strip above
+substrate is the top-cell extent minus NWell. The row's extent runs from
+y = −400 to 3840 nm (4240 nm tall), so the 32 shorter wells each leave a 20 nm strip above
 them, cut off from the tapped substrate below by the well spanning the
 full cell width. Adjacent strips merge into the four findings, over
 `s5l_a21o_1`–`s5l_a21oi_2`, `s5l_a22oi_1`–`s5l_nor2b_1`,
@@ -250,8 +261,9 @@ override is reported upstream as
 - **Row evidence.** The row stream and the control streams are recreated
   in this directory's ignored `.cache/`; their reports record the input
   and spec by hash (`file.path` is `null`) and replay by re-running
-  `run.sh` and diffing. The 39 cell reports replay with
-  `klt erc --check <report>`.
+  `run.sh` and diffing. Each of the 39 cell reports replays with
+  `klt erc --check <report> --rerun`; without `--rerun`, `--check` only
+  compares the input, spec and deck hashes.
 
 ## Reproduce
 
@@ -267,7 +279,9 @@ git diff --exit-code -- layout/erc
 The [runner](erc.py) takes klt 0.10.9 from [the repository
 pin](../toolchain.json), which now lists `erc` among the required
 commands, and uses the KLayout 0.30.14 wheel. No PDK checkout is needed.
-It writes the unedited JSON output of `klt erc` and `klt lvs`, keeps
+It writes the unedited JSON output of `klt erc` and `klt lvs`, condenses
+the `klt extract` probes into
+[`row.bar-nets.json`](controls/row.bar-nets.json), keeps
 reports from exit 3 (`violations` or `mismatch`) and 4 (findings-only),
 and continues to the next case; tool errors stop the run. The scratch
 GDS, spec variants and the row are rebuilt in `.cache/`. The offline

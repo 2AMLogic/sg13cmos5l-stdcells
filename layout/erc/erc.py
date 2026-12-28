@@ -1,9 +1,11 @@
 """Run the supply and body-tie ERC on the committed cells and one abutted row.
 
 Invoke via layout/erc/run.sh. Writes the unedited JSON output of `klt erc` (and,
-for the body-net comparison, `klt lvs`) beside this script.
+for the body-net comparison, `klt lvs`) beside this script, plus a summary of
+the `klt extract` nets under the unlabelled bars.
 """
 
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -34,7 +36,7 @@ def check_toolchain():
     version = subprocess.check_output(["klt", "--version"], text=True).strip()
     if version != f"klt {pin['version_reported']}":
         raise SystemExit(f"Found {version}, install {pin['install_spec']} via run.sh")
-    for command in pin["klt_required_commands"]:
+    for command in [*pin["klt_required_commands"], "extract"]:
         if subprocess.run(["klt", command, "--help"], check=False, stdout=subprocess.DEVNULL).returncode:
             raise SystemExit(f"Missing klt {command}, install {pin['install_spec']} via run.sh")
 
@@ -85,16 +87,18 @@ def build_row(names):
     layout = db.Layout()
     row = layout.create_cell("row")
     x = 0
+    offsets = {}
     for name in names:
         layout.read(str(GDS / f"{name}.gds"))
         cell = layout.cell(name)
         # The rails span [0, W]. Well overhang makes the full bbox too wide.
         rails = cell.bbox_per_layer(layout.layer(*LAYERS["metal1"]))
         row.insert(db.CellInstArray(cell.cell_index(), db.Trans(x, 0)))
+        offsets[name] = (x, x + rails.width())
         x += rails.width()
     path = SCRATCH / "row.gds"
     write_gds(layout, path)
-    return path
+    return path, offsets
 
 
 def no_well_tap():
@@ -168,6 +172,38 @@ def row_controls(row_path):
     erc(row_path, "row", enclosing_spec, CONTROLS / "row.enclosing-substrate.json")
 
 
+def bar_nets(offsets):
+    """Extract the net under the centre of each bar the ungated row control lists."""
+    ungated_report = json.loads((CONTROLS / "row.ungated.json").read_text())
+    # VDD and VSS both claim metal1, so each lists the same islands: take VDD's.
+    finding = next(f for f in ungated_report["erc_findings"] if f["rule"] == "erc.unlabelled_conductor" and f["net"] == "VDD")
+    probes = {}
+    for island in finding["islands"]:
+        box = island["bbox"]
+        x, y = (box["left"] + box["right"]) // 2, (box["bottom"] + box["top"]) // 2
+        name, left = next((name, left) for name, (left, right) in offsets.items() if left <= x < right)
+        probes.setdefault(name, []).append(((x - left) / 1000, y / 1000, {side: box[side] - (left if side in ("left", "right") else 0) for side in box}))
+    bars = []
+    for name, cell_probes in sorted(probes.items()):
+        flags = []
+        for index, (x, y, _) in enumerate(cell_probes):
+            flags += ["--probe", f"name=bar{index},layer=metal0,x={x},y={y}"]
+        label_layer = "/".join(map(str, LAYERS["metal1_label"]))
+        report = json.loads(subprocess.check_output(["klt", "extract", str(GDS / f"{name}.gds"), "--deck", DECK, "--label-layer", f"metal0={label_layer}", *flags, "--no-netlist", "--format", "json"]))
+        nets = {net["name"]: net for net in report["nets"]}
+        for (x, y, box), probe in zip(cell_probes, report["probes"]):
+            assert probe["found"], (name, probe)
+            net = nets[probe["net"]]
+            bars.append({"cell": name, "cell_bbox_nm": box, "probe_um": [x, y], "net": probe["net"], "pin": net["pin"], "device_count": net["device_count"], "label_count": len(net["label_positions_um"])})
+    path = CONTROLS / "row.bar-nets.json"
+    provenance = {key: report["provenance"][key] for key in ("klt_version", "klayout_version", "deck")}
+    inputs = {name: hashlib.sha256((GDS / f"{name}.gds").read_bytes()).hexdigest() for name in sorted(probes)}
+    lines = ",\n".join(f"    {json.dumps(bar)}" for bar in bars)
+    header = json.dumps({"provenance": provenance, "layout_sha256": inputs}, indent=2)[:-2]
+    path.write_text(f'{header},\n  "bars": [\n{lines}\n  ]\n}}\n')
+    print(path, len(bars), flush=True)
+
+
 def lvs_controls():
     # The deck names Metal1's label role metal0; metal1 is Metal2.
     name = "s5l_inv_1"
@@ -185,11 +221,12 @@ def main():
     names = (HERE / "cells.txt").read_text().splitlines()
     for name in names:
         erc(GDS / f"{name}.gds", name, SPEC, HERE / f"cells/{name}.json")
-    row_path = build_row(names)
+    row_path, offsets = build_row(names)
     erc(row_path, "row", SPEC, HERE / "row.json")
     no_well_tap()
     cut_vdd()
     row_controls(row_path)
+    bar_nets(offsets)
     lvs_controls()
 
 
