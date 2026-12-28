@@ -1,9 +1,10 @@
 """Tests of what this port adds around the pinned shared runner, and of the
 behaviour of that runner the port relies on. PDK-free; the proof tests need
-`yosys` and are skipped without it."""
+`yosys` and are skipped without it, except under CI, where they must run."""
 
 import contextlib
 import json
+import os
 import pathlib
 import shutil
 import sys
@@ -15,12 +16,14 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import run_benchmark as rb
 
 shared = rb.shared
+# GitHub Actions sets CI: there a missing yosys errors instead of skipping.
+needs_yosys = unittest.skipUnless(shutil.which("yosys") or os.environ.get("CI"), "yosys not installed")
 
 CELLS = {"lib_inv_1": {"pins": {"A": {"direction": "input", "function": None},
                                 "Y": {"direction": "output", "function": "!(A)"}}}}
 
 
-@unittest.skipUnless(shutil.which("yosys"), "yosys not installed")
+@needs_yosys
 class Proof(unittest.TestCase):
     """`output y, z`: a wrong `z` must fail although only `y` follows the keyword."""
 
@@ -36,27 +39,39 @@ class Proof(unittest.TestCase):
         netlist = self.work / "t.v"
         netlist.write_text("module t(a, b, y, z);\n  input a, b;\n  output y, z;\n"
                            f"  lib_inv_1 u (.A(a), .Y(y));\n  lib_inv_1 v (.A({z_input}), .Y(z));\nendmodule\n")
-        return shared.prove_equivalent(netlist, CELLS, self.work, "t", self.rtl)
+        return shared.prove_outputs(netlist, CELLS, self.work, "t", self.rtl)
 
     def test_correct_netlist_is_proven(self):
-        self.assertEqual(self.prove("b"), "equivalent")
+        self.assertEqual(self.prove("b"), {"verdict": "equivalent", "outputs": {"y": "proven", "z": "proven"}})
 
     def test_wrong_second_output_fails(self):
-        with self.assertRaisesRegex(SystemExit, "did not succeed"):
+        with self.assertRaisesRegex(SystemExit, "unproven output z"):
             self.prove("a")
 
-    def test_output_inventory_comes_from_the_elaborated_design(self):
-        self.assertEqual(rb.output_ports(self.rtl, "t", self.work / "ports"), ["y", "z"])
+
+def timing_report(arrival_ns, slack_ns):
+    stages = [("", 2.0), ("u", 2.0), ("u", arrival_ns), ("", arrival_ns)]
+    return {"checks": [{"path_type": "max", "startpoint": "a", "endpoint": "y", "slack": slack_ns * 1e-9,
+                        "source_path": [{"instance": i, "arrival": float(f"{t * 1e-9:.3e}")} for i, t in stages]}]}
 
 
 class Timing(unittest.TestCase):
+    CONSTRAINTS = {"clock_period_ns": 10.0, "input_delay_ns": 2.0, "output_delay_ns": 2.0}
+
+    def measure(self, arrival_ns, slack_ns):
+        worst = shared.worst_path(timing_report(arrival_ns, slack_ns), self.CONSTRAINTS)
+        return worst["data_path_delay_ns"], worst["slack_ns"]
+
     def test_a_path_longer_than_the_clock_is_still_measured(self):
-        report = {"checks": [{"path_type": "max", "startpoint": "a", "endpoint": "y", "slack": -6e-9,
-                              "source_path": [{"instance": "", "arrival": 2e-9}, {"instance": "u", "arrival": 2e-9},
-                                              {"instance": "u", "arrival": 14e-9}, {"instance": "", "arrival": 14e-9}]}]}
-        constraints = {"clock_period_ns": 10.0, "input_delay_ns": 2.0, "output_delay_ns": 2.0}
-        worst = shared.worst_path(report, constraints)
-        self.assertEqual((worst["data_path_delay_ns"], worst["slack_ns"]), (12.0, -6.0))
+        self.assertEqual(self.measure(14.0, -6.0), (12.0, -6.0))
+
+    def test_rounded_arrival_and_slack_are_accepted(self):
+        # As OpenROAD printed it for a 120-stage mux cascade: 6.446 against 6.4465 ns.
+        self.assertEqual(self.measure(8.446, -0.4465), (6.446, -0.4465))
+
+    def test_a_disagreement_beyond_the_rounding_fails(self):
+        with self.assertRaisesRegex(SystemExit, "disagrees with slack-derived"):
+            self.measure(8.446, -0.448)
 
 
 class WorkDirectory(unittest.TestCase):
@@ -104,7 +119,7 @@ class Report(unittest.TestCase):
             rb.check_allowlist(config)
 
 
-@unittest.skipUnless(shutil.which("yosys"), "yosys not installed")
+@needs_yosys
 class SavedEvidence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -125,7 +140,7 @@ class SavedEvidence(unittest.TestCase):
         (pdk / ".fetched-version").write_text("test\n")
         config = repo / "config.json"
         config.write_text(json.dumps({
-            "designs": ["add16.v"],
+            "designs": [{"rtl": "add16.v", "top": "add16", "why": "a fixture"}],
             "pdk": {"variant": "test-pdk", "root": str(pdk), "commit": "test",
                     "baseline_liberty": "cells.lib", "cell_lef": "cells.lef",
                     "synth_exclude": "synth_exclude.cells"},
@@ -211,9 +226,10 @@ class SavedEvidence(unittest.TestCase):
         self.assert_rejected("catalog: the path or digest differs")
 
     def test_rejects_nonexistent_proven_output(self):
-        self.summary["designs"]["add16"]["proven_outputs"] = ["y", "nonexistent"]
+        verdicts = self.summary["designs"]["add16"]["legs"]["project"]["equivalence"]["outputs"]
+        verdicts["nonexistent"] = verdicts.pop("z")
         self.save_summary()
-        self.assert_rejected("proven_outputs differs from the elaborated RTL outputs")
+        self.assert_rejected("the recorded equivalence differs from the proof log")
 
     def test_rejects_wrong_family_delta(self):
         self.summary["designs"]["add16"]["family_deltas_um2"]["project/pdk_general"]["inv"] = -1000000.0

@@ -2,13 +2,13 @@
 """Paired synthesis-stage benchmark of this library against the PDK's own
 `sg13cmos5l_stdcell` (issue #352).
 
-Selection, mapping, census, clockless timing, ratios, the repeated control and
-record checking are the shared runner of `sg13g2-stdcells`, vendored unedited
+Selection, mapping, census, the proof of each output, clockless timing, ratios,
+the repeated control, the design rationales and record checking are the shared runner of `sg13g2-stdcells`, vendored unedited
 under `flow/vendor/` and pinned in `reuse.lock.json`; `config.json` beside this
 file is its configuration. What is added here is only what that runner does not
-provide (spec/decision-records/0012): a proof inventory per output, the reason
-each design was chosen, the cell families behind each area difference, and a
-record free of host paths. Stdlib only.
+provide (spec/decision-records/0012): the catalog checks, the cell families
+behind each area difference, this port's report, a record free of host paths,
+and a timing tolerance that matches OpenROAD's rounding. Stdlib only.
 
     python3 flow/benchmark/run_benchmark.py --record DIR [--scratch DIR]
     python3 flow/benchmark/run_benchmark.py --record DIR --check
@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import re
 import sys
 import tempfile
@@ -39,34 +40,38 @@ shared.ROOT = ROOT
 
 CONFIG = ROOT / "flow/benchmark/config.json"
 CATALOG = ROOT / "design/cells.json"
-PROOF = ("Yosys miter of each mapped netlist against the elaborated RTL; the whole miter is "
-         "proven by SAT, covering every output listed per design in `proven_outputs`.")
-#: Each design is purely combinational (this library has no flip-flops) and has a
-#: different shape.
-WHY = {
-    "add16": "arithmetic carry logic: a long, mostly linear carry chain, so per-stage delay dominates",
-    "mult8x8": "a multiplier: partial products feeding a triangular adder array, wide and shallow, "
-               "so area rather than logic depth dominates",
-    "ctrl": "irregular Boolean logic: a hand-written masked priority encoder with shared product terms "
-            "and parity-like flags, mapped without any arithmetic inference",
-}
+#: The proof description of the committed schema 2 record, written before the
+#: shared runner recorded a verdict per output (schema 3 uses its own).
+LEGACY_PROOF = ("Yosys miter of each mapped netlist against the elaborated RTL; the whole miter is "
+                "proven by SAT, covering every output listed per design in `proven_outputs`.")
+_shared_worst_path = shared.worst_path
 
 
-def output_ports(rtl: Path, top: str, work: Path) -> list[str]:
-    """The output ports of the elaborated design, never scraped from the RTL text.
+def half_step(value: float) -> float:
+    """Half a unit in the last place of a number OpenROAD printed with four significant digits."""
+    return 0.5 * 10.0 ** (math.floor(math.log10(abs(value))) - 3) if value else 0.0
 
-    The shared proof asserts the whole miter of these ports, so a passing leg has
-    proven each of them; this is the inventory the record lists.
+
+def worst_path(report: dict, constraints: dict) -> dict:
+    """The shared `worst_path`, allowing for the rounding of the reported JSON.
+
+    Its delay (a difference of two arrivals) is compared with the slack-derived one
+    at a fixed 0.0002 ns, but each of the three numbers is rounded on its own: above
+    1 ns an arrival is only good to 0.0005 ns. A disagreement within that rounding is
+    absorbed; a larger one still fails in the shared function.
     """
-    work.mkdir(parents=True)
-    (work / f"{top}.v").write_bytes(Path(rtl).read_bytes())
-    shared.run(["yosys", "-q", "-p", f"read_verilog {top}.v; hierarchy -check -top {top}; proc; "
-                                     "write_json ports.json"], work)
-    ports = json.loads((work / "ports.json").read_text())["modules"][top]["ports"]
-    outputs = sorted(name for name, port in ports.items() if port["direction"] == "output")
-    if not outputs:
-        raise SystemExit(f"{top}: the elaborated design has no output port")
-    return outputs
+    path = min((p for p in report["checks"] if p["path_type"] == "max"), key=lambda p: p["slack"])
+    first, last = (path["source_path"][i]["arrival"] for i in (0, -1))
+    c = constraints
+    residual = ((last - first) * 1e9
+                - (c["clock_period_ns"] - c["output_delay_ns"] - path["slack"] * 1e9 - c["input_delay_ns"]))
+    if abs(residual) <= sum(map(half_step, (first, last, path["slack"]))) * 1e9 + 1e-6:
+        constraints = {**c, "clock_period_ns": c["clock_period_ns"] + residual}
+    return _shared_worst_path(report, constraints)
+
+
+# Mapping and `--check` of the shared runner both look the function up by this name.
+shared.worst_path = worst_path
 
 
 def check_allowlist(config: dict) -> None:
@@ -110,6 +115,11 @@ def difference(ratio: float, less: str, more: str) -> str:
     return "equal" if percent == 0 else f"{abs(percent)} % {less if percent < 0 else more}"
 
 
+def proven_outputs(design: dict, leg: dict) -> list:
+    """Schema 3 records verdicts per leg; the schema 2 record lists outputs per design."""
+    return design["proven_outputs"] if "proven_outputs" in design else list(leg["equivalence"]["outputs"])
+
+
 def render(b: dict) -> str:
     c = b["settings"]["constraints"]
     lines = [
@@ -125,7 +135,7 @@ def render(b: dict) -> str:
         f"  {c['output_delay_ns']} ns output delay (both excluded from the delay), input slew",
         f"  {c['input_transition_ns']} ns, output load {c['output_load_pf']} pF, no wire parasitics.",
         f"- Mapping: {b['settings']['abc']['script']}; {b['settings']['abc']['library']}.",
-        f"- Proof: {b['proof']}",
+        f"- Proof: {b.get('proof', b['settings'].get('proof'))}",
         "", "## Designs", "",
     ]
     lines += [f"- `{d}`: {v['why']} (`{v['rtl']['path']}`)." for d, v in b["designs"].items()]
@@ -136,7 +146,7 @@ def render(b: dict) -> str:
         for leg_name, leg in design["legs"].items():
             w = leg["worst_path"]
             lines.append(f"| {name} | {leg_name} | {leg['instance_count']} | {leg['area_um2']} | "
-                         f"{w['data_path_delay_ns']} | {w['slack_ns']} | {len(design['proven_outputs'])} |")
+                         f"{w['data_path_delay_ns']} | {w['slack_ns']} | {len(proven_outputs(design, leg))} |")
     lines += ["", "## Comparisons (preliminary synthesis results)", "",
               "Differences are of the numerator leg relative to the denominator leg. Family deltas are",
               "count x area summed over drive variants, numerator minus denominator.", "",
@@ -157,17 +167,31 @@ def render(b: dict) -> str:
     return "\n".join(lines)
 
 
+def load_saved_config(record: Path) -> dict:
+    """The record's configuration, its relative paths resolved as they were for the run.
+
+    The shared loader resolves them against the configuration's own directory when
+    that lies outside the checkout, which a copy of a record does.
+    """
+    original = shared.project_root
+    shared.project_root = lambda _: ROOT
+    try:
+        return shared.load_config(record / "config.json")
+    finally:
+        shared.project_root = original
+
+
 def check_configured_inputs(record: Path, summary: dict, config: dict) -> list[str]:
     """Verify that the shared selection check used the inputs configured for each named leg."""
     pdk = shared.resolve_pdk(config["pdk"], record)
     installed = pdk["installed"]
 
     def entry(source):
-        return shared._file_entry(*source, installed) if source else None
+        return shared._file_entry(*source, installed, ROOT) if source else None
 
     # Use the same resolver as mapping to apply global and per-leg restrictions.
     expected_legs = {}
-    for name, leg in shared.comparison_legs(config, pdk).items():
+    for name, leg in shared.comparison_legs(config, pdk, ROOT).items():
         expected_legs[name] = {
             "liberty": entry(leg["liberty"]),
             "lef": [entry(source) for source in leg["lef"]],
@@ -187,8 +211,8 @@ def check_configured_inputs(record: Path, summary: dict, config: dict) -> list[s
         if summary["pdk"][key] != pdk[key]:
             problems.append(f"PDK: {key} differs from the saved configuration")
     for source in config["designs"]:
-        rtl = shared._read(source)
-        top = rtl.stem
+        rtl_path, top, _ = shared.design_spec(source)
+        rtl = shared._read(rtl_path, ROOT)
         design = summary["designs"][top]
         if design["rtl"] != entry((rtl, "repo")):
             problems.append(f"{top}: RTL differs from the saved configuration")
@@ -200,6 +224,24 @@ def check_configured_inputs(record: Path, summary: dict, config: dict) -> list[s
     return problems
 
 
+def check_legacy_additions(summary: dict) -> list[str]:
+    """What a schema 2 record holds locally and the shared checker does not verify for it."""
+    problems = []
+    if summary.get("proof") != LEGACY_PROOF:
+        problems.append("the proof description differs from the whole-miter method")
+    why = {top: reason for _, top, reason in map(shared.design_spec, shared.load_config(CONFIG)["designs"])}
+    with tempfile.TemporaryDirectory(prefix="benchmark-check-") as scratch:
+        for top, design in summary["designs"].items():
+            work = Path(scratch) / top
+            work.mkdir()
+            (work / f"{top}_rtl.v").write_bytes((ROOT / design["rtl"]["path"]).read_bytes())
+            if design.get("proven_outputs") != sorted(shared.output_ports(top, work)):
+                problems.append(f"{top}: proven_outputs differs from the elaborated RTL outputs")
+            if design.get("why") != why.get(top):
+                problems.append(f"{top}: the design rationale differs from the configuration")
+    return problems
+
+
 def check_record(record: Path) -> list[str]:
     """Verify the shared evidence, its configuration, and the local report."""
     try:
@@ -208,29 +250,20 @@ def check_record(record: Path) -> list[str]:
             return problems
 
         summary = json.loads((record / "benchmark.json").read_text())
-        config = shared.load_config(record / "config.json")
+        config = load_saved_config(record)
         problems = check_configured_inputs(record, summary, config)
         if problems:
             return problems
 
-        if summary.get("catalog") != shared._file_entry(CATALOG, "repo", ROOT):
+        if summary.get("catalog") != shared._file_entry(CATALOG, "repo", ROOT, ROOT):
             problems.append("catalog: the path or digest differs from design/cells.json")
         else:
             check_allowlist(config)
-        if summary.get("proof") != PROOF:
-            problems.append("the proof description differs from the whole-miter method")
-        with tempfile.TemporaryDirectory(prefix="benchmark-check-") as scratch:
-            for top, design in summary["designs"].items():
-                if top not in WHY:
-                    problems.append(f"{top}: no such design in this benchmark")
-                    continue
-                outputs = output_ports(ROOT / design["rtl"]["path"], top, Path(scratch) / top)
-                if design.get("proven_outputs") != outputs:
-                    problems.append(f"{top}: proven_outputs differs from the elaborated RTL outputs")
-                if design.get("family_deltas_um2") != comparison_deltas(design):
-                    problems.append(f"{top}: family area deltas differ from the verified leg areas")
-                if design.get("why") != WHY[top]:
-                    problems.append(f"{top}: the design rationale differs from the benchmark runner")
+        for top, design in summary["designs"].items():
+            if design.get("family_deltas_um2") != comparison_deltas(design):
+                problems.append(f"{top}: family area deltas differ from the verified leg areas")
+        if summary["schema_version"] == shared.LEGACY_SCHEMA_VERSION:
+            problems += check_legacy_additions(summary)
         report = record / "RECORD.md"
         if not problems and (not report.is_file() or report.read_bytes() != render(summary).encode()):
             problems.append("RECORD.md differs from the rendered benchmark summary")
@@ -251,12 +284,8 @@ def build(record: Path, scratch: Path) -> dict:
     config = shared.load_config(CONFIG)
     check_allowlist(config)
     summary = shared.build_comparison(record, scratch, config, CONFIG)
-    summary["proof"] = PROOF
-    catalog = shared._file_entry(CATALOG, "repo", ROOT)
-    summary["catalog"] = catalog
+    summary["catalog"] = shared._file_entry(CATALOG, "repo", ROOT, ROOT)
     for top, design in summary["designs"].items():
-        design["why"] = WHY[top]
-        design["proven_outputs"] = output_ports(ROOT / design["rtl"]["path"], top, scratch / "ports" / top)
         design["family_deltas_um2"] = comparison_deltas(design)
         for name, leg in design["legs"].items():
             # Elide host paths before committing their digests to the summary.

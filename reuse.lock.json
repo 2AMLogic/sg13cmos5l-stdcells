@@ -32,13 +32,13 @@
     },
     {
       "from": "2AMLogic/sg13g2-stdcells",
-      "commit": "93e48dcb78a3ac32be5e5238e881d64d64a0fb36",
+      "commit": "b1facd4e218169ee4f5c1509edf048182e266ab8",
       "mode": "vendored",
       "files": [
         {
           "upstream": "flow/benchmark/run_benchmark.py",
           "local": "flow/vendor/sg13g2-stdcells/flow/benchmark/run_benchmark.py",
-          "sha256": "d5dd3f16d97c6a8b3916b78c84ee6a11e92d0703cd5b16fb86a0b78a737b9b46"
+          "sha256": "f2dd33e4351d5af4df3e7200c4a2f96c4c2e7ae212136cec20961c0e66639583"
         }
       ]
     }

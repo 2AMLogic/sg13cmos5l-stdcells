@@ -1,8 +1,8 @@
 {
   "designs": [
-    "flow/benchmark/designs/add16.v",
-    "flow/benchmark/designs/mult8x8.v",
-    "flow/benchmark/designs/ctrl.v"
+    {"rtl": "flow/benchmark/designs/add16.v", "top": "add16", "why": "arithmetic carry logic: a long, mostly linear carry chain, so per-stage delay dominates"},
+    {"rtl": "flow/benchmark/designs/mult8x8.v", "top": "mult8x8", "why": "a multiplier: partial products feeding a triangular adder array, wide and shallow, so area rather than logic depth dominates"},
+    {"rtl": "flow/benchmark/designs/ctrl.v", "top": "ctrl", "why": "irregular Boolean logic: a hand-written masked priority encoder with shared product terms and parity-like flags, mapped without any arithmetic inference"}
   ],
   "pdk": {
     "variant": "ihp-sg13cmos5l",
