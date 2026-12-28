@@ -8,7 +8,7 @@ under `flow/vendor/` and pinned in `reuse.lock.json`; `config.json` beside this
 file is its configuration. What is added here is only what that runner does not
 provide (spec/decision-records/0012): the catalog checks, the cell families
 behind each area difference, this port's report, a record free of host paths,
-and a timing tolerance that matches OpenROAD's rounding. Stdlib only.
+and the rounding precision of each time in OpenROAD's transcript. Stdlib only.
 
     python3 flow/benchmark/run_benchmark.py --record DIR [--scratch DIR]
     python3 flow/benchmark/run_benchmark.py --record DIR --check
@@ -22,10 +22,13 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-import math
 import re
 import sys
 import tempfile
+from contextlib import contextmanager
+from contextvars import ContextVar
+from decimal import Decimal
+from functools import cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,34 +47,70 @@ CATALOG = ROOT / "design/cells.json"
 #: shared runner recorded a verdict per output (schema 3 uses its own).
 LEGACY_PROOF = ("Yosys miter of each mapped netlist against the elaborated RTL; the whole miter is "
                 "proven by SAT, covering every output listed per design in `proven_outputs`.")
-_shared_worst_path = shared.worst_path
+# Both the publisher and the checker call the pinned worst_path. Its half-ULP
+# hook needs the original numeric tokens: sta.json has lost their trailing zeros.
+worst_path = shared.worst_path
+_shared_run_leg = shared.run_leg
+_shared_check_leg = shared.check_leg
+_shared_half_ulp_ns = shared.half_ulp_ns
+_leg_rounding = ContextVar("leg_rounding", default=None)
 
 
-def half_step(value: float) -> float:
-    """Half a unit in the last place of a number OpenROAD printed with four significant digits."""
-    return 0.5 * 10.0 ** (math.floor(math.log10(abs(value))) - 3) if value else 0.0
+def half_quantum_ns(seconds: Decimal) -> float:
+    """Half the place value of the last printed decimal in seconds, converted to ns."""
+    return 0.5 * 10.0 ** (seconds.as_tuple().exponent + 9) if seconds else 0.0
 
 
-def worst_path(report: dict, constraints: dict) -> dict:
-    """The shared `worst_path`, allowing for the rounding of the reported JSON.
-
-    Its delay (a difference of two arrivals) is compared with the slack-derived one
-    at a fixed 0.0002 ns, but each of the three numbers is rounded on its own: above
-    1 ns an arrival is only good to 0.0005 ns. A disagreement within that rounding is
-    absorbed; a larger one still fails in the shared function.
-    """
+def endpoint_times(report: dict) -> tuple:
     path = min((p for p in report["checks"] if p["path_type"] == "max"), key=lambda p: p["slack"])
-    first, last = (path["source_path"][i]["arrival"] for i in (0, -1))
-    c = constraints
-    residual = ((last - first) * 1e9
-                - (c["clock_period_ns"] - c["output_delay_ns"] - path["slack"] * 1e9 - c["input_delay_ns"]))
-    if abs(residual) <= sum(map(half_step, (first, last, path["slack"]))) * 1e9 + 1e-6:
-        constraints = {**c, "clock_period_ns": c["clock_period_ns"] + residual}
-    return _shared_worst_path(report, constraints)
+    stages = path["source_path"]
+    return stages[0]["arrival"], stages[-1]["arrival"], path["slack"]
 
 
-# Mapping and `--check` of the shared runner both look the function up by this name.
-shared.worst_path = worst_path
+def transcript_rounding(out: Path) -> dict:
+    log = (out / "openroad.log").read_text()
+    decoder = json.JSONDecoder(parse_float=Decimal, parse_int=Decimal)
+    report, _ = decoder.raw_decode(log, log.index('{"checks"'))
+    printed = endpoint_times(report)
+    saved = endpoint_times(json.loads((out / "sta.json").read_text()))
+    if tuple(map(float, printed)) != saved:
+        raise ValueError("timing values differ from the OpenROAD transcript")
+    return {float(value): half_quantum_ns(value) for value in printed}
+
+
+def half_ulp_ns(seconds: float) -> float:
+    rounding = _leg_rounding.get()
+    if rounding is None:
+        # A standalone numeric report has no transcript. It retains at least
+        # the four digits of the oldest supported format and any visible digits.
+        return min(_shared_half_ulp_ns(seconds), half_quantum_ns(Decimal(str(seconds))))
+    return rounding()[seconds]
+
+
+@contextmanager
+def timing_transcript(out: Path):
+    # run_leg writes the transcript just before measuring the path. Read it
+    # once, on first use, and keep its precision scoped to this invocation.
+    token = _leg_rounding.set(cache(lambda: transcript_rounding(out)))
+    try:
+        yield
+    finally:
+        _leg_rounding.reset(token)
+
+
+def run_leg(leg, rtl, top, config, work, out, installed, project):
+    with timing_transcript(out):
+        return _shared_run_leg(leg, rtl, top, config, work, out, installed, project)
+
+
+def check_leg(out, *args):
+    with timing_transcript(out):
+        return _shared_check_leg(out, *args)
+
+
+shared.half_ulp_ns = half_ulp_ns
+shared.run_leg = run_leg
+shared.check_leg = check_leg
 
 
 def check_allowlist(config: dict) -> None:
@@ -115,13 +154,10 @@ def difference(ratio: float, less: str, more: str) -> str:
     return "equal" if percent == 0 else f"{abs(percent)} % {less if percent < 0 else more}"
 
 
-def proven_outputs(design: dict, leg: dict) -> list:
-    """Schema 3 records verdicts per leg; the schema 2 record lists outputs per design."""
-    return design["proven_outputs"] if "proven_outputs" in design else list(leg["equivalence"]["outputs"])
-
-
 def render(b: dict) -> str:
     c = b["settings"]["constraints"]
+    legacy = b["schema_version"] == shared.LEGACY_SCHEMA_VERSION
+    proof = b["proof"] if legacy else b["settings"]["proof"]
     lines = [
         "# Synthesis-stage benchmark record (issue #352)", "",
         "Written by `flow/benchmark/run_benchmark.py`; `benchmark.json` is the machine-readable copy, with",
@@ -135,7 +171,7 @@ def render(b: dict) -> str:
         f"  {c['output_delay_ns']} ns output delay (both excluded from the delay), input slew",
         f"  {c['input_transition_ns']} ns, output load {c['output_load_pf']} pF, no wire parasitics.",
         f"- Mapping: {b['settings']['abc']['script']}; {b['settings']['abc']['library']}.",
-        f"- Proof: {b.get('proof', b['settings'].get('proof'))}",
+        f"- Proof: {proof}",
         "", "## Designs", "",
     ]
     lines += [f"- `{d}`: {v['why']} (`{v['rtl']['path']}`)." for d, v in b["designs"].items()]
@@ -145,8 +181,9 @@ def render(b: dict) -> str:
     for name, design in b["designs"].items():
         for leg_name, leg in design["legs"].items():
             w = leg["worst_path"]
+            outputs = design["proven_outputs"] if legacy else leg["equivalence"]["outputs"]
             lines.append(f"| {name} | {leg_name} | {leg['instance_count']} | {leg['area_um2']} | "
-                         f"{w['data_path_delay_ns']} | {w['slack_ns']} | {len(proven_outputs(design, leg))} |")
+                         f"{w['data_path_delay_ns']} | {w['slack_ns']} | {len(outputs)} |")
     lines += ["", "## Comparisons (preliminary synthesis results)", "",
               "Differences are of the numerator leg relative to the denominator leg. Family deltas are",
               "count x area summed over drive variants, numerator minus denominator.", "",
@@ -264,6 +301,8 @@ def check_record(record: Path) -> list[str]:
                 problems.append(f"{top}: family area deltas differ from the verified leg areas")
         if summary["schema_version"] == shared.LEGACY_SCHEMA_VERSION:
             problems += check_legacy_additions(summary)
+        elif summary["settings"].get("proof") != shared.COMPARISON_SETTINGS["proof"]:
+            problems.append("the proof description differs from the per-output method")
         report = record / "RECORD.md"
         if not problems and (not report.is_file() or report.read_bytes() != render(summary).encode()):
             problems.append("RECORD.md differs from the rendered benchmark summary")

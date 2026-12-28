@@ -51,7 +51,8 @@ function and LEF area), census, one SAT proof per output, clockless OpenSTA
 timing, design rationales, ratios, the repeated control and `--check`. Its own documentation is
 in that repository's `flow/README.md`, "Configured comparisons".
 [`run_benchmark.py`](run_benchmark.py) adds the catalog checks, the family
-area deltas, the report and a timing tolerance for OpenROAD's rounded figures
+area deltas and the report. It supplies the shared timing check with the
+precision of the two arrivals and slack from each original OpenROAD transcript
 (decision record
 [0012](../../spec/decision-records/0012-synthesis-benchmark-runner-local.md)).
 

@@ -49,29 +49,53 @@ class Proof(unittest.TestCase):
             self.prove("a")
 
 
-def timing_report(arrival_ns, slack_ns):
-    stages = [("", 2.0), ("u", 2.0), ("u", arrival_ns), ("", arrival_ns)]
-    return {"checks": [{"path_type": "max", "startpoint": "a", "endpoint": "y", "slack": slack_ns * 1e-9,
-                        "source_path": [{"instance": i, "arrival": float(f"{t * 1e-9:.3e}")} for i, t in stages]}]}
+def timing_json(first, last, slack):
+    """OpenROAD's numeric literals, including trailing zeros lost in sta.json."""
+    return f'''{{"checks": [{{
+      "path_type": "max", "startpoint": "a", "endpoint": "y", "slack": {slack},
+      "source_path": [{{"instance": "", "arrival": {first}}}, {{"instance": "u", "arrival": {first}}},
+                      {{"instance": "u", "arrival": {last}}}, {{"instance": "", "arrival": {last}}}]
+    }}]}}'''
 
 
 class Timing(unittest.TestCase):
     CONSTRAINTS = {"clock_period_ns": 10.0, "input_delay_ns": 2.0, "output_delay_ns": 2.0}
 
-    def measure(self, arrival_ns, slack_ns):
-        worst = shared.worst_path(timing_report(arrival_ns, slack_ns), self.CONSTRAINTS)
-        return worst["data_path_delay_ns"], worst["slack_ns"]
+    def measure(self, first, last, slack, constraints=None):
+        constraints = self.CONSTRAINTS if constraints is None else constraints
+        transcript = timing_json(first, last, slack)
+        with tempfile.TemporaryDirectory() as holder:
+            out = pathlib.Path(holder)
+            report = shared.report_json(transcript)
+            (out / "openroad.log").write_text(transcript)
+            (out / "sta.json").write_text(json.dumps(report))
+            with rb.timing_transcript(out):
+                return rb.worst_path(report, constraints)
 
     def test_a_path_longer_than_the_clock_is_still_measured(self):
-        self.assertEqual(self.measure(14.0, -6.0), (12.0, -6.0))
+        path = self.measure("2.000e-9", "1.400e-8", "-6.000e-9")
+        self.assertEqual((path["data_path_delay_ns"], path["slack_ns"]), (12.0, -6.0))
 
     def test_rounded_arrival_and_slack_are_accepted(self):
         # As OpenROAD printed it for a 120-stage mux cascade: 6.446 against 6.4465 ns.
-        self.assertEqual(self.measure(8.446, -0.4465), (6.446, -0.4465))
+        path = self.measure("2.000e-9", "8.446e-9", "-4.465e-10")
+        self.assertEqual((path["data_path_delay_ns"], path["slack_ns"]), (6.446, -0.4465))
 
     def test_a_disagreement_beyond_the_rounding_fails(self):
         with self.assertRaisesRegex(SystemExit, "disagrees with slack-derived"):
-            self.measure(8.446, -0.448)
+            self.measure("2.000e-9", "8.446e-9", "-4.485e-10")
+
+    def test_four_digit_gap_smaller_than_the_old_fixed_tolerance(self):
+        constraints = {"clock_period_ns": 1.0, "input_delay_ns": 0.2, "output_delay_ns": 0.2}
+        with self.assertRaisesRegex(SystemExit, "disagrees with slack-derived"):
+            self.measure("2.000e-10", "8.446e-10", "-4.475e-11", constraints)
+
+    def test_ten_digit_adder_rejects_one_picosecond_of_added_slack(self):
+        # add16/project from OpenROAD 26Q4-4932 at the committed constraints.
+        first, last = "1.999999943e-09", "3.536717141e-09"
+        self.assertEqual(self.measure(first, last, "4.463282632e-09")["data_path_delay_ns"], 1.536717)
+        with self.assertRaisesRegex(SystemExit, "disagrees with slack-derived"):
+            self.measure(first, last, "4.464282632e-09")
 
 
 class WorkDirectory(unittest.TestCase):
@@ -176,13 +200,10 @@ class SavedEvidence(unittest.TestCase):
 
     @staticmethod
     def stub_timing(liberty, lefs, netlist, top, constraints, work):
-        (work / "openroad.log").write_text("Fixture uses a 1 ns path.\n")
-        report = {"checks": [{"path_type": "max", "startpoint": "a", "endpoint": "y", "slack": 5e-9,
-                              "source_path": [{"instance": "", "arrival": 2e-9},
-                                              {"instance": "u", "arrival": 3e-9},
-                                              {"instance": "", "arrival": 3e-9}]}]}
-        return report, shared.sta_script(liberty.name, [f"{i}_{p.name}" for i, p in enumerate(lefs)],
-                                         netlist.name, top, constraints)
+        transcript = timing_json("2.000000000e-09", "3.000000000e-09", "5.000000000e-09")
+        (work / "openroad.log").write_text(transcript)
+        lef_names = [f"{i}_{p.name}" for i, p in enumerate(lefs)]
+        return shared.report_json(transcript), shared.sta_script(liberty.name, lef_names, netlist.name, top, constraints)
 
     def setUp(self):
         holder = tempfile.TemporaryDirectory()
@@ -230,6 +251,35 @@ class SavedEvidence(unittest.TestCase):
         verdicts["nonexistent"] = verdicts.pop("z")
         self.save_summary()
         self.assert_rejected("the recorded equivalence differs from the proof log")
+
+    def test_schema_three_report_uses_per_leg_outputs_and_proof_description(self):
+        original = (self.record / "RECORD.md").read_text()
+        self.summary["proof"] = rb.LEGACY_PROOF
+        design = self.summary["designs"]["add16"]
+        for legacy_outputs in (["y"], []):
+            with self.subTest(legacy_outputs=legacy_outputs):
+                design["proven_outputs"] = legacy_outputs
+                self.save_summary()
+                self.assertEqual((self.record / "RECORD.md").read_text(), original)
+                self.assertEqual(rb.check_record(self.record), [])
+
+    def test_rejects_wrong_per_output_proof_description(self):
+        self.summary["settings"]["proof"] = rb.LEGACY_PROOF
+        self.save_summary()
+        self.assert_rejected("proof description differs from the per-output method")
+
+    def test_rejects_high_precision_slack_with_matching_hashes_and_summary(self):
+        # The two endpoint arrivals lose all nine trailing zeros in sta.json.
+        leg = self.summary["designs"]["add16"]["legs"]["project"]
+        out = self.record / "add16/project"
+        transcript = timing_json("2.000000000e-09", "3.000000000e-09", "5.001000000e-09")
+        (out / "openroad.log").write_text(transcript)
+        (out / "sta.json").write_text(json.dumps(shared.report_json(transcript)))
+        for name in ("openroad.log", "sta.json"):
+            leg["artifacts"][name] = shared.sha256(out / name)
+        leg["worst_path"]["slack_ns"] = 5.001
+        self.save_summary()
+        self.assert_rejected("disagrees with slack-derived")
 
     def test_rejects_wrong_family_delta(self):
         self.summary["designs"]["add16"]["family_deltas_um2"]["project/pdk_general"]["inv"] = -1000000.0

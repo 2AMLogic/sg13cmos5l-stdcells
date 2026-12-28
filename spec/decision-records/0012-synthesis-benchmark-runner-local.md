@@ -18,20 +18,22 @@ timing, a repeated control and record checking, which removes that reason.
 
 Vendor that runner unedited under `flow/vendor/sg13g2-stdcells/`, pinned in
 `reuse.lock.json`, and configure it with `flow/benchmark/config.json`. The pin
-is `b1facd4` (`2AMLogic/sg13g2-stdcells#525`), which records a proof verdict
-per output and takes each design's rationale from the configuration. The local
-`flow/benchmark/run_benchmark.py` calls it and adds only:
+is `5d7ce39` (2AMLogic/sg13g2-stdcells#527). It checks timing against the
+combined rounding of two arrivals and slack. It also includes the per-output
+proofs and configured design rationales introduced at `b1facd4`. The local
+`flow/benchmark/run_benchmark.py` supplies the following additions.
 
 - the check that the restricted allowlist equals the catalog counterparts;
 - the cell families behind each area difference, and a report worded for this
   port (the shared report names its own origin issue);
 - verification of the catalog digest, family area deltas and rendered report;
 - removal of host paths from tool logs;
-- a timing tolerance. The shared `worst_path` compares two arrival and slack
-  figures at 0.0002 ns, finer than the four significant digits OpenROAD
-  prints, and rejects valid runs. The local file wraps it: a disagreement
-  within the rounding of the three reported numbers is absorbed, a larger one
-  still fails (`2AMLogic/sg13g2-stdcells#526`).
+- the precision of the three timing values. The pin assumes four significant
+  digits. OpenROAD 26Q3-1510 prints four and 26Q4-4932 prints ten for the
+  same script. Generation and replay read the original numeric literals from
+  each leg's `openroad.log`, since `sta.json` drops trailing zeros. The shared
+  comparison uses half of each last printed place plus its 0.000001 ns
+  allowance for binary arithmetic, with the configured clock period.
 
 The local check also matches each leg's recorded inputs and restrictions to
 its name in the saved configuration. It uses the shared resolver and
@@ -41,7 +43,8 @@ shared checker when the origin provides it.
 ## Consequences
 
 - A fix to the shared mechanics arrives by moving the pin.
-- Drop the timing wrapper when the pin includes a fix for #526.
+- The local precision reader can be retired when the shared runner reads
+  the timing precision from the transcript.
 - The shared constraints keep its 2 ns I/O delays; they are excluded from the
   delay. Input slew and output load are set to this PDK's grid points.
 - Earlier records stay as evidence:
@@ -49,5 +52,6 @@ shared checker when the origin provides it.
   (earlier local runner) and
   [`20261228-6993baa`](../../flow/benchmark/records/20261228-6993baa/RECORD.md)
   (pin `93e48dc`, one aggregate proof per leg; `--check` still verifies it).
-  The current one is
+  The current schema 3 record was generated at pin `b1facd4` and verifies
+  with `5d7ce39`. See
   [`20261228-0770e09`](../../flow/benchmark/records/20261228-0770e09/RECORD.md).
