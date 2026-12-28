@@ -8,7 +8,7 @@ under `flow/vendor/` and pinned in `reuse.lock.json`; `config.json` beside this
 file is its configuration. What is added here is only what that runner does not
 provide (spec/decision-records/0012): the catalog checks, the cell families
 behind each area difference, this port's report, a record free of host paths,
-and the rounding precision of each time in OpenROAD's transcript. Stdlib only.
+and the print and arithmetic precision of OpenROAD timing values. Stdlib only.
 
     python3 flow/benchmark/run_benchmark.py --record DIR [--scratch DIR]
     python3 flow/benchmark/run_benchmark.py --record DIR --check
@@ -28,7 +28,6 @@ import tempfile
 from contextlib import contextmanager
 from contextvars import ContextVar
 from decimal import Decimal
-from functools import cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,10 +48,11 @@ LEGACY_PROOF = ("Yosys miter of each mapped netlist against the elaborated RTL; 
                 "proven by SAT, covering every output listed per design in `proven_outputs`.")
 # Both the publisher and the checker call the pinned worst_path. Its half-ULP
 # hook needs the original numeric tokens: sta.json has lost their trailing zeros.
-worst_path = shared.worst_path
+_shared_worst_path = shared.worst_path
 _shared_run_leg = shared.run_leg
 _shared_check_leg = shared.check_leg
 _shared_half_ulp_ns = shared.half_ulp_ns
+_leg_out = ContextVar("leg_out", default=None)
 _leg_rounding = ContextVar("leg_rounding", default=None)
 
 
@@ -78,24 +78,53 @@ def transcript_rounding(out: Path) -> dict:
     return {float(value): half_quantum_ns(value) for value in printed}
 
 
+def arithmetic_error_ns(constraints: dict, arrival_ns: float, slack_ns: float) -> float:
+    """Allow for single-precision timing arithmetic before decimal formatting."""
+    clock = constraints["clock_period_ns"]
+    output_delay = constraints["output_delay_ns"]
+    # Binary32 rounds by at most 2^-24 times the magnitude per operation.
+    # Include constraint conversion, required time and slack subtraction.
+    # The two estimates share the same accumulated path arrival.
+    operands = (clock, constraints["input_delay_ns"], output_delay,
+                clock - output_delay, arrival_ns, slack_ns)
+    return 2.0 ** -24 * sum(map(abs, operands))
+
+
+def worst_path(report: dict, constraints: dict) -> dict:
+    times = endpoint_times(report)
+    out = _leg_out.get()
+    if out is None:
+        # Without a transcript, retain at least the four digits of the oldest
+        # supported format and any visible digits.
+        rounding = {value: min(_shared_half_ulp_ns(value), half_quantum_ns(Decimal(str(value))))
+                    for value in times}
+    else:
+        rounding = transcript_rounding(out)
+
+    # The pin sums three allowances. Include the arithmetic error once in
+    # slack, even when its numeric value coincides with an arrival.
+    _, last, slack = times
+    arithmetic = arithmetic_error_ns(constraints, last * 1e9, slack * 1e9)
+    rounding[slack] += arithmetic / times.count(slack)
+    token = _leg_rounding.set(rounding)
+    try:
+        return _shared_worst_path(report, constraints)
+    finally:
+        _leg_rounding.reset(token)
+
+
 def half_ulp_ns(seconds: float) -> float:
     rounding = _leg_rounding.get()
-    if rounding is None:
-        # A standalone numeric report has no transcript. It retains at least
-        # the four digits of the oldest supported format and any visible digits.
-        return min(_shared_half_ulp_ns(seconds), half_quantum_ns(Decimal(str(seconds))))
-    return rounding()[seconds]
+    return _shared_half_ulp_ns(seconds) if rounding is None else rounding[seconds]
 
 
 @contextmanager
 def timing_transcript(out: Path):
-    # run_leg writes the transcript just before measuring the path. Read it
-    # once, on first use, and keep its precision scoped to this invocation.
-    token = _leg_rounding.set(cache(lambda: transcript_rounding(out)))
+    token = _leg_out.set(out)
     try:
         yield
     finally:
-        _leg_rounding.reset(token)
+        _leg_out.reset(token)
 
 
 def run_leg(leg, rtl, top, config, work, out, installed, project):
@@ -108,6 +137,7 @@ def check_leg(out, *args):
         return _shared_check_leg(out, *args)
 
 
+shared.worst_path = worst_path
 shared.half_ulp_ns = half_ulp_ns
 shared.run_leg = run_leg
 shared.check_leg = check_leg

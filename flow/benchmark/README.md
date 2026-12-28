@@ -52,7 +52,9 @@ timing, design rationales, ratios, the repeated control and `--check`. Its own d
 in that repository's `flow/README.md`, "Configured comparisons".
 [`run_benchmark.py`](run_benchmark.py) adds the catalog checks, the family
 area deltas and the report. It supplies the shared timing check with the
-precision of the two arrivals and slack from each original OpenROAD transcript
+printed precision of both arrivals and slack from each OpenROAD transcript.
+Generation and replay also allow for single-precision arithmetic at the scale
+of the configured clock, I/O delays, required time, arrival and slack
 (decision record
 [0012](../../spec/decision-records/0012-synthesis-benchmark-runner-local.md)).
 

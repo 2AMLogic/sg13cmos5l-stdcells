@@ -32,8 +32,12 @@ proofs and configured design rationales introduced at `b1facd4`. The local
   digits. OpenROAD 26Q3-1510 prints four and 26Q4-4932 prints ten for the
   same script. Generation and replay read the original numeric literals from
   each leg's `openroad.log`, since `sta.json` drops trailing zeros. The shared
-  comparison uses half of each last printed place plus its 0.000001 ns
-  allowance for binary arithmetic, with the configured clock period.
+  comparison sums half of each last printed place and adds 0.000001 ns.
+  For single-precision arithmetic before printing, the port also allows
+  2^-24 times the sum of the magnitudes of the configured clock and I/O
+  delays, required time (clock minus output delay), output arrival and slack.
+  The two delay estimates share the same accumulated arrival, so this
+  allowance covers the endpoint calculation once per path.
 
 The local check also matches each leg's recorded inputs and restrictions to
 its name in the saved configuration. It uses the shared resolver and
@@ -43,8 +47,8 @@ shared checker when the origin provides it.
 ## Consequences
 
 - A fix to the shared mechanics arrives by moving the pin.
-- The local precision reader can be retired when the shared runner reads
-  the timing precision from the transcript.
+- The local precision reader can be retired when the shared runner accounts
+  for both transcript precision and timing arithmetic.
 - The shared constraints keep its 2 ns I/O delays; they are excluded from the
   delay. Input slew and output load are set to this PDK's grid points.
 - Earlier records stay as evidence:

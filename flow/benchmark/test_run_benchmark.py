@@ -90,6 +90,20 @@ class Timing(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "disagrees with slack-derived"):
             self.measure("2.000e-10", "8.446e-10", "-4.475e-11", constraints)
 
+    def test_openroad_adder_at_25_ns(self):
+        # OpenROAD 26Q4-4932, add16/project. The two delays differ by 2.042 fs.
+        constraints = dict(self.CONSTRAINTS, clock_period_ns=25.0)
+        first, last = "1.999999943e-09", "3.536717141e-09"
+        path = self.measure(first, last, "1.946328076e-08", constraints)
+        self.assertEqual(path["data_path_delay_ns"], 1.536717)
+        with self.assertRaisesRegex(SystemExit, "disagrees with slack-derived"):
+            self.measure(first, last, "1.946428076e-08", constraints)
+
+    def test_long_path_with_negative_slack_at_ten_digits(self):
+        # Subtract the binary32 arrival from the 8 ns required time in binary32.
+        path = self.measure("1.999999943e-09", "2.290300039e-08", "-1.490300150e-08")
+        self.assertEqual(path["data_path_delay_ns"], 20.903)
+
     def test_ten_digit_adder_rejects_one_picosecond_of_added_slack(self):
         # add16/project from OpenROAD 26Q4-4932 at the committed constraints.
         first, last = "1.999999943e-09", "3.536717141e-09"
