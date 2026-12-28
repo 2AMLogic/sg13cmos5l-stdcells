@@ -21,21 +21,25 @@ It needs `yosys` and `openroad` on PATH (the versions used are recorded). The
 record appears only after every leg succeeds, an existing record is never
 overwritten, and each run works in its own directory under `--scratch`,
 removing only that directory. `--check` matches each leg to the saved
-configuration, re-verifies its hashes and figures, elaborates the RTL with
-`yosys` to check the proven output names, and checks the catalog, family
-area deltas and published report. It needs the pinned PDK and runs without
-OpenROAD. Run the PDK-free tests with `npm run check:benchmark`. CI runs
-the same tests in `npm run check:validate`.
+configuration, re-verifies its hashes, figures and per-output proof verdicts,
+and checks the catalog, family area deltas and published report. It needs the
+pinned PDK and runs without OpenROAD (the schema 2 record also needs `yosys`,
+to elaborate its output names). Run the PDK-free tests with
+`npm run check:benchmark`; without `yosys` the proof tests are skipped, except
+under CI, which installs it and runs them in `npm run check:validate`.
 
 The committed record to read is
-[`records/20261228-6993baa/`](records/20261228-6993baa/RECORD.md)
+[`records/20261228-0770e09/`](records/20261228-0770e09/RECORD.md)
 (`benchmark.json` beside it is the machine-readable copy). The earlier
 [`records/20261228-347caae/`](records/20261228-347caae/RECORD.md) is kept
 unedited as evidence of the first runner. Its counts, areas and delays agree
 with the later record, but **do not rely on its summary wording**: it calls
 delays that are 29-37 % shorter "within 10 %", having applied only an upper
 bound, and its equivalence proof constrained only the first output of a shared
-declaration (the later record proves the whole miter).
+declaration (later records prove every output).
+[`records/20261228-6993baa/`](records/20261228-6993baa/RECORD.md) is also kept:
+it agrees with the current record and still passes `--check`, but holds one
+proof verdict per leg instead of one per output.
 
 ## What runs, and where it comes from
 
@@ -43,12 +47,12 @@ The runner is `sg13g2-stdcells`' `flow/benchmark/run_benchmark.py`, vendored
 unedited under [`flow/vendor/`](../vendor/) and pinned in `reuse.lock.json`.
 [`config.json`](config.json) configures it: cell selection, mapping (Yosys
 `synth -noabc`, then ABC against a gate library of each cell's Liberty
-function and LEF area), census, whole-miter SAT proof, clockless OpenSTA
-timing, ratios, the repeated control and `--check`. Its own documentation is
+function and LEF area), census, one SAT proof per output, clockless OpenSTA
+timing, design rationales, ratios, the repeated control and `--check`. Its own documentation is
 in that repository's `flow/README.md`, "Configured comparisons".
-[`run_benchmark.py`](run_benchmark.py) adds the output inventory per design
-(from the elaborated RTL), the design rationale, the family area deltas and
-the report (decision record
+[`run_benchmark.py`](run_benchmark.py) adds the catalog checks, the family
+area deltas, the report and a timing tolerance for OpenROAD's rounded figures
+(decision record
 [0012](../../spec/decision-records/0012-synthesis-benchmark-runner-local.md)).
 
 Settings on every leg: a 10 ns virtual clock, 2 ns input and output delays
@@ -83,7 +87,7 @@ the SAT proof finishes in seconds.
 ## What the records say
 
 Project over `pdk_general` at tt / 1.20 V / 25 C, from
-[`records/20261228-6993baa`](records/20261228-6993baa/RECORD.md).
+[`records/20261228-0770e09`](records/20261228-0770e09/RECORD.md).
 `pdk_restricted` gave the same counts, areas and delays as `pdk_general` on
 every design (see Limits).
 

@@ -17,19 +17,21 @@ timing, a repeated control and record checking, which removes that reason.
 ## Decision
 
 Vendor that runner unedited under `flow/vendor/sg13g2-stdcells/`, pinned in
-`reuse.lock.json`, and configure it with `flow/benchmark/config.json`. The
-local `flow/benchmark/run_benchmark.py` calls it and adds only:
+`reuse.lock.json`, and configure it with `flow/benchmark/config.json`. The pin
+is `b1facd4` (`2AMLogic/sg13g2-stdcells#525`), which records a proof verdict
+per output and takes each design's rationale from the configuration. The local
+`flow/benchmark/run_benchmark.py` calls it and adds only:
 
-- an output inventory per design, read from the elaborated RTL. The shared
-  proof asserts the whole miter but records one verdict
-  (`2AMLogic/sg13g2-stdcells#521`);
-- the reason each design was chosen (also #521);
 - the check that the restricted allowlist equals the catalog counterparts;
 - the cell families behind each area difference, and a report worded for this
   port (the shared report names its own origin issue);
-- verification of the catalog digest, elaborated output names, family area
-  deltas and rendered report;
-- removal of host paths from tool logs.
+- verification of the catalog digest, family area deltas and rendered report;
+- removal of host paths from tool logs;
+- a timing tolerance. The shared `worst_path` compares two arrival and slack
+  figures at 0.0002 ns, finer than the four significant digits OpenROAD
+  prints, and rejects valid runs. The local file wraps it: a disagreement
+  within the rounding of the three reported numbers is absorbed, a larger one
+  still fails (`2AMLogic/sg13g2-stdcells#526`).
 
 The local check also matches each leg's recorded inputs and restrictions to
 its name in the saved configuration. It uses the shared resolver and
@@ -39,12 +41,13 @@ shared checker when the origin provides it.
 ## Consequences
 
 - A fix to the shared mechanics arrives by moving the pin.
-- When #521 lands, drop the output inventory and rationale in favour of it.
-- A proof failure fails the run but the record does not name verdicts per
-  output until #521.
+- Drop the timing wrapper when the pin includes a fix for #526.
 - The shared constraints keep its 2 ns I/O delays; they are excluded from the
   delay. Input slew and output load are set to this PDK's grid points.
-- The first record
-  ([`20261228-347caae`](../../flow/benchmark/records/20261228-347caae/RECORD.md))
-  stays as evidence of the earlier local runner; the current one is
-  [`20261228-6993baa`](../../flow/benchmark/records/20261228-6993baa/RECORD.md).
+- Earlier records stay as evidence:
+  [`20261228-347caae`](../../flow/benchmark/records/20261228-347caae/RECORD.md)
+  (earlier local runner) and
+  [`20261228-6993baa`](../../flow/benchmark/records/20261228-6993baa/RECORD.md)
+  (pin `93e48dc`, one aggregate proof per leg; `--check` still verifies it).
+  The current one is
+  [`20261228-0770e09`](../../flow/benchmark/records/20261228-0770e09/RECORD.md).
