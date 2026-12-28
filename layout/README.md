@@ -9,7 +9,9 @@ the 40 catalog cells place** on the ratified row at the current pin and their
 streams are committed. [`census.md`](census.md) is the dated record of all 40,
 with the `s5l_mux4_1` refusal and the finger counts each cell draws. The
 [first DRC and LVS census](drc-lvs/README.md) covers the original 35 streams.
-Items 2, 3 and 4 remain `unmet` pending the full 40 cells (#24, #25, #26).
+The [first supply and body-tie ERC](erc/README.md) covers all 39 streams and
+one abutted row. Items 2, 3 and 4 remain `unmet` pending the full 40 cells
+(#24, #25, #26).
 
 | Path | What it is | Owner |
 |---|---|---|
@@ -21,6 +23,7 @@ Items 2, 3 and 4 remain `unmet` pending the full 40 cells (#24, #25, #26).
 | [`lef/sg13cmos5l-stdcells.lef`](lef/sg13cmos5l-stdcells.lef) | one core macro per GDS stream and their shared placement site | generator output |
 | [`census.md`](census.md) | placement results and generator diagnostics for all 40 catalog cells, one dated section per pin, with reproduction commands | this repo |
 | [`drc-lvs/`](drc-lvs/README.md) | per-cell DRC and LVS reports, row abutment, finger-count comparisons and negative controls | this repo |
+| [`erc/`](erc/README.md) | `klt erc` spec, per-cell and row supply-continuity and body-tie reports on the 39 streams, scratch controls and the LVS body-net comparison | this repo |
 
 ```bash
 # regenerate
