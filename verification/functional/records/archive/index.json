@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "kind": "klt-sim-report-archive",
+  "description": "The simulation inputs of every append-only klt sim report in verification/functional/records, archived so a report stays verifiable after the live netlists move. `reports` binds each report to its inputs three ways: `sha256` pins the report's own bytes (the block manifest cannot -- an item-5 citation's content_hash is the top deck's hash, not the report file's); `snapshot` names the directory under archive/ holding the report's complete environment.netlist_closure, top deck and every cell netlist, at the recorded path; and the sha256 the report itself records per closure entry pins every archived file's bytes. `snapshots` says where each directory's bytes came from. scripts/check_signoff.sh verifies all three with klt sim --check before grading; manifests/README.md has the procedure for a new report.",
+  "snapshots": {
+    "e06d761153bba9906bb72b363d50ad4319c2b97f": {
+      "source": "The git blobs at commit e06d761153bba9906bb72b363d50ad4319c2b97f, the parent of 818e959: the 40 design/netlists/*.spice and the three top decks verification/functional/tb_all.cir, tb_corners.cir and tb_corner_states.cir. 818e959 regenerated the 40 netlists comment-only (cosmetic to klt sim --check); the three reports record the earlier bytes. The 40 cells are the same in all three reports; only the top decks differ."
+    }
+  },
+  "reports": [
+    {
+      "report": "verification/functional/records/tt.report.json",
+      "sha256": "e92ebc88154cee1db5f59782f9d3f7c62740c2cfceeafd3f8fc2e88b52898810",
+      "snapshot": "e06d761153bba9906bb72b363d50ad4319c2b97f"
+    },
+    {
+      "report": "verification/functional/records/corners.report.json",
+      "sha256": "9fb691542d80f97065bdd4fd715e1f3b48fb1373ee8c5cd3ba761a25766aa105",
+      "snapshot": "e06d761153bba9906bb72b363d50ad4319c2b97f"
+    },
+    {
+      "report": "verification/functional/records/corner_states.report.json",
+      "sha256": "3b7b648fc04c219999c2efda671cd0284fe824187c14d28bc721311bb7852231",
+      "snapshot": "e06d761153bba9906bb72b363d50ad4319c2b97f"
+    }
+  ]
+}
