@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Regenerate the klt signoff output and fail if it differs from the committed
-# record, then re-check every attestation envelope the manifest cites -- the
-# list is derived from the manifest, never kept by hand here. Used by CI
-# (.github/workflows/ci.yml) and `npm run check:signoff` — CI runs this script,
-# so the two cover the same checks.
+# Check every functional report against the netlists it actually simulated
+# (archived beside it), regenerate the klt signoff output and fail if it
+# differs from the committed record, then re-check every attestation envelope
+# the manifest cites -- the list is derived from the manifest, never kept by
+# hand here. Used by CI (.github/workflows/ci.yml) and `npm run check:signoff`
+# — CI runs this script, so the two cover the same checks.
 #
 # klt is fetched at the repo's one pin of record, layout/toolchain.json
 # (klt.install_spec): no host-wide tool is touched, and no klt version literal
@@ -219,68 +220,353 @@ for t1_item, inventory, envelope in sorted(rows):
 ENV
 }
 
-# check_netlist_identities <repo-root> <klt command...>: item 5's `klt sim`
-# report cites the three-corner characterization run, and the manifest's
-# citation pins only the top deck (`content_hash` = `netlist_sha256` = closure
-# entry [0]); the 40 cell netlists are pinned by the report's own
-# `environment.netlist_closure` and `netlist_identity`, which `klt signoff`
-# never sees -- so a netlist that moved electrically left every recorded arc
-# delay citing stale inputs with no signal (issue #170, the #133 shape again).
+# check_record_archives <repo-root> <manifest> <klt command...>: the klt sim
+# reports are append-only evidence, and this gate used to check each one
+# against the live checkout and exit before grading on any electrical netlist
+# change -- so a design change could not land before the sweep that replaces
+# its timing had run (issue #349: the three resized cells of #219 waited on
+# #221). A report now carries its own inputs:
+# verification/functional/records/archive/index.json pins the report's own
+# bytes by sha256 and names a snapshot directory holding the report's complete
+# environment.netlist_closure -- top deck and every cell netlist -- at the
+# recorded path, each file bound to the report by the sha256 the report itself
+# records for it. The identity and its normalization stay klt's; no copy of
+# them lives here.
 #
-# The verdict is `klt sim --check`'s, at the pin (issue #327). The identity and
-# its normalization are klt's; no copy of them lives here. Only the report's
-# `diagnosis` decides: `intact` and `cosmetic` (raw bytes moved, normalized
-# text did not) pass, anything else -- or no diagnosis at all -- fails. The
-# exit code is deliberately not read: it is 3 for any raw-byte drift, which a
-# comment-only netlist regeneration (PR #168's kind) legitimately causes.
+# Two observations per report, each on its own output line:
 #
-# Records are discovered by rule, never a hand-kept list: every
-# verification/functional/records/*.report.json, each of which must pass. A
-# re-check that silently covers nothing is the bug this replaces, so a glob
-# that selects zero records is a failure, not a pass.
+#  - Archive integrity, which fails the gate (exit 1, naming the file). The
+#    report's bytes must hash to the index's `sha256` -- a report edited
+#    without moving its recorded identity (a retuned delay, a flipped verdict)
+#    is a report that was never simulated -- and `klt sim --check <report>
+#    --root <snapshot>` at the pin must read `intact`: exactly the recorded
+#    bytes, where the live tree need only read `intact` or `cosmetic`.
+#
+#  - Current applicability, which does not fail the gate by itself: the same
+#    check against the live checkout. `intact` and `cosmetic` are electrically
+#    current. Anything else is stale; for a report the manifest cites, the
+#    stale inputs are then named one `--netlist-at` check each, because the
+#    report's raw-byte closure rows show all 40 cells as soon as a
+#    comment-only regeneration has passed. A stale citation is a warning
+#    here -- an item it leaves `unmet` stays `unmet`, and the design change
+#    may land -- and a failure after grading, where check_met_evidence_current
+#    refuses a `met` that rests on it.
+#
+# Which reports: every verification/functional/records/*.report.json, by rule
+# (never a hand-kept list), plus every *.report.json the manifest cites from
+# elsewhere. A report with no index entry fails, so a newly appended report
+# cannot bypass the gate by arriving without its inputs; an index entry whose
+# report or snapshot is gone fails too; and a glob that selects zero records
+# is a failure, not a pass.
 #
 # The klt command is an argument so the self-test can stand in for it.
-check_netlist_identities() {
-  local root="$1" pattern="verification/functional/records/*.report.json"
-  shift
-  local report diagnosis broken=0 checked=""
-  for report in "$root"/verification/functional/records/*.report.json; do
-    [ -e "$report" ] || continue
-    # --root: without it klt cannot resolve the closure outside a git checkout.
-    diagnosis="$("$@" sim --check "$report" --root "$root" --format json |
-      python3 -I -c '
-import json, sys
-try:
-    print(json.load(sys.stdin)["diagnosis"])
-except (ValueError, KeyError, TypeError):
-    pass
-')"
-    case "$diagnosis" in
-      intact | cosmetic)
-        checked="${checked:+$checked, }${report##*/}=$diagnosis"
-        ;;
-      *)
-        echo "error: ${report#"$root"/}: klt sim --check diagnosis is" \
-          "'${diagnosis:-none}' (expected intact or cosmetic)" >&2
-        broken=1
-        ;;
-    esac
-  done
+check_record_archives() {
+  local root="$1" manifest="$2"
+  shift 2
+  python3 -I - "$root" "$manifest" "$@" <<'PY'
+import glob
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
 
-  if [ "$broken" -ne 0 ]; then
-    echo "The functional records must describe the netlists they simulated." \
-      "Run klt sim --check on the record above for the failing fields, then" \
-      "re-run the affected characterization (a klt sim corners campaign, never" \
-      "a hand-edit of the records -- they are append-only evidence), or revert" \
-      "the netlist change." >&2
-    return 1
-  fi
-  if [ -z "$checked" ]; then
-    echo "error: $pattern selected no record, so the re-check would report" \
-      "success without checking one" >&2
-    return 1
-  fi
-  echo "ok: klt sim --check finds no electrical netlist change ($checked)"
+ROOT, MANIFEST, KLT = os.path.abspath(sys.argv[1]), sys.argv[2], sys.argv[3:]
+RECORDS = "verification/functional/records"
+ARCHIVE = f"{RECORDS}/archive"
+INDEX = f"{ARCHIVE}/index.json"
+CURRENT = ("intact", "cosmetic")
+REPORT = re.compile(r".+\.report\.json")
+CLOSURE_ROW = re.compile(r"environment\.netlist_closure\[(\d+)\]\.sha256")
+errors = 0
+
+
+def fail(message):
+    global errors
+    errors += 1
+    print(f"error: {message}", file=sys.stderr)
+
+
+def warn(message):
+    print(f"warning: {message}", file=sys.stderr)
+
+
+def load(path):
+    """The parsed JSON at path, or None if it is missing or is not JSON --
+    reported as a failure by the caller, never raised, so a broken file names
+    itself instead of printing a traceback."""
+    try:
+        with open(path, "rb") as handle:
+            return json.loads(handle.read().decode("utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError):
+        return None
+
+
+def klt_check(report, root, *extra):
+    """(diagnosis, payload) from `klt sim --check` on one report: the
+    diagnosis string, or None when klt gave none, and the payload, which
+    carries klt's message and per-file rows for the error text."""
+    run = subprocess.run(
+        [*KLT, "sim", "--check", report, "--root", root, *extra, "--format", "json"],
+        cwd=ROOT, capture_output=True, text=True)
+    try:
+        payload = json.loads(run.stdout)
+    except ValueError:
+        payload = None
+    if not isinstance(payload, dict):
+        return None, {}
+    diagnosis = payload.get("diagnosis")
+    return (diagnosis if isinstance(diagnosis, str) else None), payload
+
+
+def complaint(payload):
+    """klt's own message for an error text, or '' when it gave none."""
+    message = payload.get("message")
+    return f": {message}" if isinstance(message, str) and message else ""
+
+
+def closure_of(report):
+    """The report's recorded closure -- [{path, scope, sha256}] -- or [] when
+    it cannot be read."""
+    report = load(os.path.join(ROOT, report))
+    environment = report.get("environment") if isinstance(report, dict) else None
+    closure = environment.get("netlist_closure") if isinstance(environment, dict) else None
+    return closure if isinstance(closure, list) else []
+
+
+manifest = load(os.path.join(ROOT, MANIFEST))
+evidence = manifest.get("evidence") if isinstance(manifest, dict) else None
+if not isinstance(evidence, dict):
+    fail(f"cannot read an evidence map from {MANIFEST}")
+    evidence = {}
+
+# What the manifest cites: report path -> the items citing it.
+cited = {}
+for item, entry in evidence.items():
+    path = entry.get("file") if isinstance(entry, dict) else None
+    if isinstance(path, str) and REPORT.fullmatch(path):
+        cited.setdefault(path, []).append(item)
+
+found = sorted(os.path.relpath(path, ROOT)
+               for path in glob.glob(os.path.join(ROOT, RECORDS, "*.report.json")))
+if not found:
+    fail(f"{RECORDS}/*.report.json selected no record, so the gate would "
+         "report success without checking one")
+required = sorted(set(found) | set(cited))
+
+index = load(os.path.join(ROOT, INDEX))
+entries = index.get("reports") if isinstance(index, dict) else None
+if not isinstance(entries, list):
+    fail(f"cannot read a reports list from {INDEX}")
+    entries = []
+by_report = {}
+for entry in entries:
+    well_formed = (isinstance(entry, dict)
+                   and isinstance(entry.get("report"), str)
+                   and isinstance(entry.get("snapshot"), str) and entry["snapshot"]
+                   and isinstance(entry.get("sha256"), str)
+                   and re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]))
+    if not well_formed:
+        fail(f"{INDEX} has a malformed report entry: {json.dumps(entry)[:160]}")
+        continue
+    by_report.setdefault(entry["report"], []).append(entry)
+for path, listed in sorted(by_report.items()):
+    if len(listed) > 1:
+        fail(f"{INDEX} lists {path} {len(listed)} times")
+    if not os.path.isfile(os.path.join(ROOT, path)):
+        fail(f"{INDEX} lists {path}, which does not exist")
+
+# Archive integrity: the report bytes against the index, the snapshot against
+# the report. Only a report that passes both is compared with the live tree.
+snapshots = {}
+for path in required:
+    listed = by_report.get(path, [])
+    if not listed:
+        fail(f"{path} has no entry in {INDEX}: a functional report is committed "
+             "together with its archived netlist closure and an index entry "
+             "(manifests/README.md, \"Introduce fresh timing evidence\")")
+        continue
+    entry = listed[0]
+    if not os.path.isfile(os.path.join(ROOT, path)):
+        fail(f"{path}, cited by {MANIFEST}, does not exist")
+        continue
+    with open(os.path.join(ROOT, path), "rb") as handle:
+        digest = hashlib.sha256(handle.read()).hexdigest()
+    if digest != entry["sha256"]:
+        fail(f"{path} is not the report {INDEX} archived: sha256 {digest}, "
+             f"recorded {entry['sha256']}. Records are append-only evidence -- "
+             "append a new report with its own entry, never edit one")
+        continue
+    snapshot = f"{ARCHIVE}/{entry['snapshot']}"
+    if not os.path.isdir(os.path.join(ROOT, snapshot)):
+        fail(f"{path}: snapshot directory {snapshot} does not exist")
+        continue
+    diagnosis, payload = klt_check(path, snapshot)
+    closure = closure_of(path)
+    if diagnosis == "intact":
+        snapshots[path] = snapshot
+        print(f"ok: {path}: archived netlist closure intact "
+              f"({len(closure)} inputs in {snapshot})")
+        continue
+    named = 0
+    for row in payload.get("checks", []):
+        if not isinstance(row, dict) or row.get("match") is not False:
+            continue  # a matching row, or the identity row, which follows from the file rows
+        match = CLOSURE_ROW.fullmatch(str(row.get("field", "")))
+        if not match:
+            continue
+        number = int(match.group(1))
+        recorded = closure[number].get("path") if number < len(closure) and isinstance(closure[number], dict) else None
+        name = recorded if isinstance(recorded, str) else f"closure[{number}]"
+        if row.get("actual") is None:
+            fail(f"{path}: archived input {name} is missing from {snapshot}")
+        else:
+            fail(f"{path}: archived input {name} is edited: the report records "
+                 f"sha256 {row.get('expected')}, the archived file hashes to "
+                 f"{row.get('actual')}")
+        named += 1
+    if not named:
+        fail(f"{path}: klt sim --check on {snapshot} reads '{diagnosis}' "
+             f"(expected intact){complaint(payload)}")
+
+if errors:
+    print("The archive holds the inputs each report says it simulated. Restore an "
+          "edited or missing file with git, or point the index entry at the right "
+          "snapshot; never rewrite a report or a snapshot to follow a netlist "
+          "change -- the live tree moves on, the archive stays (manifests/README.md).",
+          file=sys.stderr)
+    sys.exit(1)
+
+# Current applicability: the same report against the live checkout.
+for path in required:
+    snapshot = snapshots[path]
+    diagnosis, payload = klt_check(path, ROOT)
+    if diagnosis is None:
+        fail(f"{path}: klt sim --check against the live tree gave no "
+             f"diagnosis{complaint(payload)}")
+        continue
+    if diagnosis in CURRENT:
+        print(f"ok: {path} is electrically current with the live netlists "
+              f"(klt sim --check: {diagnosis})")
+        continue
+    items = cited.get(path, [])
+    if not items:
+        warn(f"{path} is stale for the live netlists (klt sim --check: "
+             f"{diagnosis}); the manifest does not cite it, so no verdict "
+             "rests on it")
+        continue
+    closure = closure_of(path)
+    stale = []
+    for number, recorded in enumerate(closure):
+        live = recorded.get("path") if isinstance(recorded, dict) else None
+        if not isinstance(live, str):
+            stale.append(f"closure[{number}]")
+            continue
+        one, _ = klt_check(path, snapshot, "--netlist-at",
+                           f"{number}={os.path.join(ROOT, live)}")
+        if one not in CURRENT:
+            stale.append(live)
+    cited_for = f"item {items[0]}" if len(items) == 1 else f"items {', '.join(items)}"
+    if stale:
+        warn(f"{path}, cited for {cited_for}, is stale: {len(stale)} of its "
+             f"{len(closure)} netlist inputs changed electrically since the run "
+             f"({', '.join(stale)}). Its recorded results cannot establish "
+             "timing for the current design of those cells: a new sweep report, "
+             f"committed with its archived closure, has to supersede it before "
+             f"{cited_for} can be met (manifests/README.md)")
+    else:
+        warn(f"{path}, cited for {cited_for}, is stale (klt sim --check: "
+             f"{diagnosis}) though no single input accounts for it")
+
+sys.exit(1 if errors else 0)
+PY
+}
+
+# check_met_evidence_current <repo-root> <record> <klt command...>: the one
+# way a stale report fails the gate. check_record_archives lets a stale
+# citation through as a warning so a design change can land before the sweep
+# that re-times it (issue #349); what must not land is a `met` resting on it.
+# Once `klt signoff` has graded, every klt sim report a `met` item cites --
+# under `citation`, `citations_graded` or `detail` -- is checked against the
+# live checkout, and anything but `intact` or `cosmetic` exits 1 naming the
+# item and the report. An item left `unmet` by a stale report is not this
+# check's business: `unmet` claims nothing. `--regenerate` runs it too, so a
+# record claiming `met` on stale evidence is never written.
+#
+# The klt command is an argument so the self-test can stand in for it.
+check_met_evidence_current() {
+  local root="$1" record="$2"
+  shift 2
+  python3 -I - "$root" "$record" "$@" <<'PY'
+import json
+import os
+import re
+import subprocess
+import sys
+
+ROOT, RECORD, KLT = os.path.abspath(sys.argv[1]), sys.argv[2], sys.argv[3:]
+CURRENT = ("intact", "cosmetic")
+REPORT = re.compile(r".+\.report\.json")
+
+
+def cited(node):
+    """Every report path under a `file` or `citation` key in node -- the keys
+    klt signoff names an item's evidence by."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key in ("file", "citation") and isinstance(value, str) and REPORT.fullmatch(value):
+                yield value
+            else:
+                yield from cited(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from cited(value)
+
+
+try:
+    with open(os.path.join(ROOT, RECORD), "rb") as handle:
+        record = json.loads(handle.read().decode("utf-8"))
+except (OSError, UnicodeDecodeError, ValueError):
+    record = None
+items = record.get("items") if isinstance(record, dict) else None
+if not isinstance(items, list):
+    print(f"error: cannot read an items list from {RECORD}", file=sys.stderr)
+    sys.exit(1)
+
+stale = 0
+checked = ""
+for item in items:
+    if not isinstance(item, dict) or item.get("status") != "met":
+        continue
+    for path in sorted(set(cited(item))):
+        run = subprocess.run(
+            [*KLT, "sim", "--check", path, "--root", ROOT, "--format", "json"],
+            cwd=ROOT, capture_output=True, text=True)
+        try:
+            payload = json.loads(run.stdout)
+        except ValueError:
+            payload = None
+        diagnosis = payload.get("diagnosis") if isinstance(payload, dict) else None
+        if diagnosis in CURRENT:
+            checked += f", item {item['id']}: {path}" if checked else f" (item {item['id']}: {path})"
+            continue
+        print(f"error: item {item['id']} grades met on {path}, which is not "
+              f"electrically current with the live netlists (klt sim --check: "
+              f"{diagnosis or 'no diagnosis'})", file=sys.stderr)
+        stale += 1
+
+if stale:
+    print("A met verdict may rest only on a report that is electrically current "
+          "with the live netlists: append a new report from the current design, "
+          "commit it with its archived closure, cite it and regenerate "
+          "(manifests/README.md).", file=sys.stderr)
+    sys.exit(1)
+if checked:
+    print(f"ok: every met verdict citing a klt sim report is electrically current{checked}")
+else:
+    print("ok: no met verdict cites a klt sim report")
+PY
 }
 
 # recheck_attestation <item> <inventory> <envelope> <klt command...>: re-check
@@ -336,9 +622,9 @@ attest_failure_remedy() {
 }
 
 # Lets scripts/test_check_signoff.sh exercise check_attest_pins,
-# attest_envelopes, check_netlist_identities, recheck_attestation (each with
-# a stub klt) and attest_failure_remedy without uvx, the network or a klt
-# install.
+# attest_envelopes, check_record_archives, check_met_evidence_current and
+# recheck_attestation (each with a stub klt) and attest_failure_remedy without
+# uvx, the network or a klt install.
 if [ "${CHECK_SIGNOFF_SOURCE_ONLY:-0}" = "1" ]; then return 0 2>/dev/null || exit 0; fi
 
 regenerate=0
@@ -371,16 +657,26 @@ if [ -z "${KLT_SPEC:-}" ]; then
   exit 1
 fi
 
-# The item-5 records' netlist identities, before `klt signoff`: a netlist that
-# moved electrically invalidates the cited evidence, and --regenerate must not
-# rewrite the record over it.
-check_netlist_identities . uvx --from "$KLT_SPEC" klt || exit 1
+# The klt invocation at the pin, as one array so the functions below take it
+# whole. CHECK_SIGNOFF_KLT replaces the entire command for the self-test only
+# (scripts/test_check_signoff.sh stands a stub in for klt); neither CI nor
+# `npm run check:signoff` sets it.
+if [ -n "${CHECK_SIGNOFF_KLT:-}" ]; then
+  read -r -a KLT <<<"$CHECK_SIGNOFF_KLT"
+else
+  KLT=(uvx --from "$KLT_SPEC" klt)
+fi
+
+# The functional reports against their archived netlists, before `klt signoff`:
+# a report must still be the report that was simulated, on the inputs it names,
+# and --regenerate must not rewrite the record over one that is not.
+check_record_archives . "$MANIFEST" "${KLT[@]}" || exit 1
 
 fresh="$(mktemp)"
 trap 'rm -f "$fresh"' EXIT
 
 rc=0
-uvx --from "$KLT_SPEC" klt signoff \
+"${KLT[@]}" signoff \
   --manifest "$MANIFEST" \
   --format json > "$fresh" || rc=$?
 # 0 = every T1 item met; 3 = grader ran clean, some item unmet. Both are valid.
@@ -388,6 +684,10 @@ if [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; then
   echo "error: klt signoff exited $rc (expected 0 or 3): manifest is broken or klt failed" >&2
   exit 1
 fi
+
+# A `met` may not rest on a report the live netlists have left behind. Before
+# the regenerate branch, so such a record is never written either.
+check_met_evidence_current . "$fresh" "${KLT[@]}" || exit 1
 
 if [ "$regenerate" -eq 1 ]; then
   cp "$fresh" "$RECORD"
@@ -414,7 +714,7 @@ attest_rc=0
 rechecked="" reattest="" rerun=""
 while IFS=$'\t' read -r item inventory envelope; do
   echo "--- re-checking the item-$item attestation: $envelope"
-  recheck_attestation "$item" "$inventory" "$envelope" uvx --from "$KLT_SPEC" klt
+  recheck_attestation "$item" "$inventory" "$envelope" "${KLT[@]}"
   case $? in
     0) ;;
     2) rerun="${rerun:+$rerun, }item-$item"; attest_rc=1 ;;

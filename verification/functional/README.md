@@ -147,6 +147,7 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
   rejected / shadowed / quiet, the two-pass leak check and the shadow probe.
 - `records/tt.report.json` — `klt sim` report (klt 0.9.1, ngspice 46 per `environment.engine_version`, TT 1.20 V 25 C). The repo pin (`sim/toolchain.json`) was ngspice 47 at the time of that run, so this record was not produced at the pin.
 - `records/functional.tt.json` — per-cell, per-vector pass/fail (356 checks, 40/40 pass).
+- `records/archive/` — the netlists the three `records/*.report.json` sweeps simulated, each report's complete `environment.netlist_closure` at its recorded path under `archive/<snapshot>/`, listed in `archive/index.json` with the report's own sha256. `scripts/check_signoff.sh` verifies every report against it before grading, then against the live netlists; a new report is committed with `python3 -I scripts/archive_sim_report.py <report>`. The procedure, and what a netlist change does to the old reports, is in [`manifests/README.md`](../../manifests/README.md#functional-reports-and-their-archived-netlists).
 
 Reproduce: `source .cache/env.sh; klt sim verification/functional/tt.request.json --backend local -o <out> --report-out verification/functional/records/tt.report.json; python3 verification/functional/compare.py --report verification/functional/records/tt.report.json --out verification/functional/records/functional.tt.json; verification/functional/test_functional.sh`
 — the `compare.py` call is the regeneration step for the new report, and

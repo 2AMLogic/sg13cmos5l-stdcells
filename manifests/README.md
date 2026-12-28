@@ -112,21 +112,22 @@ through a decision record and regenerates the signoff output in the same PR.
   trailing `;`/`$` comments stripped, `+` continuations folded, whitespace
   collapsed, case-folded, `.include` targets reduced to the directive name) of
   the top deck and every closure file in recorded order.
-  `scripts/check_signoff.sh` re-checks the **identity** by running
-  `klt sim --check` at the pin on every
-  `verification/functional/records/*.report.json`, before `klt signoff`. A
-  record passes only when its `diagnosis` is `intact` or `cosmetic`, so a
-  netlist change that moves electrical content goes red before any re-grade
-  could bless it (issues #170, #327). The exit code is not used: it is 3 for
-  any raw-byte drift. A comment-only netlist regeneration reads `cosmetic`,
-  which is why the gate does not check the raw closure bytes: such a
-  regeneration legitimately stales the per-file byte pins (the hash of record
-  for that generation stays auditable through git history), and a gate on raw
-  bytes would need a hand-maintained exception entry per regeneration, which
-  is how gates stop being gates. A repointed `.include` also reads
-  `cosmetic`, because the identity does not cover include targets. This check
-  needs the pinned klt, so it runs in the `signoff` job;
-  `npm run check:validate` covers only its pass/fail rule.
+  `scripts/check_signoff.sh` verifies every
+  `verification/functional/records/*.report.json` against an **archived**
+  copy of that closure and then against the live netlists, before `klt
+  signoff` (issues #170, #327, #349) — see [Functional reports and their
+  archived netlists](#functional-reports-and-their-archived-netlists). In
+  short: the archive must read `intact` — the report's own bytes as the
+  index pins them, every input exactly as the report records it — or the
+  gate fails naming the file. The live tree need only read `intact` or
+  `cosmetic` for the report to count as *electrically current*; a report it
+  does not is *stale*: a warning while the item it supports stays `unmet`,
+  and a failure the moment a `met` rests on it. A comment-only netlist
+  regeneration reads `cosmetic`; so does a repointed `.include`, because the
+  identity does not cover include targets. The exit code is not used: it is
+  3 for any raw-byte drift. This check needs the pinned klt, so it runs in
+  the `signoff` job; `npm run check:validate` covers its rules with a stub
+  klt.
 
   The entry also declares the one spec row this block's full-custom digital
   sub-case needs, ratified by
@@ -209,6 +210,118 @@ through a decision record and regenerates the signoff output in the same PR.
   one. `scripts/check_signoff.sh` re-grades it with the rest of the record;
   neither cited document is an attestation envelope, so the envelope
   re-check adds no row for item 6.
+
+## Functional reports and their archived netlists
+
+The `klt sim` reports under `verification/functional/records/` are
+append-only evidence (**SIMULATED**, never measured). Each records what it
+simulated — `environment.netlist_closure`, one sha256 per input, the top deck
+first — and since issue #349 each is committed *with* those inputs:
+
+- `verification/functional/records/archive/index.json` lists every report
+  with the sha256 of the report's **own bytes** and the name of its
+  **snapshot** directory. The block manifest cannot pin the report file: an
+  item-5 citation's `content_hash` is the top deck's hash (the report's
+  `provenance.input.content_hash`), never the report's.
+- `archive/<snapshot>/` holds the report's complete closure at the recorded
+  path — the top deck and every cell netlist — each file bound to the report
+  by the sha256 the report itself records for it. The first snapshot,
+  `e06d761153bba9906bb72b363d50ad4319c2b97f`, is the 40 `design/netlists` and
+  the three top decks as of that commit (the parent of `818e959`, which
+  regenerated the netlists comment-only). The three reports share the 40
+  cells and differ only in the top deck, so one directory serves all three.
+
+Nothing under `archive/` is edited or removed, and no report is edited or
+removed: a report is appended, with its snapshot and its index entry, in the
+same change.
+
+### Verify
+
+`scripts/check_signoff.sh` (the `signoff` CI job, `npm run check:signoff`)
+does it before anything is graded, at the pin, and prints two lines per
+report:
+
+```
+ok: verification/functional/records/corners.report.json: archived netlist closure intact (41 inputs in verification/functional/records/archive/e06d761153bba9906bb72b363d50ad4319c2b97f)
+ok: verification/functional/records/corners.report.json is electrically current with the live netlists (klt sim --check: cosmetic)
+```
+
+- **Archive integrity**: `klt sim --check <report> --root archive/<snapshot>`
+  must read `intact`, and the report must hash to the index's `sha256`. A
+  failure exits non-zero naming the file — an archived netlist edited or
+  missing, a report edited without moving its recorded identity (a retuned
+  delay, a flipped verdict: a report that was never simulated), a snapshot or
+  a listed report gone, or a report with no index entry, which is how a newly
+  appended report that arrived without its inputs is refused. Every
+  `records/*.report.json` is covered by rule, and so is any `*.report.json`
+  the manifest cites from elsewhere; a glob that selects nothing fails.
+- **Current applicability**: the same check against the live checkout.
+  `intact` and `cosmetic` are *electrically current* — comment and formatting
+  differences do not count, by klt's identity. Anything else is *stale*. For
+  a report the manifest cites, the gate then names the inputs that changed
+  electrically, one `--netlist-at` check each: the report's own raw-byte rows
+  show all 40 cells as soon as a comment-only regeneration has passed, so
+  they cannot say which. A stale report is a **warning**, never a failure on
+  its own — an item it leaves `unmet` stays `unmet`, and the design change
+  may land. What fails is a **`met` resting on a stale report**
+  (`check_met_evidence_current`, after `klt signoff`, in `--regenerate` too):
+  a claim the current design has not been measured for.
+
+By hand, at the pin, with `--root` standing in for a checkout of that
+generation:
+
+```
+klt sim --check verification/functional/records/corners.report.json --root verification/functional/records/archive/e06d761153bba9906bb72b363d50ad4319c2b97f --format json   # intact, exit 0
+klt sim --check verification/functional/records/corners.report.json --root . --format json   # intact or cosmetic: electrically current
+```
+
+The exit code is 3 for any raw-byte drift; the `diagnosis` is what the gate
+reads.
+
+### The next netlist change
+
+Nothing in the archive changes. An edit that moves electrical content (#219's
+ten resized device lines, say) leaves every archive `intact` and makes the
+reports that simulated the old cells stale; for the cited report the gate
+names them:
+
+```
+warning: verification/functional/records/corners.report.json, cited for item 5, is stale: 3 of its 41 netlist inputs changed electrically since the run (design/netlists/s5l_nand3_1.spice, design/netlists/s5l_nand3b_1.spice, design/netlists/s5l_nand4_1.spice). Its recorded results cannot establish timing for the current design of those cells: a new sweep report, committed with its archived closure, has to supersede it before item 5 can be met (manifests/README.md)
+```
+
+That is the intended state between a design change and the sweep that re-times
+it: the historical numbers stay verified against the netlists they used, the
+verdict of record still reads `unmet` / `check_failed` (the grader's own
+`sim_closure` diagnostic keeps listing the raw-byte drift too), and no `met`
+can be derived from them. The design change passes signoff once its own item-1
+attestation is refreshed and the record is regenerated — item 1 hashes the
+derived netlists — without waiting for the sweep (#221).
+
+### Introduce fresh timing evidence
+
+A new sweep (#221) is appended; the old reports and their snapshot stay.
+
+1. Run the sweep from the committed tree and write it to a **new** file with
+   `--report-out verification/functional/records/<name>.report.json` (the run
+   commands are in
+   [`verification/functional/README.md`](../verification/functional/README.md)).
+2. Archive its inputs:
+   `python3 -I scripts/archive_sim_report.py verification/functional/records/<name>.report.json`.
+   It copies every closure entry from the working tree into `archive/<HEAD
+   commit>/` at the recorded path and adds the index entry with the report's
+   sha256. It refuses, writing nothing, a tree that is not the one the report
+   simulated (a live file that does not hash to the recorded sha256, or one
+   not yet committed) and a report already listed. Commit the three together:
+   the report, the snapshot directory and `index.json`.
+3. Cite the new report under Item 5 above (its `file`, and `content_hash` =
+   the report's `provenance.input.content_hash`), re-attest whatever else the
+   change moved, then `scripts/check_signoff.sh --regenerate` and commit the
+   record in the same PR.
+
+To correct an entry that was wrong from the start (a mistyped snapshot name,
+a hash pasted wrong), edit it by hand and say why in the PR. Never move a
+correct one to a newer snapshot to quiet a warning: the entry says which
+bytes the report simulated.
 
 ## Regenerate the signoff record
 

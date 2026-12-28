@@ -4,13 +4,16 @@
 # hand-copied pins have drifted from this repo's pins of record (issue #131),
 # attest_envelopes, which derives the list of attestation envelopes to
 # re-check from the manifest rather than hand-copying a block per item (issue
-# #133), check_netlist_identities' pass/fail rule over the `klt sim --check`
-# diagnosis of each functional record (issues #170, #327), recheck_attestation,
-# which sorts a failed re-check into the remedy it calls for (issue #341), and
-# attest_failure_remedy, the last word that follows from it. No network, no
-# uvx and no klt: sources the script with CHECK_SIGNOFF_SOURCE_ONLY=1 and
-# exercises each against doctored pin files, synthetic evidence and a stub klt,
-# plus `--help`, which also runs klt-free.
+# #133), check_record_archives and check_met_evidence_current, which hold
+# every functional report to its archived netlist closure and refuse a `met`
+# that rests on a report the live netlists have left behind (issues #170,
+# #327, #349), recheck_attestation, which sorts a failed re-check into the
+# remedy it calls for (issue #341), and attest_failure_remedy, the last word
+# that follows from it. No network, no uvx and no klt: sources the script with
+# CHECK_SIGNOFF_SOURCE_ONLY=1 and exercises each against doctored pin files,
+# synthetic evidence and a stub klt, runs the whole gate over a copy of the
+# real evidence with the stub in klt's place, plus `--help`, which also runs
+# klt-free.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -193,51 +196,411 @@ grep -q "statement" "$tmp/log"; check "that failure names the missing statement"
 check "a manifest that cannot be read exits non-zero" "$?" "1"
 grep -q "Traceback" "$tmp/log"; check "a derivation failure is reported, not crashed on" "$?" "1"
 
-# --- check_netlist_identities: which klt diagnosis passes --------------------
-# Issue #170 added the gate, issue #327 handed the hashing to `klt sim
-# --check`. What is left here is the pass/fail rule and the record discovery,
-# exercised with a stub klt: it answers with the canned payload stored in each
-# synthetic record itself, and exits 3 as klt does on raw-byte drift.
+# --- check_record_archives and check_met_evidence_current -------------------
+# Issue #349: the functional reports are checked against their archived netlist
+# closures, not only the live checkout, so a design change can land before the
+# sweep that re-times it -- while a report that was edited, an archive that was
+# edited or a report that arrived without its inputs still fail the gate. The
+# stub klt below answers `sim --check` from the closure a report records, by
+# raw sha256, and derives klt's diagnoses from one normalization rule --
+# comment lines and whitespace do not count -- against the archived copy the
+# root's index names; `signoff` replays a record. No klt, network or uvx.
 
-NI="$tmp/ni"
-RECORDS="$NI/verification/functional/records"
-mkdir -p "$RECORDS"
-# stub_klt sim --check <report> --root <root> --format json
-stub_klt() { cat "$3"; return 3; }
-# verdict <payload>...: the gate's exit status over one record per payload.
-verdict() {
-    rm -f "$RECORDS"/*
-    local n=0 payload
-    for payload in "$@"; do
-        n=$((n + 1))
-        printf '%s\n' "$payload" >"$RECORDS/r$n.report.json"
-    done
-    ( check_netlist_identities "$NI" stub_klt ) >"$tmp/log" 2>&1
+cat >"$tmp/klt" <<'PY'
+#!/usr/bin/env python3
+import hashlib
+import json
+import os
+import sys
+
+argv = sys.argv[1:]
+if argv[0] == "signoff":
+    if "--attest" in argv:
+        print("report: envelope\nstatus: match\nfresh_status: pass\nbuild_drift: current")
+    else:
+        with open(os.environ.get("STUB_SIGNOFF_RECORD",
+                                 "manifests/sg13cmos5l-stdcells.signoff.json"), "rb") as handle:
+            sys.stdout.buffer.write(handle.read())
+    sys.exit(0)
+assert argv[:2] == ["sim", "--check"] and argv[-2:] == ["--format", "json"], argv
+report, root = argv[2], argv[4]
+at = {}
+for flag, value in zip(argv[5:-2:2], argv[6:-2:2]):  # --netlist-at <index>=<path>, repeatable
+    assert flag == "--netlist-at", argv
+    index, path = value.split("=", 1)
+    at[index] = path
+with open(report, "rb") as handle:
+    closure = json.load(handle)["environment"]["netlist_closure"]
+snapshot = None
+index = os.path.join(root, "verification/functional/records/archive/index.json")
+if os.path.isfile(index):
+    with open(index, "rb") as handle:
+        for entry in json.load(handle)["reports"]:
+            if entry["report"] == report:
+                snapshot = os.path.join(root, "verification/functional/records/archive", entry["snapshot"])
+
+
+def norm(data):
+    lines = []
+    for line in data.decode("utf-8").splitlines():
+        line = line.split("$", 1)[0].strip()
+        if line and not line.startswith("*"):
+            lines.append(" ".join(line.lower().split()))
+    return "\n".join(lines)
+
+
+def read(path):
+    with open(path, "rb") as handle:
+        return handle.read()
+
+
+rows, cosmetic = [], True
+diagnosis = None
+for number, entry in enumerate(closure):
+    path = at.get(str(number), os.path.join(root, entry["path"]))
+    try:
+        data = read(path)
+    except OSError:
+        rows.append({"field": f"environment.netlist_closure[{number}].sha256",
+                     "expected": entry["sha256"], "actual": None, "match": False,
+                     "error": f"closure file not found: {path}"})
+        diagnosis = "indeterminate"
+        break
+    actual = hashlib.sha256(data).hexdigest()
+    rows.append({"field": f"environment.netlist_closure[{number}].sha256",
+                 "expected": entry["sha256"], "actual": actual,
+                 "match": actual == entry["sha256"]})
+    if actual == entry["sha256"]:
+        continue
+    if str(number) in at:
+        reference = os.path.join(root, entry["path"])
+    else:
+        reference = os.path.join(snapshot, entry["path"]) if snapshot else None
+    try:
+        cosmetic = cosmetic and norm(read(reference)) == norm(data)
+    except (OSError, TypeError):
+        cosmetic = False
+if diagnosis is None:
+    diagnosis = ("intact" if all(row["match"] for row in rows)
+                 else "cosmetic" if cosmetic else "electrical")
+print(json.dumps({"schema_version": 1, "mode": "check", "report": report,
+                  "status": "match" if diagnosis == "intact" else "drifted",
+                  "checks": rows, "skipped": [], "diagnosis": diagnosis}))
+sys.exit(0 if diagnosis == "intact" else 3)
+PY
+chmod +x "$tmp/klt"
+
+# archive <root> <report stem> <snapshot>: from the live files of a tree built
+# by `tree`, write the report (deck + two cells as its closure), copy those
+# bytes into the snapshot at the recorded path and add the index entry with the
+# report's own sha256 -- what committing a report with its inputs amounts to.
+cat >"$tmp/archive.py" <<'PY'
+import hashlib
+import json
+import os
+import sys
+
+root, name, snapshot = sys.argv[1:4]
+records = os.path.join(root, "verification/functional/records")
+archive = os.path.join(records, "archive")
+closure = []
+for path in ("verification/functional/deck.cir", "design/netlists/a.spice", "design/netlists/b.spice"):
+    with open(os.path.join(root, path), "rb") as handle:
+        data = handle.read()
+    closure.append({"path": path, "scope": "repo", "sha256": hashlib.sha256(data).hexdigest()})
+    os.makedirs(os.path.dirname(os.path.join(archive, snapshot, path)), exist_ok=True)
+    with open(os.path.join(archive, snapshot, path), "wb") as handle:
+        handle.write(data)
+report = os.path.join(records, f"{name}.report.json")
+with open(report, "w", encoding="utf-8") as handle:
+    json.dump({"schema_version": 3, "status": "pass",
+               "environment": {"netlist_closure": closure, "netlist_identity": "sha256:stub"}},
+              handle, indent=1)
+with open(report, "rb") as handle:
+    digest = hashlib.sha256(handle.read()).hexdigest()
+index = os.path.join(archive, "index.json")
+data = json.load(open(index)) if os.path.exists(index) else {"schema_version": 1, "reports": []}
+rel = f"verification/functional/records/{name}.report.json"
+data["reports"] = [entry for entry in data["reports"] if entry["report"] != rel]
+data["reports"].append({"report": rel, "sha256": digest, "snapshot": snapshot})
+with open(index, "w", encoding="utf-8") as handle:
+    json.dump(data, handle, indent=1)
+PY
+
+AR="$tmp/ar"
+ARCH="$AR/verification/functional/records/archive"
+R1="verification/functional/records/r1.report.json"
+# tree <root>: a live tree -- one deck, two cells -- whose manifest cites one
+# report for item 5.
+tree() {
+  mkdir -p "$1/verification/functional/records" "$1/design/netlists"
+  printf '.include ../../design/netlists/a.spice\n.include ../../design/netlists/b.spice\n' >"$1/verification/functional/deck.cir"
+  local cell
+  for cell in a b; do
+    printf '* %s\n.subckt %s Y A VDD VSS\nXM0 Y A VDD VDD p w=1120n l=130n ng=1 m=1\n.ends %s\n' "$cell" "$cell" "$cell" >"$1/design/netlists/$cell.spice"
+  done
+  printf '{"block": "b", "kind": "digital", "evidence": {"5": {"file": "%s"}}}' "$R1" >"$1/manifest.json"
+}
+fresh() { rm -rf "$AR"; tree "$AR"; python3 -I "$tmp/archive.py" "$AR" r1 snap; }
+archives() { ( check_record_archives "$AR" "$AR/manifest.json" "$tmp/klt" ) >"$tmp/log" 2>&1; }
+
+fresh
+archives
+check "an intact archive and a current live tree pass" "$?" "0"
+grep -qF "$R1: archived netlist closure intact (3 inputs in verification/functional/records/archive/snap)" "$tmp/log"
+check "integrity is reported on its own line" "$?" "0"
+grep -qF "$R1 is electrically current with the live netlists (klt sim --check: intact)" "$tmp/log"
+check "and applicability on another" "$?" "0"
+grep -q "^warning" "$tmp/log"; check "with nothing to warn about" "$?" "1"
+
+printf '* a comment only\n' >>"$AR/design/netlists/a.spice"
+archives
+check "a cosmetic live difference still passes" "$?" "0"
+grep -qF "$R1 is electrically current with the live netlists (klt sim --check: cosmetic)" "$tmp/log"
+check "and counts as electrically current" "$?" "0"
+grep -q "^warning" "$tmp/log"; check "with no warning" "$?" "1"
+
+sed -i 's/w=1120n/w=1680n/' "$AR/design/netlists/b.spice"
+archives
+check "a stale report does not fail the gate" "$?" "0"
+grep -qF "$R1, cited for item 5, is stale: 1 of its 3 netlist inputs changed electrically since the run (design/netlists/b.spice)" "$tmp/log"
+check "the cited report's stale input is named, the cosmetic one is not" "$?" "0"
+grep -qF "cannot establish timing for the current design of those cells" "$tmp/log"
+check "and the warning says what the report can no longer show" "$?" "0"
+grep -qF "archived netlist closure intact" "$tmp/log"
+check "while its archive still reads intact" "$?" "0"
+
+printf '{"block": "b", "kind": "digital", "evidence": {}}' >"$AR/manifest.json"
+archives
+check "a stale report nothing cites does not fail the gate" "$?" "0"
+grep -qF "$R1 is stale for the live netlists (klt sim --check: electrical); the manifest does not cite it, so no verdict rests on it" "$tmp/log"
+check "and is reported without searching for the input" "$?" "0"
+
+fresh
+printf '* edited\n' >>"$ARCH/snap/design/netlists/a.spice"
+archives
+check "an edited archived netlist fails" "$?" "1"
+grep -qF "$R1: archived input design/netlists/a.spice is edited: the report records sha256" "$tmp/log"
+check "and the archived file is named" "$?" "0"
+grep -q "is electrically current\|is stale" "$tmp/log"; check "and nothing is compared with the live tree" "$?" "1"
+
+fresh
+rm "$ARCH/snap/design/netlists/b.spice"
+archives
+check "a missing archived netlist fails" "$?" "1"
+grep -qF "$R1: archived input design/netlists/b.spice is missing from verification/functional/records/archive/snap" "$tmp/log"
+check "and the missing file is named" "$?" "0"
+
+fresh
+rm -rf "$ARCH/snap"
+archives
+check "a missing snapshot directory fails" "$?" "1"
+grep -qF "$R1: snapshot directory verification/functional/records/archive/snap does not exist" "$tmp/log"
+check "and names the directory" "$?" "0"
+
+fresh
+printf ' ' >>"$AR/$R1"
+archives
+check "an edited report fails, its recorded identity unchanged" "$?" "1"
+grep -qF "$R1 is not the report verification/functional/records/archive/index.json archived: sha256" "$tmp/log"
+check "and the report is named" "$?" "0"
+grep -qF "Records are append-only evidence" "$tmp/log"; check "with the remedy" "$?" "0"
+
+fresh
+cp "$AR/$R1" "$AR/verification/functional/records/r2.report.json"
+archives
+check "a newly appended report with no index entry fails" "$?" "1"
+grep -qF "verification/functional/records/r2.report.json has no entry in verification/functional/records/archive/index.json" "$tmp/log"
+check "and names the report" "$?" "0"
+
+fresh
+cp "$AR/$R1" "$AR/verification/functional/records/r2.report.json"
+python3 -I "$tmp/archive.py" "$AR" r2 snap2
+archives
+check "a second report archived beside the first passes" "$?" "0"
+grep -c "archived netlist closure intact" "$tmp/log" | grep -qx 2; check "and both archives are reported" "$?" "0"
+
+fresh
+rm "$AR/$R1"
+archives
+check "an index entry whose report is gone fails" "$?" "1"
+grep -qF "verification/functional/records/archive/index.json lists $R1, which does not exist" "$tmp/log"
+check "and names the report" "$?" "0"
+
+fresh
+rm "$AR/$R1"
+printf '{"schema_version": 1, "reports": []}' >"$ARCH/index.json"
+archives
+check "a glob selecting zero records fails" "$?" "1"
+grep -qF "verification/functional/records/*.report.json selected no record" "$tmp/log"
+check "and that failure is loud, not silent" "$?" "0"
+
+fresh
+printf 'not json' >"$ARCH/index.json"
+archives
+check "an index that cannot be read fails" "$?" "1"
+grep -qF "cannot read a reports list from verification/functional/records/archive/index.json" "$tmp/log"
+check "and names the index" "$?" "0"
+grep -q "Traceback" "$tmp/log"; check "reported, not crashed on" "$?" "1"
+
+fresh
+python3 -I - "$ARCH/index.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+data = json.load(open(path))
+del data["reports"][0]["sha256"]
+json.dump(data, open(path, "w"))
+PY
+archives
+check "a malformed index entry fails" "$?" "1"
+grep -qF "has a malformed report entry" "$tmp/log"; check "and names the entry" "$?" "0"
+
+fresh
+printf '{"block": "b", "kind": "digital", "evidence": {"5": {"file": "verification/functional/records/r1.report.json"}, "8": {"file": "sim/elsewhere.report.json"}}}' >"$AR/manifest.json"
+archives
+check "a cited report from outside the records directory is held to the same rule" "$?" "1"
+grep -qF "sim/elsewhere.report.json has no entry in" "$tmp/log"; check "and is named" "$?" "0"
+
+printf 'not json' >"$AR/manifest.json"
+archives
+check "a manifest that cannot be read fails" "$?" "1"
+grep -qF "cannot read an evidence map from" "$tmp/log"; check "and is named" "$?" "0"
+
+# --- check_met_evidence_current: a met may not rest on a stale report -------
+# record <json>: the graded record the check reads.
+record() { printf '%s' "$1" >"$tmp/record.json"; }
+mets() { ( check_met_evidence_current "$AR" "$tmp/record.json" "$tmp/klt" ) >"$tmp/log" 2>&1; }
+MET5="{\"id\": 5, \"status\": \"met\", \"citation\": {\"file\": \"$R1\"}}"
+UNMET5="{\"id\": 5, \"status\": \"unmet\", \"reason\": \"check_failed\", \"detail\": {\"cited_evidence\": {\"file\": \"$R1\"}}}"
+
+fresh
+record "{\"items\": [$MET5, {\"id\": 1, \"status\": \"met\", \"citation\": {\"file\": \"verification/item1-attest.json\"}}]}"
+mets
+check "a met on a current report passes" "$?" "0"
+grep -qF "ok: every met verdict citing a klt sim report is electrically current (item 5: $R1)" "$tmp/log"
+check "and names the item and the report it checked" "$?" "0"
+
+sed -i 's/w=1120n/w=1680n/' "$AR/design/netlists/a.spice"
+mets
+check "a met on a stale report fails" "$?" "1"
+grep -qF "error: item 5 grades met on $R1, which is not electrically current with the live netlists (klt sim --check: electrical)" "$tmp/log"
+check "and names the item and the report" "$?" "0"
+grep -qF "A met verdict may rest only on a report that is electrically current" "$tmp/log"
+check "with the remedy" "$?" "0"
+
+record "{\"items\": [$UNMET5]}"
+mets
+check "an unmet on the same stale report claims nothing and passes" "$?" "0"
+grep -qF "ok: no met verdict cites a klt sim report" "$tmp/log"; check "and says so" "$?" "0"
+
+record "{\"items\": [{\"id\": 5, \"status\": \"met\", \"citations_graded\": [{\"citation\": \"$R1\"}]}]}"
+mets
+check "a report cited under citations_graded is checked the same" "$?" "1"
+grep -qF "error: item 5 grades met on $R1" "$tmp/log"; check "and names the report" "$?" "0"
+
+record "{\"items\": [{\"id\": 5, \"status\": \"met\", \"citation\": {\"file\": \"$R1\", \"kind\": \"sim\"}}]}"
+rm "$AR/$R1"
+mets
+check "a met on a report that is gone fails" "$?" "1"
+grep -qF "klt sim --check: no diagnosis" "$tmp/log"; check "and says klt gave no diagnosis" "$?" "0"
+
+printf 'not json' >"$tmp/record.json"
+mets
+check "a record that cannot be read fails" "$?" "1"
+grep -qF "cannot read an items list from" "$tmp/log"; check "and names the record" "$?" "0"
+grep -q "Traceback" "$tmp/log"; check "reported, not crashed on" "$?" "1"
+
+# --- the whole gate with the stub klt ----------------------------------------
+# Both modes, over a copy of the repo's real evidence: the archive check runs
+# before anything is graded, so neither the check nor --regenerate can accept a
+# broken archive, and --regenerate leaves the committed record untouched over
+# one. CHECK_SIGNOFF_KLT is the only way in.
+E2E="$tmp/e2e"
+SNAPDIR="$E2E/verification/functional/records/archive/e06d761153bba9906bb72b363d50ad4319c2b97f"
+mkdir -p "$E2E"
+cp -r "$ROOT/scripts" "$ROOT/sim" "$ROOT/layout" "$ROOT/manifests" "$ROOT/verification" "$ROOT/design" "$ROOT/spec" "$ROOT/package.json" "$E2E/"
+# gate [--regenerate]: the gate on the copy, klt replaced. STUB_SIGNOFF_RECORD,
+# exported inside a (subshell) so it reaches the stub for that run only, makes
+# the stub grade from that record instead of the committed one.
+gate() { CHECK_SIGNOFF_KLT="$tmp/klt" "$E2E/scripts/check_signoff.sh" "$@" >"$tmp/log" 2>&1; }
+resize() {
+  python3 -I - "$E2E" <<'PY'
+import sys
+edits = {"s5l_nand3_1": ("XMP0", "XMP1", "XMP2"), "s5l_nand3b_1": ("XMP1", "XMP2", "XMP3"), "s5l_nand4_1": ("XMP0", "XMP1", "XMP2", "XMP3")}
+for cell, devices in edits.items():
+    path = f"{sys.argv[1]}/design/netlists/{cell}.spice"
+    with open(path, encoding="utf-8") as handle:
+        lines = handle.read().split("\n")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(
+            line.replace("w=1120n", "w=1680n").replace("ng=1", "ng=2")
+            if line.split(" ")[0] in devices and "sg13_lv_pmos w=1120n l=130n ng=1 m=1" in line else line
+            for line in lines))
+PY
 }
 
-verdict '{"diagnosis": "intact"}'
-check "an intact diagnosis passes" "$?" "0"
-verdict '{"diagnosis": "cosmetic"}'
-check "a cosmetic diagnosis passes, whatever klt's exit code" "$?" "0"
+gate
+check "the committed evidence passes the whole gate under the stub" "$?" "0"
+grep -qF "ok: committed signoff record matches" "$tmp/log"; check "with the record compared" "$?" "0"
+grep -qF "ok: every attestation envelope" "$tmp/log"; check "and the envelopes re-checked" "$?" "0"
 
-for diagnosis in electrical indeterminate normalization_changed something_new; do
-    verdict "{\"diagnosis\": \"$diagnosis\"}"
-    check "diagnosis $diagnosis fails" "$?" "1"
-done
-for payload in '{"status": "match"}' 'not json' ''; do
-    verdict "$payload"
-    check "a payload with no diagnosis fails (${payload:-empty})" "$?" "1"
-    grep -q "Traceback" "$tmp/log"; check "and is reported, not crashed on" "$?" "1"
-done
+printf '* edited\n' >>"$SNAPDIR/design/netlists/s5l_nand2_1.spice"
+gate
+check "an edited archived netlist fails the gate" "$?" "1"
+grep -qF "archived input design/netlists/s5l_nand2_1.spice is edited" "$tmp/log"; check "and names the file" "$?" "0"
+grep -q "re-checking the item-\|committed signoff record matches\|regenerated" "$tmp/log"
+check "and no grade or regenerate step ran over it" "$?" "1"
+cp "$ROOT/verification/functional/records/archive/e06d761153bba9906bb72b363d50ad4319c2b97f/design/netlists/s5l_nand2_1.spice" "$SNAPDIR/design/netlists/s5l_nand2_1.spice"
 
-# Every record must pass: one bad record among good ones is a failure.
-verdict '{"diagnosis": "cosmetic"}' '{"diagnosis": "electrical"}' '{"diagnosis": "intact"}'
-check "one failing record among passing ones fails" "$?" "1"
-grep -q "r2.report.json" "$tmp/log"; check "that failure names the record" "$?" "0"
+printf ' ' >>"$E2E/verification/functional/records/tt.report.json"
+cp "$E2E/manifests/sg13cmos5l-stdcells.signoff.json" "$tmp/record.before"
+gate --regenerate
+check "--regenerate refuses an edited report too" "$?" "1"
+grep -qF "tt.report.json is not the report verification/functional/records/archive/index.json archived" "$tmp/log"
+check "and names the report" "$?" "0"
+cmp -s "$tmp/record.before" "$E2E/manifests/sg13cmos5l-stdcells.signoff.json"
+check "and leaves the committed record untouched" "$?" "0"
+cp "$ROOT/verification/functional/records/tt.report.json" "$E2E/verification/functional/records/tt.report.json"
 
-verdict
-check "a glob selecting zero records fails" "$?" "1"
-grep -q "selected no record" "$tmp/log"; check "that failure is loud, not silent" "$?" "0"
+gate --regenerate
+check "--regenerate passes once the archive is restored" "$?" "0"
+cmp -s "$tmp/record.before" "$E2E/manifests/sg13cmos5l-stdcells.signoff.json"
+check "and writes back the identical record" "$?" "0"
+
+# #219's ten device-line edits on a tree whose item 1 and record are already
+# refreshed: the historical reports stay verified, item 5 stays unmet, the
+# gate passes and the log names the three cells the citation can no longer time.
+resize
+gate
+check "the resized netlists pass the gate on the historical evidence" "$?" "0"
+grep -qF "cited for item 5, is stale: 3 of its 41 netlist inputs changed electrically since the run (design/netlists/s5l_nand3_1.spice, design/netlists/s5l_nand3b_1.spice, design/netlists/s5l_nand4_1.spice)" "$tmp/log"
+check "and name the three resized cells for item 5" "$?" "0"
+grep -c "archived netlist closure intact" "$tmp/log" | grep -qx 3; check "with all three archives intact" "$?" "0"
+grep -qF "ok: no met verdict cites a klt sim report" "$tmp/log"
+check "and item 5 still claiming nothing" "$?" "0"
+
+# The same tree with a record that grades item 5 met from the stale report:
+# the normal check and --regenerate both refuse it.
+python3 -I - "$E2E/manifests/sg13cmos5l-stdcells.signoff.json" "$tmp/record.met5" <<'PY'
+import json, sys
+with open(sys.argv[1], "rb") as handle:
+    record = json.loads(handle.read().decode("utf-8"))
+for item in record["items"]:
+    if item["id"] == 5:
+        item["status"], item["reason"] = "met", None
+        item["citation"] = {"file": "verification/functional/records/corners.report.json", "kind": "sim"}
+with open(sys.argv[2], "w", encoding="utf-8") as handle:
+    json.dump(record, handle, indent=2)
+PY
+cp "$E2E/manifests/sg13cmos5l-stdcells.signoff.json" "$tmp/record.before"
+( export STUB_SIGNOFF_RECORD="$tmp/record.met5"; gate )
+check "a record grading item 5 met on the stale report fails the check" "$?" "1"
+grep -qF "error: item 5 grades met on verification/functional/records/corners.report.json" "$tmp/log"
+check "and names the item and the report" "$?" "0"
+( export STUB_SIGNOFF_RECORD="$tmp/record.met5"; gate --regenerate )
+check "and fails --regenerate" "$?" "1"
+cmp -s "$tmp/record.before" "$E2E/manifests/sg13cmos5l-stdcells.signoff.json"
+check "without writing the record" "$?" "0"
 
 # --- recheck_attestation: which failure gets which remedy --------------------
 # Issue #341: klt reports a cold start that could not download a pinned input

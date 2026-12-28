@@ -41,7 +41,7 @@
         "role": "hygiene",
         "path": "manifests/README.md",
         "passed": true,
-        "content_hash": "sha256:2a26d6063eb9d903dab407f02b6b52ee1da585b84ff9694e96ec0f6da540b998"
+        "content_hash": "sha256:6b0c5a821900f82de8b3002c010f9da5a850859d4198184859df0e254263a377"
       },
       {
         "check": "present",
@@ -76,7 +76,7 @@
         "role": "hygiene",
         "path": "scripts/check_signoff.sh",
         "passed": true,
-        "content_hash": "sha256:3f2eab515c8f0ef8a15083c69e783efd449ab5cfcc97e68aa42a82516a52fbeb"
+        "content_hash": "sha256:d6d6fcb257962f652c7a2ef4d691f6706c6e0c8ce482a35faceb363226842543"
       },
       {
         "check": "command",
