@@ -225,8 +225,13 @@ class ErcTest(unittest.TestCase):
     def test_lvs_body_net_controls(self):
         self.assertEqual(set(self.lvs), {"metal0", "metal1"})
         good, bad = self.lvs["metal0"], self.lvs["metal1"]
-        census = json.loads((ROOT / "layout/drc-lvs/lvs/s5l_inv_1.json").read_text())
-        self.assertEqual(bad, census)
+        self.assertEqual(bad, read("../drc-lvs/lvs/s5l_inv_1.json"))
+        for name in self.names:
+            with self.subTest(cell=name):
+                census = read(f"../drc-lvs/lvs/{name}.json")
+                self.assertEqual(census["label_layers"], bad["label_layers"])
+                self.assertEqual(census["body_verification"]["status"], "unverified")
+                self.assertEqual(census["category_counts"], bad["category_counts"])
         self.assertEqual((good["label_layers"], bad["label_layers"]), ({"metal0": [8, 25]}, {"metal1": [8, 25]}))
         for report in (good, bad):
             self.assertEqual(report["status"], "match")

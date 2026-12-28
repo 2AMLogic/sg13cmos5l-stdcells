@@ -8,10 +8,11 @@ pinned reference and driven by this repo's SG13CMOS5L configuration. **39 of
 the 40 catalog cells place** on the ratified row at the current pin and their
 streams are committed. [`census.md`](census.md) is the dated record of all 40,
 with the `s5l_mux4_1` refusal and the finger counts each cell draws. The
-[first DRC and LVS census](drc-lvs/README.md) covers the original 35 streams.
+[DRC and LVS census](drc-lvs/README.md) covers the original 35 streams and, in
+its 2026-12-28 section, the four added ones and a row with 47 instances.
 The [first supply and body-tie ERC](erc/README.md) covers all 39 streams and
-one abutted row. Items 2, 3 and 4 remain `unmet` pending the full 40 cells
-(#24, #25, #26).
+an abutted row with one instance of each cell.
+Items 2, 3 and 4 remain `unmet` pending the full 40 cells (#24, #25, #26).
 
 | Path | What it is | Owner |
 |---|---|---|

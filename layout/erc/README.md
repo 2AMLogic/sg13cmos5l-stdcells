@@ -102,10 +102,12 @@ measure the same islands because both own `metal1`.
 
 **The row.** The runner places each of the 39 cells once, unmirrored, in
 the [cell list](cells.txt) order (sorted file names) from left to right at
-y = 0, advancing each x offset by the Metal1 rail span, the same abutment
-as the DRC census row but over all 39 streams: 271.74 µm of rail, 38
-adjacencies, one merged well `(-40,1600)–(271780,3840)` nm and one
-substrate body. The row sums the cells: 127 gate nets, 244 labels
+y = 0, advancing each x offset by the Metal1 rail span. The
+[DRC census row](../drc-lvs/README.md#the-39-cell-row) adds a second copy
+and a mirrored copy of each of the four newer cells for 47 instances.
+The ERC row has 271.74 µm of rail, 38 adjacencies, one merged well
+`(-40,1600)–(271780,3840)` nm and one substrate body. The row sums the
+cells: 127 gate nets, 244 labels
 (`provenance.label_layers[].label_text_count` `244`) and 67 unlabelled
 bars, each equal to the per-cell totals. Every cell carries its own VDD
 and VSS text, so the rails are labelled 39 times over and
@@ -222,10 +224,10 @@ settle it: [`metal0`](controls/lvs/metal0.json) reads the labels, gives
 `body_verification` `verified`, four layout pins (A, VDD, VSS, Y) and no
 warning; [`metal1`](controls/lvs/metal1.json) reproduces the census
 report exactly — `unverified`, two warnings, `vsubs` the only layout pin.
-Both `match`; `combine_devices` is `true` as in the census. So the body
-nets are verifiable with the pinned tool and a corrected request; the
-census itself is left as recorded, and re-running it with `metal0` over
-all 39 cells belongs with #350. The silent acceptance of the ineffective
+Both `match`; `combine_devices` is `true` as in the census. The corrected
+request verifies the inverter's body nets. All 39 census reports,
+including the four added in #350, use `metal1` and report both body
+warnings. The silent acceptance of the ineffective
 override is reported upstream as
 [klayout-tools#11715](https://github.com/2AMLogic/klayout-tools/issues/11715).
 
