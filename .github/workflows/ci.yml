@@ -40,10 +40,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends bison flex
 
-      # The six klt-free gates as one fail-fast chain (issue #292): JSON and
+      # The benchmark's proof and saved-record tests run yosys and ABC. They
+      # skip on a machine without yosys but not under CI, so this gate fails
+      # if the install does.
+      - name: Install Yosys and ABC
+        run: |
+          sudo apt-get install -y --no-install-recommends yosys yosys-abc
+          yosys -V
+
+      # The seven klt-free gates as one fail-fast chain (issue #292): JSON and
       # README links, the reuse lock, the item 6 statement, ROADMAP Now rows,
-      # setup-env.sh fail-closed behaviour and the klt-free self-test of
-      # scripts/check_signoff.sh. npm prints `> check:<name>` as each script
+      # setup-env.sh fail-closed behaviour, the synthesis-benchmark runner's
+      # unit test and the klt-free self-test of scripts/check_signoff.sh. npm prints `> check:<name>` as each script
       # starts, so a red run names its gate.
       - name: Run the klt-free validate gates
         run: npm run check:validate

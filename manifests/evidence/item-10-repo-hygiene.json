@@ -19,8 +19,8 @@
         "attest": "yaml",
         "hash_algorithm": "sha256-canonical-yaml-v1",
         "passed": true,
-        "content_hash": "sha256:a42ffd0a14ae8d66601835e767bd0ad1359ee7b6d551bc9f97de572c6d55ce4b",
-        "raw_content_hash": "sha256:c11185e6058c7933f0605797f3c741e7024c91590324fd565200fb520006c208"
+        "content_hash": "sha256:c5912378ff078dc5cb9792da5d4619aeddc4ffae79cd552fb9d53edc33d552c8",
+        "raw_content_hash": "sha256:e8fc6d4ab61d0eccf386af42064376700c624f5f2ea511d076a48caa87690f51"
       },
       {
         "check": "present",
@@ -34,7 +34,7 @@
         "role": "hygiene",
         "path": "README.md",
         "passed": true,
-        "content_hash": "sha256:d98f702e25f88bdb319273ea98ef26665da7bce101dab7fe65b0eb0615f989cb"
+        "content_hash": "sha256:4756ac1834b1843499a1f3bdd19337c8c07d1f4d8babc28699615fdd5768ff7b"
       },
       {
         "check": "present",
@@ -48,7 +48,7 @@
         "role": "hygiene",
         "path": "package.json",
         "passed": true,
-        "content_hash": "sha256:72948f959ab03d9dd9788dc20458ccb2efcd04b8e02df472ead01399cccaa3cc"
+        "content_hash": "sha256:724c112881ce6a7a63b03ec6c6cecc757e0ca3de9e014d2db41b05796f00838e"
       },
       {
         "check": "present",

@@ -1,0 +1,146 @@
+# Synthesis-stage benchmark
+
+The first area and delay comparison of this library against the PDK's own
+`sg13cmos5l_stdcell`, made before placement and routing (issue #352). One
+command maps three purely combinational designs onto four library sets with
+the same Yosys + ABC flow, proves every mapped netlist equivalent to its RTL,
+times it with OpenSTA, and writes an append-only record. **Every number is
+simulated, and every ratio is a preliminary synthesis result**: the ratified
+benchmark rows (area, energy, clock period) are graded by the routed
+comparison that issue #30 owns.
+
+## Run it
+
+```
+scripts/setup-env.sh && source .cache/env.sh        # PDK at the pin in sim/pdk.json
+python3 flow/benchmark/run_benchmark.py --record flow/benchmark/records/<date>-<sha>
+python3 flow/benchmark/run_benchmark.py --record flow/benchmark/records/<date>-<sha> --check
+```
+
+It needs `yosys` and `openroad` on PATH (the versions used are recorded). The
+record appears only after every leg succeeds, an existing record is never
+overwritten, and each run works in its own directory under `--scratch`,
+removing only that directory. `--check` matches each leg to the saved
+configuration, re-verifies its hashes, figures and per-output proof verdicts,
+and checks the catalog, family area deltas and published report. It needs the
+pinned PDK and runs without OpenROAD (the schema 2 record also needs `yosys`,
+to elaborate its output names). Run the PDK-free tests with
+`npm run check:benchmark`; without `yosys` the proof tests are skipped, except
+under CI, which installs it and runs them in `npm run check:validate`.
+
+The committed record to read is
+[`records/20261228-0770e09/`](records/20261228-0770e09/RECORD.md)
+(`benchmark.json` beside it is the machine-readable copy). The earlier
+[`records/20261228-347caae/`](records/20261228-347caae/RECORD.md) is kept
+unedited as evidence of the first runner. Its counts, areas and delays agree
+with the later record, but **do not rely on its summary wording**: it calls
+delays that are 29-37 % shorter "within 10 %", having applied only an upper
+bound, and its equivalence proof constrained only the first output of a shared
+declaration (later records prove every output).
+[`records/20261228-6993baa/`](records/20261228-6993baa/RECORD.md) is also kept:
+it agrees with the current record and still passes `--check`, but holds one
+proof verdict per leg instead of one per output.
+
+## What runs, and where it comes from
+
+The runner is `sg13g2-stdcells`' `flow/benchmark/run_benchmark.py`, vendored
+unedited under [`flow/vendor/`](../vendor/) and pinned in `reuse.lock.json`.
+[`config.json`](config.json) configures it: cell selection, mapping (Yosys
+`synth -noabc`, then ABC against a gate library of each cell's Liberty
+function and LEF area), census, one SAT proof per output, clockless OpenSTA
+timing, design rationales, ratios, the repeated control and `--check`. Its own documentation is
+in that repository's `flow/README.md`, "Configured comparisons".
+[`run_benchmark.py`](run_benchmark.py) adds the catalog checks, the family
+area deltas and the report. It supplies the shared timing check with the
+printed precision of both arrivals and slack from each OpenROAD transcript.
+Generation and replay also allow for single-precision arithmetic at the scale
+of the configured clock, I/O delays, required time, arrival and slack
+(decision record
+[0012](../../spec/decision-records/0012-synthesis-benchmark-runner-local.md)).
+
+Settings on every leg: a 10 ns virtual clock, 2 ns input and output delays
+(excluded from the reported delay), input slew 0.0966 ns, output load
+0.0234 pF (both points of the 7x7 characterization grid) and **no wire
+parasitics**. Area is instance count x LEF WIDTH x HEIGHT. A path longer than
+the clock period is reported with its negative slack, not rejected.
+
+## Legs
+
+| Leg | Cells | Purpose |
+|---|---|---|
+| `project` | the 39 cells with both a Liberty and a LEF macro (`s5l_mux4_1` has no layout) | this library |
+| `pdk_general` | the 52 PDK cells the shared selection rule accepts, less `synth_exclude.cells` | the baseline as a user maps it |
+| `pdk_restricted` | the 39 `pdk_counterpart` cells of the eligible project cells with the shipped configuration | the baseline on the same catalog functions |
+| `pdk_control` | `pdk_general` run a second time | proves the flow repeats |
+
+Generation and replay check the eligible sets after all mapping restrictions.
+The restricted PDK set must equal the catalog counterparts of the selected
+project set. The required PDK control uses the same library views and eligible
+cells as the general PDK leg and must reproduce its counts, areas and delays.
+`benchmark.json` lists every excluded cell with its reason.
+
+## Designs and why
+
+| Design | Shape | Why it is here |
+|---|---|---|
+| [`add16`](designs/add16.v) | 16-bit adder | arithmetic carry logic: a long, mostly linear carry chain, so per-stage delay dominates |
+| [`mult8x8`](designs/mult8x8.v) | 8 x 8 multiplier | 64 partial-product AND terms feeding a triangular adder array: wide and shallow, so area dominates |
+| [`ctrl`](designs/ctrl.v) | masked priority encoder with XOR-like flags | irregular Boolean logic with shared product terms and mixed-polarity inputs, exercising AOI/OAI/NAND/NOR mapping with no arithmetic inference |
+
+All three are purely combinational, as the spec requires while this library
+has no flip-flops; each has a different shape; and each is small enough that
+the SAT proof finishes in seconds.
+
+## What the records say
+
+Project over `pdk_general` at tt / 1.20 V / 25 C, from
+[`records/20261228-0770e09`](records/20261228-0770e09/RECORD.md).
+`pdk_restricted` gave the same counts, areas and delays as `pdk_general` on
+every design (see Limits).
+
+| Design | Instances (project / PDK) | Area um2 (project / PDK) | Area ratio | Worst delay ns (project / PDK) | Delay ratio |
+|---|---|---|---|---|---|
+| `add16` | 104 / 82 | 1747.07 / 847.32 | 2.06x | 1.537 / 2.153 | 0.71x |
+| `mult8x8` | 360 / 320 | 7435.61 / 3287.69 | 2.26x | 1.668 / 2.648 | 0.63x |
+| `ctrl` | 45 / 40 | 858.01 / 413.68 | 2.07x | 0.557 / 0.826 | 0.67x |
+
+On these synthesis results the project netlists are about twice the area of
+the PDK's and their pre-route delays are 29-37 % shorter. The ratified rows
+are graded by the routed comparison (#30), not here. The project uses 13-27 %
+more instances, and `xnor2`, `nand2` and `nor2` are among the largest count x
+area deltas. `s5l_xnor2_1` is 40.92 um2 against 14.52 for the PDK's,
+`s5l_a21oi_1` 19.76 against 9.07, `s5l_nand2_1` and `s5l_nor2_1` 12.71 against
+7.26, while `s5l_inv_1` (4.23 um2) is smaller than the PDK's (5.44). Why the
+2- and 3-input cells are wider is a question for the layout generator's
+census, not for this benchmark.
+
+## Why a gate library rather than `abc -liberty`
+
+The committed project Liberty has **no `area` attribute** (`klt characterize`
+does not write one:
+[klayout-tools#11723](https://github.com/2AMLogic/klayout-tools/issues/11723)),
+and a stock Liberty may disagree with its LEF (`sg13cmos5l_a22oi_1` does). The
+first record's `diagnostics` block shows the effect: area-blind, `abc -liberty`
+maps `add16` to 78 cells, `mult8x8` to 301 and `ctrl` to 38; with `area` added
+from the LEF it comes within 1 % of the gate-library mapping. A gate library
+with LEF area gives both libraries the same area basis.
+
+## Limits
+
+- **Unit pin delays make the mapping delay-blind.** The mapper never pays
+  area for drive, so no `_2`, `_4`, `_8` or `_16` variant is chosen on any
+  leg, `pdk_general` and `pdk_restricted` coincide on these designs, and the
+  measured delays are those of x1-drive netlists. The STA numbers are still
+  like with like, since both sides are mapped the same way.
+- **No wire parasitics and one corner.** Pin capacitance and the fixed load
+  only, at tt / 1.20 V / 25 C; routed parasitics, the other corners and energy
+  belong to #30.
+- **Three small designs.** They sample three shapes, not a workload.
+- **Three-input and larger cells are all x1** on the project side, so the
+  comparison is between each library's smallest drive of each function.
+
+## Reproduce from the record
+
+Each leg directory holds the mapped netlist, `selection.json`, `cells.genlib`,
+`cells_func.v`, `synthesize.ys`, `equiv.ys`, `sta.tcl`, `sta.json` and the
+tool logs; `benchmark.json` holds the input and artifact hashes.

@@ -1,0 +1,370 @@
+"""Tests of what this port adds around the pinned shared runner, and of the
+behaviour of that runner the port relies on. PDK-free; the proof tests need
+`yosys` and are skipped without it, except under CI, where they must run."""
+
+import contextlib
+import io
+import json
+import os
+import pathlib
+import shutil
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import run_benchmark as rb
+
+shared = rb.shared
+# GitHub Actions sets CI: there a missing yosys errors instead of skipping.
+needs_yosys = unittest.skipUnless(shutil.which("yosys") or os.environ.get("CI"), "yosys not installed")
+
+CELLS = {"lib_inv_1": {"pins": {"A": {"direction": "input", "function": None},
+                                "Y": {"direction": "output", "function": "!(A)"}}}}
+
+
+@needs_yosys
+class Proof(unittest.TestCase):
+    """`output y, z`: a wrong `z` must fail although only `y` follows the keyword."""
+
+    def setUp(self):
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        self.work = pathlib.Path(holder.name)
+        self.rtl = self.work / "source.v"
+        self.rtl.write_text("module t(a, b, y, z);\n  input a, b;\n  output y, z;\n"
+                            "  assign y = ~a;\n  assign z = ~b;\n endmodule\n")
+
+    def prove(self, z_input):
+        netlist = self.work / "t.v"
+        netlist.write_text("module t(a, b, y, z);\n  input a, b;\n  output y, z;\n"
+                           f"  lib_inv_1 u (.A(a), .Y(y));\n  lib_inv_1 v (.A({z_input}), .Y(z));\nendmodule\n")
+        return shared.prove_outputs(netlist, CELLS, self.work, "t", self.rtl)
+
+    def test_correct_netlist_is_proven(self):
+        self.assertEqual(self.prove("b"), {"verdict": "equivalent", "outputs": {"y": "proven", "z": "proven"}})
+
+    def test_wrong_second_output_fails(self):
+        with self.assertRaisesRegex(SystemExit, "unproven output z"):
+            self.prove("a")
+
+
+def timing_json(first, last, slack):
+    """OpenROAD's numeric literals, including trailing zeros lost in sta.json."""
+    return f'''{{"checks": [{{
+      "path_type": "max", "startpoint": "a", "endpoint": "y", "slack": {slack},
+      "source_path": [{{"instance": "", "arrival": {first}}}, {{"instance": "u", "arrival": {first}}},
+                      {{"instance": "u", "arrival": {last}}}, {{"instance": "", "arrival": {last}}}]
+    }}]}}'''
+
+
+class Timing(unittest.TestCase):
+    CONSTRAINTS = {"clock_period_ns": 10.0, "input_delay_ns": 2.0, "output_delay_ns": 2.0}
+
+    def measure(self, first, last, slack, constraints=None):
+        constraints = self.CONSTRAINTS if constraints is None else constraints
+        transcript = timing_json(first, last, slack)
+        with tempfile.TemporaryDirectory() as holder:
+            out = pathlib.Path(holder)
+            report = shared.report_json(transcript)
+            (out / "openroad.log").write_text(transcript)
+            (out / "sta.json").write_text(json.dumps(report))
+            with rb.timing_transcript(out):
+                return rb.worst_path(report, constraints)
+
+    def test_a_path_longer_than_the_clock_is_still_measured(self):
+        path = self.measure("2.000e-9", "1.400e-8", "-6.000e-9")
+        self.assertEqual((path["data_path_delay_ns"], path["slack_ns"]), (12.0, -6.0))
+
+    def test_rounded_arrival_and_slack_are_accepted(self):
+        # As OpenROAD printed it for a 120-stage mux cascade: 6.446 against 6.4465 ns.
+        path = self.measure("2.000e-9", "8.446e-9", "-4.465e-10")
+        self.assertEqual((path["data_path_delay_ns"], path["slack_ns"]), (6.446, -0.4465))
+
+    def test_a_disagreement_beyond_the_rounding_fails(self):
+        with self.assertRaisesRegex(SystemExit, "disagrees with slack-derived"):
+            self.measure("2.000e-9", "8.446e-9", "-4.485e-10")
+
+    def test_four_digit_gap_smaller_than_the_old_fixed_tolerance(self):
+        constraints = {"clock_period_ns": 1.0, "input_delay_ns": 0.2, "output_delay_ns": 0.2}
+        with self.assertRaisesRegex(SystemExit, "disagrees with slack-derived"):
+            self.measure("2.000e-10", "8.446e-10", "-4.475e-11", constraints)
+
+    def test_openroad_adder_at_25_ns(self):
+        # OpenROAD 26Q4-4932, add16/project. The two delays differ by 2.042 fs.
+        constraints = dict(self.CONSTRAINTS, clock_period_ns=25.0)
+        first, last = "1.999999943e-09", "3.536717141e-09"
+        path = self.measure(first, last, "1.946328076e-08", constraints)
+        self.assertEqual(path["data_path_delay_ns"], 1.536717)
+        with self.assertRaisesRegex(SystemExit, "disagrees with slack-derived"):
+            self.measure(first, last, "1.946428076e-08", constraints)
+
+    def test_long_path_with_negative_slack_at_ten_digits(self):
+        # Subtract the binary32 arrival from the 8 ns required time in binary32.
+        path = self.measure("1.999999943e-09", "2.290300039e-08", "-1.490300150e-08")
+        self.assertEqual(path["data_path_delay_ns"], 20.903)
+
+    def test_ten_digit_adder_rejects_one_picosecond_of_added_slack(self):
+        # add16/project from OpenROAD 26Q4-4932 at the committed constraints.
+        first, last = "1.999999943e-09", "3.536717141e-09"
+        self.assertEqual(self.measure(first, last, "4.463282632e-09")["data_path_delay_ns"], 1.536717)
+        with self.assertRaisesRegex(SystemExit, "disagrees with slack-derived"):
+            self.measure(first, last, "4.464282632e-09")
+
+
+class WorkDirectory(unittest.TestCase):
+    def test_a_failed_run_leaves_existing_scratch_content_alone(self):
+        with tempfile.TemporaryDirectory() as holder:
+            parent = pathlib.Path(holder) / "scratch"
+            kept = [parent / "add16" / "netlist.v", parent / "diagnostic" / "log", parent / "benchmark.json"]
+            for path in kept:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("evidence")
+            used = []
+
+            def fail(record, scratch):
+                used.append(scratch)
+                (scratch / "partial").write_text("x")
+                raise SystemExit("PDK validation failed")
+
+            record = pathlib.Path(holder) / "record"
+            with mock.patch.object(rb, "build", fail):
+                for _ in range(2):
+                    with self.assertRaises(SystemExit):
+                        rb.main(["--record", str(record), "--scratch", str(parent)])
+            self.assertEqual([p.read_text() for p in kept], ["evidence"] * 3)
+            self.assertNotEqual(used[0], used[1])
+            self.assertEqual({p.name for p in parent.iterdir()}, {"add16", "diagnostic", "benchmark.json"})
+            self.assertFalse(record.exists())
+
+
+class Report(unittest.TestCase):
+    def test_differences_are_stated_in_both_directions(self):
+        self.assertEqual(rb.difference(0.6299, "shorter", "longer"), "37 % shorter")
+        self.assertEqual(rb.difference(2.0619, "smaller", "larger"), "106 % larger")
+        self.assertEqual(rb.difference(1.0, "smaller", "larger"), "equal")
+
+    def test_family_deltas_sum_drive_variants(self):
+        a = {"area_by_type_um2": {"s5l_nand2_1": 12.0, "s5l_nand2_2": 18.0}}
+        b = {"area_by_type_um2": {"sg13cmos5l_nand2_1": 10.0, "sg13cmos5l_inv_1": 4.0}}
+        self.assertEqual(rb.family_deltas(a, b), {"nand2": 20.0, "inv": -4.0})
+
+
+@needs_yosys
+class SavedEvidence(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        resources = contextlib.ExitStack()
+        cls.addClassCleanup(resources.close)
+        root = pathlib.Path(resources.enter_context(tempfile.TemporaryDirectory()))
+        repo = root / "repo"
+        pdk = root / "test-pdk"
+        repo.mkdir()
+        pdk.mkdir()
+        (repo / "add16.v").write_text("module add16(input a, output y, z);\n"
+                                     "  assign y = ~a;\n  assign z = a;\nendmodule\n")
+        catalog = repo / "cells.json"
+        catalog.write_text(json.dumps({"cells": [
+            {"name": f"s5l_inv_{drive}", "pdk_counterpart": f"sg13cmos5l_inv_{drive}"}
+            for drive in (1, 2)
+        ]}))
+        cls.write_views(repo, {"s5l_inv_1": "!A", "s5l_inv_2": "!A"})
+        cls.write_views(pdk, {"sg13cmos5l_inv_1": "!A", "sg13cmos5l_inv_2": "!A",
+                              "sg13cmos5l_buf_1": "A"})
+        (pdk / "synth_exclude.cells").touch()
+        (pdk / ".fetched-version").write_text("test\n")
+        config = repo / "config.json"
+        config.write_text(json.dumps({
+            "designs": [{"rtl": "add16.v", "top": "add16", "why": "a fixture"}],
+            "pdk": {"variant": "test-pdk", "root": str(pdk), "commit": "test",
+                    "baseline_liberty": "cells.lib", "cell_lef": "cells.lef",
+                    "synth_exclude": "synth_exclude.cells"},
+            "legs": {
+                "project": {"liberty": "cells.lib", "lef": ["cells.lef"]},
+                "pdk_general": {"library": "pdk"},
+                "pdk_restricted": {"library": "pdk", "allowlist": ["sg13cmos5l_inv_1", "sg13cmos5l_inv_2"]},
+                "pdk_control": {"library": "pdk"},
+            },
+            "comparisons": [["project", "pdk_general"], ["pdk_general", "pdk_restricted"],
+                            ["pdk_control", "pdk_general"]],
+            "control": ["pdk_general", "pdk_control"],
+        }))
+        resources.enter_context(mock.patch.multiple(rb, ROOT=repo, CONFIG=config, CATALOG=catalog))
+        resources.enter_context(mock.patch.object(shared, "ROOT", repo))
+        cls.original = root / "record"
+        cls.original.mkdir()
+        cls.scratch = root / "private-scratch"
+        cls.scratch.mkdir()
+        with mock.patch.object(shared, "tool_version", return_value="test"), \
+                mock.patch.object(shared, "sta_clockless", cls.stub_timing):
+            rb.build(cls.original, cls.scratch)
+
+    @staticmethod
+    def write_views(directory, cells):
+        lib = "".join(f'  cell ({cell}) {{\n'
+                      '    pin (A) {\n      direction : input;\n    }\n'
+                      f'    pin (Y) {{\n      direction : output;\n      function : "{function}";\n    }}\n'
+                      '  }\n' for cell, function in cells.items())
+        (directory / "cells.lib").write_text(f"library (test) {{\n{lib}}}\n")
+        (directory / "cells.lef").write_text("".join(f"MACRO {cell}\n  SIZE 1 BY 1 ;\nEND {cell}\n"
+                                                     for cell in cells))
+
+    @staticmethod
+    def stub_timing(liberty, lefs, netlist, top, constraints, work):
+        transcript = timing_json("2.000000000e-09", "3.000000000e-09", "5.000000000e-09")
+        (work / "openroad.log").write_text(transcript)
+        lef_names = [f"{i}_{p.name}" for i, p in enumerate(lefs)]
+        return shared.report_json(transcript), shared.sta_script(liberty.name, lef_names, netlist.name, top, constraints)
+
+    def setUp(self):
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        self.record = pathlib.Path(holder.name) / "record"
+        shutil.copytree(self.original, self.record)
+        self.summary = json.loads((self.record / "benchmark.json").read_text())
+
+    def save_summary(self, *, render=True):
+        (self.record / "benchmark.json").write_text(json.dumps(self.summary, sort_keys=True))
+        if render:
+            (self.record / "RECORD.md").write_text(rb.render(self.summary))
+
+    def assert_rejected(self, message):
+        problems = rb.check_record(self.record)
+        self.assertTrue(any(message in problem for problem in problems), problems)
+
+    def run_with_config(self, config, rejection=None):
+        with (tempfile.TemporaryDirectory(dir=rb.ROOT) as holder,
+              mock.patch.object(shared, "tool_version", return_value="test"),
+              mock.patch.object(shared, "sta_clockless", self.stub_timing),
+              contextlib.redirect_stdout(io.StringIO())):
+            work = pathlib.Path(holder)
+            config_path = work / "config.json"
+            config_path.write_text(json.dumps(config))
+            record = work / "record"
+            args = ["--record", str(record), "--scratch", str(work / "scratch")]
+            with mock.patch.object(rb, "CONFIG", config_path):
+                if rejection is None:
+                    self.assertEqual(rb.main(args), 0)
+                    self.assertEqual(rb.check_record(record), [])
+                else:
+                    with self.assertRaisesRegex(SystemExit, rejection):
+                        rb.main(args)
+                    self.assertFalse(record.exists())
+                    # Make an otherwise valid record as an older publisher would.
+                    with mock.patch.object(rb, "check_leg_relationships", return_value=[]):
+                        self.assertEqual(rb.main(args), 0)
+                    problems = rb.check_record(record)
+                    self.assertTrue(any(rejection in p for p in problems), problems)
+            return json.loads((record / "benchmark.json").read_text())["designs"]["add16"]
+
+    def test_control_pair_is_required(self):
+        for pair in (None, ["pdk_general", "pdk_general"]):
+            with self.subTest(pair=pair):
+                config = json.loads(rb.CONFIG.read_text())
+                if pair is None:
+                    del config["control"]
+                else:
+                    config["control"] = pair
+                design = self.run_with_config(config, "control must repeat pdk_general as pdk_control")
+                self.assertNotEqual(design["control"] and design["control"]["legs"], rb.CONTROL_PAIR)
+
+    def test_control_must_use_the_same_selection_even_when_the_figures_match(self):
+        config = json.loads(rb.CONFIG.read_text())
+        config["legs"]["pdk_control"]["allowlist"] = config["legs"]["pdk_restricted"]["allowlist"]
+        design = self.run_with_config(config, "pdk_control must use the same mapping and timing inputs")
+        self.assertTrue(design["control"]["identical"])
+
+    def test_restricted_leg_matches_the_actual_project_selection(self):
+        config = json.loads(rb.CONFIG.read_text())
+        config["legs"]["project"]["exclude_patterns"] = ["_2$"]
+        self.run_with_config(config, "pdk_restricted eligible cells differ from the catalog counterparts")
+
+        # Apply the matching restriction through selection as well.
+        config["legs"]["pdk_restricted"]["exclude_patterns"] = ["_2$"]
+        design = self.run_with_config(config)
+        self.assertEqual(design["legs"]["project"]["eligible_cells"], ["s5l_inv_1"])
+        self.assertEqual(design["legs"]["pdk_restricted"]["eligible_cells"], ["sg13cmos5l_inv_1"])
+
+    def test_report_requires_a_matching_control_result(self):
+        conclusion = "The control leg `pdk_control` reproduced"
+        self.assertIn(conclusion, rb.render(self.summary))
+        design = self.summary["designs"]["add16"]
+        design["control"]["identical"] = False
+        self.assertNotIn(conclusion, rb.render(self.summary))
+        design["control"] = None
+        self.assertNotIn(conclusion, rb.render(self.summary))
+
+    def test_valid_record_and_normalized_logs(self):
+        self.assertEqual(rb.check_record(self.record), [])
+        for log in self.record.glob("*/*/yosys.log"):
+            self.assertNotIn(str(self.scratch), log.read_text())
+        self.assertEqual(rb.normalize_log(f"ABC: + read_library {self.scratch}/cells.genlib\n", self.scratch),
+                         "ABC: + read_library cells.genlib\n")
+
+    def test_rejects_swapped_legs_with_valid_artifact_hashes(self):
+        design = self.record / "add16"
+        general = design / "pdk_general"
+        restricted = design / "pdk_restricted"
+        spare = design / "spare"
+        general.rename(spare)
+        restricted.rename(general)
+        spare.rename(restricted)
+        legs = self.summary["designs"]["add16"]["legs"]
+        legs["pdk_general"], legs["pdk_restricted"] = legs["pdk_restricted"], legs["pdk_general"]
+        self.save_summary(render=False)
+        self.assert_rejected("add16/pdk_restricted: allowlist differs")
+
+    def test_rejects_wrong_catalog_digest(self):
+        self.summary["catalog"]["sha256"] = "0" * 64
+        self.save_summary()
+        self.assert_rejected("catalog: the path or digest differs")
+
+    def test_rejects_nonexistent_proven_output(self):
+        verdicts = self.summary["designs"]["add16"]["legs"]["project"]["equivalence"]["outputs"]
+        verdicts["nonexistent"] = verdicts.pop("z")
+        self.save_summary()
+        self.assert_rejected("the recorded equivalence differs from the proof log")
+
+    def test_schema_three_report_uses_per_leg_outputs_and_proof_description(self):
+        original = (self.record / "RECORD.md").read_text()
+        self.summary["proof"] = rb.LEGACY_PROOF
+        design = self.summary["designs"]["add16"]
+        for legacy_outputs in (["y"], []):
+            with self.subTest(legacy_outputs=legacy_outputs):
+                design["proven_outputs"] = legacy_outputs
+                self.save_summary()
+                self.assertEqual((self.record / "RECORD.md").read_text(), original)
+                self.assertEqual(rb.check_record(self.record), [])
+
+    def test_rejects_wrong_per_output_proof_description(self):
+        self.summary["settings"]["proof"] = rb.LEGACY_PROOF
+        self.save_summary()
+        self.assert_rejected("proof description differs from the per-output method")
+
+    def test_rejects_high_precision_slack_with_matching_hashes_and_summary(self):
+        # The two endpoint arrivals lose all nine trailing zeros in sta.json.
+        leg = self.summary["designs"]["add16"]["legs"]["project"]
+        out = self.record / "add16/project"
+        transcript = timing_json("2.000000000e-09", "3.000000000e-09", "5.001000000e-09")
+        (out / "openroad.log").write_text(transcript)
+        (out / "sta.json").write_text(json.dumps(shared.report_json(transcript)))
+        for name in ("openroad.log", "sta.json"):
+            leg["artifacts"][name] = shared.sha256(out / name)
+        leg["worst_path"]["slack_ns"] = 5.001
+        self.save_summary()
+        self.assert_rejected("disagrees with slack-derived")
+
+    def test_rejects_wrong_family_delta(self):
+        self.summary["designs"]["add16"]["family_deltas_um2"]["project/pdk_general"]["inv"] = -1000000.0
+        self.save_summary()
+        self.assert_rejected("family area deltas differ from the verified leg areas")
+
+    def test_rejects_edited_report(self):
+        path = self.record / "RECORD.md"
+        path.write_text(path.read_text().replace("| project | 1 | 1.0 |", "| project | 1 | 0.01 |"))
+        self.assert_rejected("RECORD.md differs from the rendered benchmark summary")
+
+
+if __name__ == "__main__":
+    unittest.main()

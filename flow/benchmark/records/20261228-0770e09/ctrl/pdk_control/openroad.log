@@ -1,0 +1,141 @@
+$ openroad -no_init -exit sta.tcl
+
+OpenROAD 26Q3-1510-g6cb3f2b704 
+Features included (+) or not (-): +GPU +GUI +Python
+This program is licensed under the BSD-3 license. See the LICENSE file for details.
+Components of this program may be licensed under more restrictive licenses which must be honored.
+[INFO ODB-0227] LEF file: 0_sg13cmos5l_tech.lef, created 15 layers, 52 vias
+[INFO ODB-0227] LEF file: 1_sg13cmos5l_stdcell.lef, created 84 library cells
+{"checks": [
+{
+  "type": "output_delay",
+  "path_group": "clk",
+  "path_type": "max",
+  "startpoint": "mask[0]",
+  "endpoint": "flags[1]",
+  "source_clock": "clk",
+  "source_clock_edge": "rise",
+  "source_path": [
+    {
+      "instance": "",
+      "cell": "ctrl",
+      "verilog_src": "",
+      "pin": "mask[0]",
+      "arrival": 2.000e-09,
+      "capacitance": 1.081e-14,
+      "slew": 9.660e-11
+    },
+    {
+      "instance": "_38_",
+      "cell": "sg13cmos5l_nand3b_1",
+      "verilog_src": "",
+      "pin": "_38_/A_N",
+      "net": "mask[0]",
+      "arrival": 2.000e-09,
+      "slew": 9.660e-11
+    },
+    {
+      "instance": "_38_",
+      "cell": "sg13cmos5l_nand3b_1",
+      "verilog_src": "",
+      "pin": "_38_/Y",
+      "net": "_04_",
+      "arrival": 2.220e-09,
+      "capacitance": 1.926e-14,
+      "slew": 1.844e-10
+    },
+    {
+      "instance": "_64_",
+      "cell": "sg13cmos5l_xor2_1",
+      "verilog_src": "",
+      "pin": "_64_/A",
+      "net": "_04_",
+      "arrival": 2.220e-09,
+      "slew": 1.844e-10
+    },
+    {
+      "instance": "_64_",
+      "cell": "sg13cmos5l_xor2_1",
+      "verilog_src": "",
+      "pin": "_64_/X",
+      "net": "_25_",
+      "arrival": 2.374e-09,
+      "capacitance": 6.506e-15,
+      "slew": 7.651e-11
+    },
+    {
+      "instance": "_66_",
+      "cell": "sg13cmos5l_xnor2_1",
+      "verilog_src": "",
+      "pin": "_66_/A",
+      "net": "_25_",
+      "arrival": 2.374e-09,
+      "slew": 7.651e-11
+    },
+    {
+      "instance": "_66_",
+      "cell": "sg13cmos5l_xnor2_1",
+      "verilog_src": "",
+      "pin": "_66_/Y",
+      "net": "_27_",
+      "arrival": 2.495e-09,
+      "capacitance": 6.506e-15,
+      "slew": 6.390e-11
+    },
+    {
+      "instance": "_71_",
+      "cell": "sg13cmos5l_xnor2_1",
+      "verilog_src": "",
+      "pin": "_71_/A",
+      "net": "_27_",
+      "arrival": 2.495e-09,
+      "slew": 6.390e-11
+    },
+    {
+      "instance": "_71_",
+      "cell": "sg13cmos5l_xnor2_1",
+      "verilog_src": "",
+      "pin": "_71_/Y",
+      "net": "_32_",
+      "arrival": 2.597e-09,
+      "capacitance": 3.320e-15,
+      "slew": 4.629e-11
+    },
+    {
+      "instance": "_73_",
+      "cell": "sg13cmos5l_o21ai_1",
+      "verilog_src": "",
+      "pin": "_73_/A2",
+      "net": "_32_",
+      "arrival": 2.597e-09,
+      "slew": 4.629e-11
+    },
+    {
+      "instance": "_73_",
+      "cell": "sg13cmos5l_o21ai_1",
+      "verilog_src": "",
+      "pin": "_73_/Y",
+      "net": "flags[1]",
+      "arrival": 2.826e-09,
+      "capacitance": 2.340e-14,
+      "slew": 2.620e-10
+    },
+    {
+      "instance": "",
+      "cell": "ctrl",
+      "verilog_src": "",
+      "pin": "flags[1]",
+      "arrival": 2.826e-09,
+      "slew": 2.620e-10
+    }
+  ],
+  "target_clock": "clk",
+  "target_clock_edge": "rise",
+  "data_arrival_time": 2.826e-09,
+  "crpr": 0.000e+00,
+  "margin": 2.000e-09,
+  "required_time": 8.000e-09,
+  "slack": 5.174e-09
+}
+]
+}

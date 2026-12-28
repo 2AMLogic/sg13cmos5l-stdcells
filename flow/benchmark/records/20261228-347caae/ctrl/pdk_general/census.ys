@@ -1,0 +1,4 @@
+read_verilog flow/build/benchmark/ctrl/pdk_general/cells_blackbox.v flow/build/benchmark/ctrl/pdk_general/ctrl.v
+hierarchy -check -top ctrl
+check -assert
+tee -q -o flow/build/benchmark/ctrl/pdk_general/census.json stat -json

@@ -1,0 +1,4 @@
+read_verilog flow/build/benchmark/mult8x8/project/cells_blackbox.v flow/build/benchmark/mult8x8/project/mult8x8.v
+hierarchy -check -top mult8x8
+check -assert
+tee -q -o flow/build/benchmark/mult8x8/project/census.json stat -json

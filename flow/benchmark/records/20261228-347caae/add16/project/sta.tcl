@@ -1,0 +1,11 @@
+read_lef pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef
+read_lef layout/lef/sg13cmos5l-stdcells.lef
+read_liberty sim/characterize/records/s5l_tt_1p20v_25c.lib
+read_verilog flow/build/benchmark/add16/project/add16.v
+link_design add16
+create_clock -name vclk -period 10.0
+set_input_transition 0.0966 [all_inputs]
+set_load 0.0234 [all_outputs]
+set_input_delay 0.0 -clock vclk [all_inputs]
+set_output_delay 0.0 -clock vclk [all_outputs]
+report_checks -path_delay max -format json

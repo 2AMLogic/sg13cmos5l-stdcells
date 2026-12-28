@@ -1,0 +1,4 @@
+read_verilog flow/build/benchmark/add16/project/cells_blackbox.v flow/build/benchmark/add16/project/add16.v
+hierarchy -check -top add16
+check -assert
+tee -q -o flow/build/benchmark/add16/project/census.json stat -json

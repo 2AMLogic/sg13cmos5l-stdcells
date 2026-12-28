@@ -1,0 +1,15 @@
+read_verilog flow/build/benchmark/pdk_restricted_func.v
+read_verilog flow/build/benchmark/mult8x8/pdk_restricted/mult8x8.v
+hierarchy -check -top mult8x8
+flatten
+proc
+opt_clean
+rename mult8x8 gate
+read_verilog flow/benchmark/designs/mult8x8.v
+proc
+techmap
+opt_clean
+rename mult8x8 gold
+miter -equiv -flatten -make_outcmp gold gate miter
+hierarchy -top miter
+sat -verify -prove cmp_p 1 miter

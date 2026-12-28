@@ -1,0 +1,4 @@
+read_verilog flow/build/benchmark/add16/pdk_restricted/cells_blackbox.v flow/build/benchmark/add16/pdk_restricted/add16.v
+hierarchy -check -top add16
+check -assert
+tee -q -o flow/build/benchmark/add16/pdk_restricted/census.json stat -json

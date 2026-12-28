@@ -1,0 +1,86 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.67+post (git sha1 b8e7da6f40ae8f552c116bf6c359b07c6533e159, Release, GNU /usr/bin/c++ 13.3.0)
+
+-- Executing script file `flow/build/benchmark/ctrl/pdk_control/census.ys' --
+
+1. Executing Verilog-2005 frontend: flow/build/benchmark/ctrl/pdk_control/cells_blackbox.v
+Parsing Verilog input from `flow/build/benchmark/ctrl/pdk_control/cells_blackbox.v' to AST representation.
+Generating RTLIL representation for module `\sg13cmos5l_a21o_1'.
+Generating RTLIL representation for module `\sg13cmos5l_a21o_2'.
+Generating RTLIL representation for module `\sg13cmos5l_a21oi_1'.
+Generating RTLIL representation for module `\sg13cmos5l_a21oi_2'.
+Generating RTLIL representation for module `\sg13cmos5l_a221oi_1'.
+Generating RTLIL representation for module `\sg13cmos5l_a22oi_1'.
+Generating RTLIL representation for module `\sg13cmos5l_and2_1'.
+Generating RTLIL representation for module `\sg13cmos5l_and2_2'.
+Generating RTLIL representation for module `\sg13cmos5l_and3_1'.
+Generating RTLIL representation for module `\sg13cmos5l_and3_2'.
+Generating RTLIL representation for module `\sg13cmos5l_and4_1'.
+Generating RTLIL representation for module `\sg13cmos5l_and4_2'.
+Generating RTLIL representation for module `\sg13cmos5l_buf_1'.
+Generating RTLIL representation for module `\sg13cmos5l_buf_16'.
+Generating RTLIL representation for module `\sg13cmos5l_buf_2'.
+Generating RTLIL representation for module `\sg13cmos5l_buf_4'.
+Generating RTLIL representation for module `\sg13cmos5l_buf_8'.
+Generating RTLIL representation for module `\sg13cmos5l_dlygate4sd1_1'.
+Generating RTLIL representation for module `\sg13cmos5l_dlygate4sd2_1'.
+Generating RTLIL representation for module `\sg13cmos5l_dlygate4sd3_1'.
+Generating RTLIL representation for module `\sg13cmos5l_inv_1'.
+Generating RTLIL representation for module `\sg13cmos5l_inv_16'.
+Generating RTLIL representation for module `\sg13cmos5l_inv_2'.
+Generating RTLIL representation for module `\sg13cmos5l_inv_4'.
+Generating RTLIL representation for module `\sg13cmos5l_inv_8'.
+Generating RTLIL representation for module `\sg13cmos5l_mux2_1'.
+Generating RTLIL representation for module `\sg13cmos5l_mux2_2'.
+Generating RTLIL representation for module `\sg13cmos5l_mux4_1'.
+Generating RTLIL representation for module `\sg13cmos5l_nand2_1'.
+Generating RTLIL representation for module `\sg13cmos5l_nand2_2'.
+Generating RTLIL representation for module `\sg13cmos5l_nand2b_1'.
+Generating RTLIL representation for module `\sg13cmos5l_nand2b_2'.
+Generating RTLIL representation for module `\sg13cmos5l_nand3_1'.
+Generating RTLIL representation for module `\sg13cmos5l_nand3b_1'.
+Generating RTLIL representation for module `\sg13cmos5l_nand4_1'.
+Generating RTLIL representation for module `\sg13cmos5l_nor2_1'.
+Generating RTLIL representation for module `\sg13cmos5l_nor2_2'.
+Generating RTLIL representation for module `\sg13cmos5l_nor2b_1'.
+Generating RTLIL representation for module `\sg13cmos5l_nor2b_2'.
+Generating RTLIL representation for module `\sg13cmos5l_nor3_1'.
+Generating RTLIL representation for module `\sg13cmos5l_nor3_2'.
+Generating RTLIL representation for module `\sg13cmos5l_nor4_1'.
+Generating RTLIL representation for module `\sg13cmos5l_nor4_2'.
+Generating RTLIL representation for module `\sg13cmos5l_o21ai_1'.
+Generating RTLIL representation for module `\sg13cmos5l_or2_1'.
+Generating RTLIL representation for module `\sg13cmos5l_or2_2'.
+Generating RTLIL representation for module `\sg13cmos5l_or3_1'.
+Generating RTLIL representation for module `\sg13cmos5l_or3_2'.
+Generating RTLIL representation for module `\sg13cmos5l_or4_1'.
+Generating RTLIL representation for module `\sg13cmos5l_or4_2'.
+Generating RTLIL representation for module `\sg13cmos5l_xnor2_1'.
+Generating RTLIL representation for module `\sg13cmos5l_xor2_1'.
+Successfully finished Verilog frontend.
+
+2. Executing Verilog-2005 frontend: flow/build/benchmark/ctrl/pdk_control/ctrl.v
+Parsing Verilog input from `flow/build/benchmark/ctrl/pdk_control/ctrl.v' to AST representation.
+Generating RTLIL representation for module `\ctrl'.
+Successfully finished Verilog frontend.
+
+3. Executing HIERARCHY pass (managing design hierarchy).
+
+3.1. Analyzing design hierarchy..
+Top module:  \ctrl
+
+3.2. Analyzing design hierarchy..
+Top module:  \ctrl
+Removed 0 unused modules.
+
+4. Executing CHECK pass (checking for obvious problems).
+Checking module ctrl...
+Found and reported 0 problems.
+End of script. Logfile hash: 7acca0083b, time: 0.00s, user: 0.00s, system: 0.00s, MEM: 24.31 MB peak
+Yosys 0.67+post (git sha1 b8e7da6f40ae8f552c116bf6c359b07c6533e159, Release, GNU /usr/bin/c++ 13.3.0)
+Time spent: 90% 3x read_verilog (0 sec), 3% 1x hierarchy (0 sec), ...
