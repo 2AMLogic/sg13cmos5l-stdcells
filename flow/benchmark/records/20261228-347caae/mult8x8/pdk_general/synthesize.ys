@@ -1,0 +1,6 @@
+read_verilog flow/benchmark/designs/mult8x8.v
+hierarchy -check -top mult8x8
+synth -top mult8x8 -noabc
+abc -genlib flow/build/benchmark/pdk_general.genlib
+opt_clean
+write_verilog -noattr flow/build/benchmark/mult8x8/pdk_general/mult8x8.v

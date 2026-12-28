@@ -1,0 +1,75 @@
+{
+   "creator": "Yosys 0.67+post (git sha1 b8e7da6f40ae8f552c116bf6c359b07c6533e159, Release, GNU /usr/bin/c++ 13.3.0)",
+   "invocation": "stat -json ",
+   "modules": {
+      "\\mult8x8": {
+         "num_wires":         347,
+         "num_wire_bits":     376,
+         "num_pub_wires":     347,
+         "num_pub_wire_bits": 376,
+         "num_ports":         3,
+         "num_port_bits":     32,
+         "num_memories":      0,
+         "num_memory_bits":   0,
+         "num_processes":     0,
+         "num_cells":         360,
+         "num_submodules":       0,
+         "num_cells_by_type": {
+            "s5l_a21o_1": 6,
+            "s5l_a21oi_1": 16,
+            "s5l_a22oi_1": 15,
+            "s5l_and2_1": 14,
+            "s5l_and3_1": 3,
+            "s5l_and4_1": 2,
+            "s5l_inv_1": 28,
+            "s5l_nand2_1": 62,
+            "s5l_nand2b_1": 9,
+            "s5l_nand3_1": 20,
+            "s5l_nand4_1": 1,
+            "s5l_nor2_1": 62,
+            "s5l_nor2b_1": 11,
+            "s5l_nor3_1": 13,
+            "s5l_o21ai_1": 19,
+            "s5l_or2_1": 1,
+            "s5l_or3_1": 4,
+            "s5l_xnor2_1": 67,
+            "s5l_xor2_1": 7
+         }
+      }
+   },
+      "design": {
+         "num_wires":         347,
+         "num_wire_bits":     376,
+         "num_pub_wires":     347,
+         "num_pub_wire_bits": 376,
+         "num_ports":         3,
+         "num_port_bits":     32,
+         "num_memories":      0,
+         "num_memory_bits":   0,
+         "num_processes":     0,
+         "num_cells":         360,
+         "num_submodules":       0,
+         "num_cells_by_type": {
+            "s5l_a21o_1": 6,
+            "s5l_a21oi_1": 16,
+            "s5l_a22oi_1": 15,
+            "s5l_and2_1": 14,
+            "s5l_and3_1": 3,
+            "s5l_and4_1": 2,
+            "s5l_inv_1": 28,
+            "s5l_nand2_1": 62,
+            "s5l_nand2b_1": 9,
+            "s5l_nand3_1": 20,
+            "s5l_nand4_1": 1,
+            "s5l_nor2_1": 62,
+            "s5l_nor2b_1": 11,
+            "s5l_nor3_1": 13,
+            "s5l_o21ai_1": 19,
+            "s5l_or2_1": 1,
+            "s5l_or3_1": 4,
+            "s5l_xnor2_1": 67,
+            "s5l_xor2_1": 7
+         }
+      }
+}
+

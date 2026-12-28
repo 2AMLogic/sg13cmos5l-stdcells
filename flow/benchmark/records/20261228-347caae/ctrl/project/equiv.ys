@@ -1,0 +1,15 @@
+read_verilog flow/build/benchmark/project_func.v
+read_verilog flow/build/benchmark/ctrl/project/ctrl.v
+hierarchy -check -top ctrl
+flatten
+proc
+opt_clean
+rename ctrl gate
+read_verilog flow/benchmark/designs/ctrl.v
+proc
+techmap
+opt_clean
+rename ctrl gold
+miter -equiv -flatten -make_outcmp gold gate miter
+hierarchy -top miter
+sat -verify -prove cmp_grant 1 -prove cmp_valid 1 -prove cmp_flags 1 miter

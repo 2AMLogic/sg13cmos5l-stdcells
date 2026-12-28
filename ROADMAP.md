@@ -117,8 +117,14 @@ Unblocked by a named item below, in dependency order.
 Direction, each with the question that comes first.
 
 - **Synthesis benchmark against `sg13cmos5l_stdcell`** (inside T1: item 8,
-  #30). Which designs? The spec leaves them to the benchmark issue and
-  requires purely combinational designs while sequential cells are deferred.
+  #30). The synthesis-stage comparison came first (#352, recorded
+  2026-12-28 in [`flow/benchmark/records/`](flow/benchmark/records/)):
+  three purely combinational designs, and on the committed views this
+  library is about 2x the PDK's area at 0.63-0.71x its delay, labeled a
+  preliminary result. The open questions are the routed comparison and
+  whether the design set should grow before it; the spec leaves the designs
+  to the benchmark issue and requires purely combinational designs while
+  sequential cells are deferred.
 - **8-track row on this metal stack.** Does a 3.36 µm row with Metal1-only
   routing give every pin a routing-grid point, or does the 3.78 µm fallback
   apply? Answered by the generated cells and the benchmark's routability.

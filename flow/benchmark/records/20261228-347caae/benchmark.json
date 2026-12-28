@@ -1,0 +1,1649 @@
+{
+  "area_basis": "LEF WIDTH x HEIGHT per instance; the mapper's area is the same quantity",
+  "designs": {
+    "add16": {
+      "comparisons": {
+        "pdk_control_over_pdk_general": {
+          "area_delta_um2": 0.0,
+          "largest_area_deltas_by_family_um2": {
+            "a21oi": 0.0,
+            "a221oi": 0.0,
+            "nor2": 0.0,
+            "nor3": 0.0,
+            "o21ai": 0.0
+          },
+          "meets_target": {
+            "area": true,
+            "delay": true
+          },
+          "over": "pdk_general",
+          "ratios": {
+            "area": 1.0,
+            "delay": 1.0,
+            "instances": 1.0
+          }
+        },
+        "pdk_general_over_pdk_restricted": {
+          "area_delta_um2": 0.0,
+          "largest_area_deltas_by_family_um2": {
+            "a21oi": 0.0,
+            "a221oi": 0.0,
+            "nor2": 0.0,
+            "nor3": 0.0,
+            "o21ai": 0.0
+          },
+          "meets_target": {
+            "area": true,
+            "delay": true
+          },
+          "over": "pdk_restricted",
+          "ratios": {
+            "area": 1.0,
+            "delay": 1.0,
+            "instances": 1.0
+          }
+        },
+        "project_over_pdk_general": {
+          "area_delta_um2": 899.7408,
+          "largest_area_deltas_by_family_um2": {
+            "a21oi": 92.9376,
+            "inv": 71.9712,
+            "nand2": 254.016,
+            "nor2": 121.5648,
+            "xnor2": 232.4448
+          },
+          "meets_target": {
+            "area": false,
+            "delay": true
+          },
+          "over": "pdk_general",
+          "ratios": {
+            "area": 2.0619,
+            "delay": 0.7139,
+            "instances": 1.2683
+          }
+        },
+        "project_over_pdk_restricted": {
+          "area_delta_um2": 899.7408,
+          "largest_area_deltas_by_family_um2": {
+            "a21oi": 92.9376,
+            "inv": 71.9712,
+            "nand2": 254.016,
+            "nor2": 121.5648,
+            "xnor2": 232.4448
+          },
+          "meets_target": {
+            "area": false,
+            "delay": true
+          },
+          "over": "pdk_restricted",
+          "ratios": {
+            "area": 2.0619,
+            "delay": 0.7139,
+            "instances": 1.2683
+          }
+        }
+      },
+      "legs": {
+        "pdk_control": {
+          "area_by_family_um2": {
+            "a21o": 50.8032,
+            "a21oi": 45.36,
+            "a221oi": 14.5152,
+            "and2": 72.576,
+            "nand2": 101.6064,
+            "nand2b": 36.288,
+            "nand3": 45.36,
+            "nor2": 43.5456,
+            "nor2b": 9.072,
+            "nor3": 9.072,
+            "o21ai": 45.36,
+            "or2": 54.432,
+            "xnor2": 217.728,
+            "xor2": 101.6064
+          },
+          "area_by_type_um2": {
+            "sg13cmos5l_a21o_1": 50.8032,
+            "sg13cmos5l_a21oi_1": 45.36,
+            "sg13cmos5l_a221oi_1": 14.5152,
+            "sg13cmos5l_and2_1": 72.576,
+            "sg13cmos5l_nand2_1": 101.6064,
+            "sg13cmos5l_nand2b_1": 36.288,
+            "sg13cmos5l_nand3_1": 45.36,
+            "sg13cmos5l_nor2_1": 43.5456,
+            "sg13cmos5l_nor2b_1": 9.072,
+            "sg13cmos5l_nor3_1": 9.072,
+            "sg13cmos5l_o21ai_1": 45.36,
+            "sg13cmos5l_or2_1": 54.432,
+            "sg13cmos5l_xnor2_1": 217.728,
+            "sg13cmos5l_xor2_1": 101.6064
+          },
+          "area_um2": 847.3248,
+          "equivalence": {
+            "cout": "proven",
+            "sum": "proven"
+          },
+          "instance_count": 82,
+          "instance_counts_by_type": {
+            "sg13cmos5l_a21o_1": 4,
+            "sg13cmos5l_a21oi_1": 5,
+            "sg13cmos5l_a221oi_1": 1,
+            "sg13cmos5l_and2_1": 8,
+            "sg13cmos5l_nand2_1": 14,
+            "sg13cmos5l_nand2b_1": 4,
+            "sg13cmos5l_nand3_1": 5,
+            "sg13cmos5l_nor2_1": 6,
+            "sg13cmos5l_nor2b_1": 1,
+            "sg13cmos5l_nor3_1": 1,
+            "sg13cmos5l_o21ai_1": 5,
+            "sg13cmos5l_or2_1": 6,
+            "sg13cmos5l_xnor2_1": 15,
+            "sg13cmos5l_xor2_1": 7
+          },
+          "lef": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+          "lef_sha256": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219",
+          "liberty": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+          "liberty_sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad",
+          "netlist": "flow/benchmark/records/20261228-347caae/add16/pdk_control/add16.v",
+          "netlist_sha256": "7d196fdcbbce574dbd709409cbff775a64382a31feea1578f3a569c08ce4b7d5",
+          "worst_input_to_output_delay": {
+            "delay_ns": 2.153,
+            "endpoint": "sum[15]",
+            "stages": 17,
+            "startpoint": "a[0]"
+          }
+        },
+        "pdk_general": {
+          "area_by_family_um2": {
+            "a21o": 50.8032,
+            "a21oi": 45.36,
+            "a221oi": 14.5152,
+            "and2": 72.576,
+            "nand2": 101.6064,
+            "nand2b": 36.288,
+            "nand3": 45.36,
+            "nor2": 43.5456,
+            "nor2b": 9.072,
+            "nor3": 9.072,
+            "o21ai": 45.36,
+            "or2": 54.432,
+            "xnor2": 217.728,
+            "xor2": 101.6064
+          },
+          "area_by_type_um2": {
+            "sg13cmos5l_a21o_1": 50.8032,
+            "sg13cmos5l_a21oi_1": 45.36,
+            "sg13cmos5l_a221oi_1": 14.5152,
+            "sg13cmos5l_and2_1": 72.576,
+            "sg13cmos5l_nand2_1": 101.6064,
+            "sg13cmos5l_nand2b_1": 36.288,
+            "sg13cmos5l_nand3_1": 45.36,
+            "sg13cmos5l_nor2_1": 43.5456,
+            "sg13cmos5l_nor2b_1": 9.072,
+            "sg13cmos5l_nor3_1": 9.072,
+            "sg13cmos5l_o21ai_1": 45.36,
+            "sg13cmos5l_or2_1": 54.432,
+            "sg13cmos5l_xnor2_1": 217.728,
+            "sg13cmos5l_xor2_1": 101.6064
+          },
+          "area_um2": 847.3248,
+          "equivalence": {
+            "cout": "proven",
+            "sum": "proven"
+          },
+          "instance_count": 82,
+          "instance_counts_by_type": {
+            "sg13cmos5l_a21o_1": 4,
+            "sg13cmos5l_a21oi_1": 5,
+            "sg13cmos5l_a221oi_1": 1,
+            "sg13cmos5l_and2_1": 8,
+            "sg13cmos5l_nand2_1": 14,
+            "sg13cmos5l_nand2b_1": 4,
+            "sg13cmos5l_nand3_1": 5,
+            "sg13cmos5l_nor2_1": 6,
+            "sg13cmos5l_nor2b_1": 1,
+            "sg13cmos5l_nor3_1": 1,
+            "sg13cmos5l_o21ai_1": 5,
+            "sg13cmos5l_or2_1": 6,
+            "sg13cmos5l_xnor2_1": 15,
+            "sg13cmos5l_xor2_1": 7
+          },
+          "lef": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+          "lef_sha256": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219",
+          "liberty": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+          "liberty_sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad",
+          "netlist": "flow/benchmark/records/20261228-347caae/add16/pdk_general/add16.v",
+          "netlist_sha256": "7d196fdcbbce574dbd709409cbff775a64382a31feea1578f3a569c08ce4b7d5",
+          "worst_input_to_output_delay": {
+            "delay_ns": 2.153,
+            "endpoint": "sum[15]",
+            "stages": 17,
+            "startpoint": "a[0]"
+          }
+        },
+        "pdk_restricted": {
+          "area_by_family_um2": {
+            "a21o": 50.8032,
+            "a21oi": 45.36,
+            "a221oi": 14.5152,
+            "and2": 72.576,
+            "nand2": 101.6064,
+            "nand2b": 36.288,
+            "nand3": 45.36,
+            "nor2": 43.5456,
+            "nor2b": 9.072,
+            "nor3": 9.072,
+            "o21ai": 45.36,
+            "or2": 54.432,
+            "xnor2": 217.728,
+            "xor2": 101.6064
+          },
+          "area_by_type_um2": {
+            "sg13cmos5l_a21o_1": 50.8032,
+            "sg13cmos5l_a21oi_1": 45.36,
+            "sg13cmos5l_a221oi_1": 14.5152,
+            "sg13cmos5l_and2_1": 72.576,
+            "sg13cmos5l_nand2_1": 101.6064,
+            "sg13cmos5l_nand2b_1": 36.288,
+            "sg13cmos5l_nand3_1": 45.36,
+            "sg13cmos5l_nor2_1": 43.5456,
+            "sg13cmos5l_nor2b_1": 9.072,
+            "sg13cmos5l_nor3_1": 9.072,
+            "sg13cmos5l_o21ai_1": 45.36,
+            "sg13cmos5l_or2_1": 54.432,
+            "sg13cmos5l_xnor2_1": 217.728,
+            "sg13cmos5l_xor2_1": 101.6064
+          },
+          "area_um2": 847.3248,
+          "equivalence": {
+            "cout": "proven",
+            "sum": "proven"
+          },
+          "instance_count": 82,
+          "instance_counts_by_type": {
+            "sg13cmos5l_a21o_1": 4,
+            "sg13cmos5l_a21oi_1": 5,
+            "sg13cmos5l_a221oi_1": 1,
+            "sg13cmos5l_and2_1": 8,
+            "sg13cmos5l_nand2_1": 14,
+            "sg13cmos5l_nand2b_1": 4,
+            "sg13cmos5l_nand3_1": 5,
+            "sg13cmos5l_nor2_1": 6,
+            "sg13cmos5l_nor2b_1": 1,
+            "sg13cmos5l_nor3_1": 1,
+            "sg13cmos5l_o21ai_1": 5,
+            "sg13cmos5l_or2_1": 6,
+            "sg13cmos5l_xnor2_1": 15,
+            "sg13cmos5l_xor2_1": 7
+          },
+          "lef": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+          "lef_sha256": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219",
+          "liberty": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+          "liberty_sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad",
+          "netlist": "flow/benchmark/records/20261228-347caae/add16/pdk_restricted/add16.v",
+          "netlist_sha256": "7d196fdcbbce574dbd709409cbff775a64382a31feea1578f3a569c08ce4b7d5",
+          "worst_input_to_output_delay": {
+            "delay_ns": 2.153,
+            "endpoint": "sum[15]",
+            "stages": 17,
+            "startpoint": "a[0]"
+          }
+        },
+        "project": {
+          "area_by_family_um2": {
+            "a21o": 50.8032,
+            "a21oi": 138.2976,
+            "a221oi": 32.4576,
+            "and2": 55.0368,
+            "and3": 21.168,
+            "inv": 71.9712,
+            "nand2": 355.6224,
+            "nand2b": 18.3456,
+            "nand3": 77.616,
+            "nor2": 165.1104,
+            "nor2b": 18.3456,
+            "nor3": 15.5232,
+            "o21ai": 98.784,
+            "or2": 110.0736,
+            "or3": 21.168,
+            "xnor2": 450.1728,
+            "xor2": 46.5696
+          },
+          "area_by_type_um2": {
+            "s5l_a21o_1": 50.8032,
+            "s5l_a21oi_1": 138.2976,
+            "s5l_a221oi_1": 32.4576,
+            "s5l_and2_1": 55.0368,
+            "s5l_and3_1": 21.168,
+            "s5l_inv_1": 71.9712,
+            "s5l_nand2_1": 355.6224,
+            "s5l_nand2b_1": 18.3456,
+            "s5l_nand3_1": 77.616,
+            "s5l_nor2_1": 165.1104,
+            "s5l_nor2b_1": 18.3456,
+            "s5l_nor3_1": 15.5232,
+            "s5l_o21ai_1": 98.784,
+            "s5l_or2_1": 110.0736,
+            "s5l_or3_1": 21.168,
+            "s5l_xnor2_1": 450.1728,
+            "s5l_xor2_1": 46.5696
+          },
+          "area_um2": 1747.0656,
+          "equivalence": {
+            "cout": "proven",
+            "sum": "proven"
+          },
+          "instance_count": 104,
+          "instance_counts_by_type": {
+            "s5l_a21o_1": 2,
+            "s5l_a21oi_1": 7,
+            "s5l_a221oi_1": 1,
+            "s5l_and2_1": 3,
+            "s5l_and3_1": 1,
+            "s5l_inv_1": 17,
+            "s5l_nand2_1": 28,
+            "s5l_nand2b_1": 1,
+            "s5l_nand3_1": 5,
+            "s5l_nor2_1": 13,
+            "s5l_nor2b_1": 1,
+            "s5l_nor3_1": 1,
+            "s5l_o21ai_1": 5,
+            "s5l_or2_1": 6,
+            "s5l_or3_1": 1,
+            "s5l_xnor2_1": 11,
+            "s5l_xor2_1": 1
+          },
+          "lef": "layout/lef/sg13cmos5l-stdcells.lef",
+          "lef_sha256": "12b056a096e03a7b9ade4acbffff26878c8bab360f454fa39f8146af2f3ec471",
+          "liberty": "sim/characterize/records/s5l_tt_1p20v_25c.lib",
+          "liberty_sha256": "5b80e2acda6e43356fdbe0fc8ae7ed9f95c26a77363d429bb45f95642acc6843",
+          "netlist": "flow/benchmark/records/20261228-347caae/add16/project/add16.v",
+          "netlist_sha256": "021d97fbe92f7dc3ac2b535d32f217cc012f9c6904e60937ad18fbe3a44be955",
+          "worst_input_to_output_delay": {
+            "delay_ns": 1.537,
+            "endpoint": "sum[15]",
+            "stages": 17,
+            "startpoint": "b[0]"
+          }
+        }
+      },
+      "rtl": {
+        "path": "flow/benchmark/designs/add16.v",
+        "sha256": "4d16d1cc65d9de97085ef3372aa6668ca26e398aea42cd03e42b836e52350525"
+      },
+      "why": "arithmetic carry logic: a 16-bit adder, whose carry ripple is a long, mostly linear chain of XOR/XNOR and 2-3-input stages, so per-stage delay dominates"
+    },
+    "ctrl": {
+      "comparisons": {
+        "pdk_control_over_pdk_general": {
+          "area_delta_um2": 0.0,
+          "largest_area_deltas_by_family_um2": {
+            "a21oi": 0.0,
+            "nand3b": 0.0,
+            "nor2": 0.0,
+            "o21ai": 0.0,
+            "or3": 0.0
+          },
+          "meets_target": {
+            "area": true,
+            "delay": true
+          },
+          "over": "pdk_general",
+          "ratios": {
+            "area": 1.0,
+            "delay": 1.0,
+            "instances": 1.0
+          }
+        },
+        "pdk_general_over_pdk_restricted": {
+          "area_delta_um2": 0.0,
+          "largest_area_deltas_by_family_um2": {
+            "a21oi": 0.0,
+            "nand3b": 0.0,
+            "nor2": 0.0,
+            "o21ai": 0.0,
+            "or3": 0.0
+          },
+          "meets_target": {
+            "area": true,
+            "delay": true
+          },
+          "over": "pdk_restricted",
+          "ratios": {
+            "area": 1.0,
+            "delay": 1.0,
+            "instances": 1.0
+          }
+        },
+        "project_over_pdk_general": {
+          "area_delta_um2": 444.3264,
+          "largest_area_deltas_by_family_um2": {
+            "mux2": 60.8832,
+            "nand2": 56.2464,
+            "nor2": 68.9472,
+            "nor3": 62.0928,
+            "xnor2": 146.5632
+          },
+          "meets_target": {
+            "area": false,
+            "delay": true
+          },
+          "over": "pdk_general",
+          "ratios": {
+            "area": 2.0741,
+            "delay": 0.6744,
+            "instances": 1.125
+          }
+        },
+        "project_over_pdk_restricted": {
+          "area_delta_um2": 444.3264,
+          "largest_area_deltas_by_family_um2": {
+            "mux2": 60.8832,
+            "nand2": 56.2464,
+            "nor2": 68.9472,
+            "nor3": 62.0928,
+            "xnor2": 146.5632
+          },
+          "meets_target": {
+            "area": false,
+            "delay": true
+          },
+          "over": "pdk_restricted",
+          "ratios": {
+            "area": 2.0741,
+            "delay": 0.6744,
+            "instances": 1.125
+          }
+        }
+      },
+      "legs": {
+        "pdk_control": {
+          "area_by_family_um2": {
+            "a21oi": 9.072,
+            "a22oi": 10.8864,
+            "and2": 18.144,
+            "inv": 5.4432,
+            "mux2": 18.144,
+            "nand2": 58.0608,
+            "nand2b": 27.216,
+            "nand3": 45.36,
+            "nand3b": 63.504,
+            "nor2": 7.2576,
+            "nor2b": 18.144,
+            "o21ai": 18.144,
+            "or3": 12.7008,
+            "xnor2": 58.0608,
+            "xor2": 43.5456
+          },
+          "area_by_type_um2": {
+            "sg13cmos5l_a21oi_1": 9.072,
+            "sg13cmos5l_a22oi_1": 10.8864,
+            "sg13cmos5l_and2_1": 18.144,
+            "sg13cmos5l_inv_1": 5.4432,
+            "sg13cmos5l_mux2_1": 18.144,
+            "sg13cmos5l_nand2_1": 58.0608,
+            "sg13cmos5l_nand2b_1": 27.216,
+            "sg13cmos5l_nand3_1": 45.36,
+            "sg13cmos5l_nand3b_1": 63.504,
+            "sg13cmos5l_nor2_1": 7.2576,
+            "sg13cmos5l_nor2b_1": 18.144,
+            "sg13cmos5l_o21ai_1": 18.144,
+            "sg13cmos5l_or3_1": 12.7008,
+            "sg13cmos5l_xnor2_1": 58.0608,
+            "sg13cmos5l_xor2_1": 43.5456
+          },
+          "area_um2": 413.6832,
+          "equivalence": {
+            "flags": "proven",
+            "grant": "proven",
+            "valid": "proven"
+          },
+          "instance_count": 40,
+          "instance_counts_by_type": {
+            "sg13cmos5l_a21oi_1": 1,
+            "sg13cmos5l_a22oi_1": 1,
+            "sg13cmos5l_and2_1": 2,
+            "sg13cmos5l_inv_1": 1,
+            "sg13cmos5l_mux2_1": 1,
+            "sg13cmos5l_nand2_1": 8,
+            "sg13cmos5l_nand2b_1": 3,
+            "sg13cmos5l_nand3_1": 5,
+            "sg13cmos5l_nand3b_1": 5,
+            "sg13cmos5l_nor2_1": 1,
+            "sg13cmos5l_nor2b_1": 2,
+            "sg13cmos5l_o21ai_1": 2,
+            "sg13cmos5l_or3_1": 1,
+            "sg13cmos5l_xnor2_1": 4,
+            "sg13cmos5l_xor2_1": 3
+          },
+          "lef": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+          "lef_sha256": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219",
+          "liberty": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+          "liberty_sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad",
+          "netlist": "flow/benchmark/records/20261228-347caae/ctrl/pdk_control/ctrl.v",
+          "netlist_sha256": "d74a733f1637caf20f7ab3f92784c814f6b248b6a1c74ebf7f3f259e26e6571e",
+          "worst_input_to_output_delay": {
+            "delay_ns": 0.8262,
+            "endpoint": "flags[1]",
+            "stages": 5,
+            "startpoint": "mask[0]"
+          }
+        },
+        "pdk_general": {
+          "area_by_family_um2": {
+            "a21oi": 9.072,
+            "a22oi": 10.8864,
+            "and2": 18.144,
+            "inv": 5.4432,
+            "mux2": 18.144,
+            "nand2": 58.0608,
+            "nand2b": 27.216,
+            "nand3": 45.36,
+            "nand3b": 63.504,
+            "nor2": 7.2576,
+            "nor2b": 18.144,
+            "o21ai": 18.144,
+            "or3": 12.7008,
+            "xnor2": 58.0608,
+            "xor2": 43.5456
+          },
+          "area_by_type_um2": {
+            "sg13cmos5l_a21oi_1": 9.072,
+            "sg13cmos5l_a22oi_1": 10.8864,
+            "sg13cmos5l_and2_1": 18.144,
+            "sg13cmos5l_inv_1": 5.4432,
+            "sg13cmos5l_mux2_1": 18.144,
+            "sg13cmos5l_nand2_1": 58.0608,
+            "sg13cmos5l_nand2b_1": 27.216,
+            "sg13cmos5l_nand3_1": 45.36,
+            "sg13cmos5l_nand3b_1": 63.504,
+            "sg13cmos5l_nor2_1": 7.2576,
+            "sg13cmos5l_nor2b_1": 18.144,
+            "sg13cmos5l_o21ai_1": 18.144,
+            "sg13cmos5l_or3_1": 12.7008,
+            "sg13cmos5l_xnor2_1": 58.0608,
+            "sg13cmos5l_xor2_1": 43.5456
+          },
+          "area_um2": 413.6832,
+          "equivalence": {
+            "flags": "proven",
+            "grant": "proven",
+            "valid": "proven"
+          },
+          "instance_count": 40,
+          "instance_counts_by_type": {
+            "sg13cmos5l_a21oi_1": 1,
+            "sg13cmos5l_a22oi_1": 1,
+            "sg13cmos5l_and2_1": 2,
+            "sg13cmos5l_inv_1": 1,
+            "sg13cmos5l_mux2_1": 1,
+            "sg13cmos5l_nand2_1": 8,
+            "sg13cmos5l_nand2b_1": 3,
+            "sg13cmos5l_nand3_1": 5,
+            "sg13cmos5l_nand3b_1": 5,
+            "sg13cmos5l_nor2_1": 1,
+            "sg13cmos5l_nor2b_1": 2,
+            "sg13cmos5l_o21ai_1": 2,
+            "sg13cmos5l_or3_1": 1,
+            "sg13cmos5l_xnor2_1": 4,
+            "sg13cmos5l_xor2_1": 3
+          },
+          "lef": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+          "lef_sha256": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219",
+          "liberty": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+          "liberty_sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad",
+          "netlist": "flow/benchmark/records/20261228-347caae/ctrl/pdk_general/ctrl.v",
+          "netlist_sha256": "d74a733f1637caf20f7ab3f92784c814f6b248b6a1c74ebf7f3f259e26e6571e",
+          "worst_input_to_output_delay": {
+            "delay_ns": 0.8262,
+            "endpoint": "flags[1]",
+            "stages": 5,
+            "startpoint": "mask[0]"
+          }
+        },
+        "pdk_restricted": {
+          "area_by_family_um2": {
+            "a21oi": 9.072,
+            "a22oi": 10.8864,
+            "and2": 18.144,
+            "inv": 5.4432,
+            "mux2": 18.144,
+            "nand2": 58.0608,
+            "nand2b": 27.216,
+            "nand3": 45.36,
+            "nand3b": 63.504,
+            "nor2": 7.2576,
+            "nor2b": 18.144,
+            "o21ai": 18.144,
+            "or3": 12.7008,
+            "xnor2": 58.0608,
+            "xor2": 43.5456
+          },
+          "area_by_type_um2": {
+            "sg13cmos5l_a21oi_1": 9.072,
+            "sg13cmos5l_a22oi_1": 10.8864,
+            "sg13cmos5l_and2_1": 18.144,
+            "sg13cmos5l_inv_1": 5.4432,
+            "sg13cmos5l_mux2_1": 18.144,
+            "sg13cmos5l_nand2_1": 58.0608,
+            "sg13cmos5l_nand2b_1": 27.216,
+            "sg13cmos5l_nand3_1": 45.36,
+            "sg13cmos5l_nand3b_1": 63.504,
+            "sg13cmos5l_nor2_1": 7.2576,
+            "sg13cmos5l_nor2b_1": 18.144,
+            "sg13cmos5l_o21ai_1": 18.144,
+            "sg13cmos5l_or3_1": 12.7008,
+            "sg13cmos5l_xnor2_1": 58.0608,
+            "sg13cmos5l_xor2_1": 43.5456
+          },
+          "area_um2": 413.6832,
+          "equivalence": {
+            "flags": "proven",
+            "grant": "proven",
+            "valid": "proven"
+          },
+          "instance_count": 40,
+          "instance_counts_by_type": {
+            "sg13cmos5l_a21oi_1": 1,
+            "sg13cmos5l_a22oi_1": 1,
+            "sg13cmos5l_and2_1": 2,
+            "sg13cmos5l_inv_1": 1,
+            "sg13cmos5l_mux2_1": 1,
+            "sg13cmos5l_nand2_1": 8,
+            "sg13cmos5l_nand2b_1": 3,
+            "sg13cmos5l_nand3_1": 5,
+            "sg13cmos5l_nand3b_1": 5,
+            "sg13cmos5l_nor2_1": 1,
+            "sg13cmos5l_nor2b_1": 2,
+            "sg13cmos5l_o21ai_1": 2,
+            "sg13cmos5l_or3_1": 1,
+            "sg13cmos5l_xnor2_1": 4,
+            "sg13cmos5l_xor2_1": 3
+          },
+          "lef": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+          "lef_sha256": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219",
+          "liberty": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+          "liberty_sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad",
+          "netlist": "flow/benchmark/records/20261228-347caae/ctrl/pdk_restricted/ctrl.v",
+          "netlist_sha256": "d74a733f1637caf20f7ab3f92784c814f6b248b6a1c74ebf7f3f259e26e6571e",
+          "worst_input_to_output_delay": {
+            "delay_ns": 0.8262,
+            "endpoint": "flags[1]",
+            "stages": 5,
+            "startpoint": "mask[0]"
+          }
+        },
+        "project": {
+          "area_by_family_um2": {
+            "a21oi": 19.7568,
+            "and2": 18.3456,
+            "inv": 16.9344,
+            "mux2": 79.0272,
+            "nand2": 114.3072,
+            "nand2b": 18.3456,
+            "nand3": 77.616,
+            "nand3b": 84.672,
+            "nor2": 76.2048,
+            "nor3": 62.0928,
+            "o21ai": 39.5136,
+            "xnor2": 204.624,
+            "xor2": 46.5696
+          },
+          "area_by_type_um2": {
+            "s5l_a21oi_1": 19.7568,
+            "s5l_and2_1": 18.3456,
+            "s5l_inv_1": 16.9344,
+            "s5l_mux2_1": 79.0272,
+            "s5l_nand2_1": 114.3072,
+            "s5l_nand2b_1": 18.3456,
+            "s5l_nand3_1": 77.616,
+            "s5l_nand3b_1": 84.672,
+            "s5l_nor2_1": 76.2048,
+            "s5l_nor3_1": 62.0928,
+            "s5l_o21ai_1": 39.5136,
+            "s5l_xnor2_1": 204.624,
+            "s5l_xor2_1": 46.5696
+          },
+          "area_um2": 858.0096,
+          "equivalence": {
+            "flags": "proven",
+            "grant": "proven",
+            "valid": "proven"
+          },
+          "instance_count": 45,
+          "instance_counts_by_type": {
+            "s5l_a21oi_1": 1,
+            "s5l_and2_1": 1,
+            "s5l_inv_1": 4,
+            "s5l_mux2_1": 2,
+            "s5l_nand2_1": 9,
+            "s5l_nand2b_1": 1,
+            "s5l_nand3_1": 5,
+            "s5l_nand3b_1": 4,
+            "s5l_nor2_1": 6,
+            "s5l_nor3_1": 4,
+            "s5l_o21ai_1": 2,
+            "s5l_xnor2_1": 5,
+            "s5l_xor2_1": 1
+          },
+          "lef": "layout/lef/sg13cmos5l-stdcells.lef",
+          "lef_sha256": "12b056a096e03a7b9ade4acbffff26878c8bab360f454fa39f8146af2f3ec471",
+          "liberty": "sim/characterize/records/s5l_tt_1p20v_25c.lib",
+          "liberty_sha256": "5b80e2acda6e43356fdbe0fc8ae7ed9f95c26a77363d429bb45f95642acc6843",
+          "netlist": "flow/benchmark/records/20261228-347caae/ctrl/project/ctrl.v",
+          "netlist_sha256": "636166ab9bde8e52b0057bb70d1d0366c735fbf61c3e79c27cd9aa191d3aac80",
+          "worst_input_to_output_delay": {
+            "delay_ns": 0.5572,
+            "endpoint": "flags[1]",
+            "stages": 5,
+            "startpoint": "mask[1]"
+          }
+        }
+      },
+      "rtl": {
+        "path": "flow/benchmark/designs/ctrl.v",
+        "sha256": "0c819a28121eb40c7e1201b5a03c5db0cd1dfab975e3c8a6c5f7829ccbf79ab3"
+      },
+      "why": "irregular Boolean logic: a hand-written masked priority encoder with shared product terms, mixed-polarity inputs and XOR/parity-like flags, exercising AOI/OAI/NAND/NOR mapping without any arithmetic inference"
+    },
+    "mult8x8": {
+      "comparisons": {
+        "pdk_control_over_pdk_general": {
+          "area_delta_um2": 0.0,
+          "largest_area_deltas_by_family_um2": {
+            "a21oi": 0.0,
+            "nor2": 0.0,
+            "nor3": 0.0,
+            "o21ai": 0.0,
+            "or3": 0.0
+          },
+          "meets_target": {
+            "area": true,
+            "delay": true
+          },
+          "over": "pdk_general",
+          "ratios": {
+            "area": 1.0,
+            "delay": 1.0,
+            "instances": 1.0
+          }
+        },
+        "pdk_general_over_pdk_restricted": {
+          "area_delta_um2": 0.0,
+          "largest_area_deltas_by_family_um2": {
+            "a21oi": 0.0,
+            "nor2": 0.0,
+            "nor3": 0.0,
+            "o21ai": 0.0,
+            "or3": 0.0
+          },
+          "meets_target": {
+            "area": true,
+            "delay": true
+          },
+          "over": "pdk_restricted",
+          "ratios": {
+            "area": 1.0,
+            "delay": 1.0,
+            "instances": 1.0
+          }
+        },
+        "project_over_pdk_general": {
+          "area_delta_um2": 4147.92,
+          "largest_area_deltas_by_family_um2": {
+            "a22oi": 249.7824,
+            "nand2": 424.5696,
+            "nand3": 274.176,
+            "nor2": 518.9184,
+            "xnor2": 1900.08
+          },
+          "meets_target": {
+            "area": false,
+            "delay": true
+          },
+          "over": "pdk_general",
+          "ratios": {
+            "area": 2.2617,
+            "delay": 0.6299,
+            "instances": 1.125
+          }
+        },
+        "project_over_pdk_restricted": {
+          "area_delta_um2": 4147.92,
+          "largest_area_deltas_by_family_um2": {
+            "a22oi": 249.7824,
+            "nand2": 424.5696,
+            "nand3": 274.176,
+            "nor2": 518.9184,
+            "xnor2": 1900.08
+          },
+          "meets_target": {
+            "area": false,
+            "delay": true
+          },
+          "over": "pdk_restricted",
+          "ratios": {
+            "area": 2.2617,
+            "delay": 0.6299,
+            "instances": 1.125
+          }
+        }
+      },
+      "legs": {
+        "pdk_control": {
+          "area_by_family_um2": {
+            "a21o": 25.4016,
+            "a21oi": 163.296,
+            "a22oi": 152.4096,
+            "and2": 90.72,
+            "and4": 58.0608,
+            "inv": 32.6592,
+            "nand2": 362.88,
+            "nand2b": 254.016,
+            "nand3": 36.288,
+            "nand4": 43.5456,
+            "nor2": 268.5312,
+            "nor2b": 163.296,
+            "nor3": 72.576,
+            "o21ai": 145.152,
+            "or2": 72.576,
+            "or3": 25.4016,
+            "xnor2": 841.8816,
+            "xor2": 479.0016
+          },
+          "area_by_type_um2": {
+            "sg13cmos5l_a21o_1": 25.4016,
+            "sg13cmos5l_a21oi_1": 163.296,
+            "sg13cmos5l_a22oi_1": 152.4096,
+            "sg13cmos5l_and2_1": 90.72,
+            "sg13cmos5l_and4_1": 58.0608,
+            "sg13cmos5l_inv_1": 32.6592,
+            "sg13cmos5l_nand2_1": 362.88,
+            "sg13cmos5l_nand2b_1": 254.016,
+            "sg13cmos5l_nand3_1": 36.288,
+            "sg13cmos5l_nand4_1": 43.5456,
+            "sg13cmos5l_nor2_1": 268.5312,
+            "sg13cmos5l_nor2b_1": 163.296,
+            "sg13cmos5l_nor3_1": 72.576,
+            "sg13cmos5l_o21ai_1": 145.152,
+            "sg13cmos5l_or2_1": 72.576,
+            "sg13cmos5l_or3_1": 25.4016,
+            "sg13cmos5l_xnor2_1": 841.8816,
+            "sg13cmos5l_xor2_1": 479.0016
+          },
+          "area_um2": 3287.6928,
+          "equivalence": {
+            "p": "proven"
+          },
+          "instance_count": 320,
+          "instance_counts_by_type": {
+            "sg13cmos5l_a21o_1": 2,
+            "sg13cmos5l_a21oi_1": 18,
+            "sg13cmos5l_a22oi_1": 14,
+            "sg13cmos5l_and2_1": 10,
+            "sg13cmos5l_and4_1": 4,
+            "sg13cmos5l_inv_1": 6,
+            "sg13cmos5l_nand2_1": 50,
+            "sg13cmos5l_nand2b_1": 28,
+            "sg13cmos5l_nand3_1": 4,
+            "sg13cmos5l_nand4_1": 4,
+            "sg13cmos5l_nor2_1": 37,
+            "sg13cmos5l_nor2b_1": 18,
+            "sg13cmos5l_nor3_1": 8,
+            "sg13cmos5l_o21ai_1": 16,
+            "sg13cmos5l_or2_1": 8,
+            "sg13cmos5l_or3_1": 2,
+            "sg13cmos5l_xnor2_1": 58,
+            "sg13cmos5l_xor2_1": 33
+          },
+          "lef": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+          "lef_sha256": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219",
+          "liberty": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+          "liberty_sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad",
+          "netlist": "flow/benchmark/records/20261228-347caae/mult8x8/pdk_control/mult8x8.v",
+          "netlist_sha256": "71073662289ad2447bce1af10b041d419967d3c606492e1b1e8dce6e5020ead8",
+          "worst_input_to_output_delay": {
+            "delay_ns": 2.648,
+            "endpoint": "p[15]",
+            "stages": 18,
+            "startpoint": "b[3]"
+          }
+        },
+        "pdk_general": {
+          "area_by_family_um2": {
+            "a21o": 25.4016,
+            "a21oi": 163.296,
+            "a22oi": 152.4096,
+            "and2": 90.72,
+            "and4": 58.0608,
+            "inv": 32.6592,
+            "nand2": 362.88,
+            "nand2b": 254.016,
+            "nand3": 36.288,
+            "nand4": 43.5456,
+            "nor2": 268.5312,
+            "nor2b": 163.296,
+            "nor3": 72.576,
+            "o21ai": 145.152,
+            "or2": 72.576,
+            "or3": 25.4016,
+            "xnor2": 841.8816,
+            "xor2": 479.0016
+          },
+          "area_by_type_um2": {
+            "sg13cmos5l_a21o_1": 25.4016,
+            "sg13cmos5l_a21oi_1": 163.296,
+            "sg13cmos5l_a22oi_1": 152.4096,
+            "sg13cmos5l_and2_1": 90.72,
+            "sg13cmos5l_and4_1": 58.0608,
+            "sg13cmos5l_inv_1": 32.6592,
+            "sg13cmos5l_nand2_1": 362.88,
+            "sg13cmos5l_nand2b_1": 254.016,
+            "sg13cmos5l_nand3_1": 36.288,
+            "sg13cmos5l_nand4_1": 43.5456,
+            "sg13cmos5l_nor2_1": 268.5312,
+            "sg13cmos5l_nor2b_1": 163.296,
+            "sg13cmos5l_nor3_1": 72.576,
+            "sg13cmos5l_o21ai_1": 145.152,
+            "sg13cmos5l_or2_1": 72.576,
+            "sg13cmos5l_or3_1": 25.4016,
+            "sg13cmos5l_xnor2_1": 841.8816,
+            "sg13cmos5l_xor2_1": 479.0016
+          },
+          "area_um2": 3287.6928,
+          "equivalence": {
+            "p": "proven"
+          },
+          "instance_count": 320,
+          "instance_counts_by_type": {
+            "sg13cmos5l_a21o_1": 2,
+            "sg13cmos5l_a21oi_1": 18,
+            "sg13cmos5l_a22oi_1": 14,
+            "sg13cmos5l_and2_1": 10,
+            "sg13cmos5l_and4_1": 4,
+            "sg13cmos5l_inv_1": 6,
+            "sg13cmos5l_nand2_1": 50,
+            "sg13cmos5l_nand2b_1": 28,
+            "sg13cmos5l_nand3_1": 4,
+            "sg13cmos5l_nand4_1": 4,
+            "sg13cmos5l_nor2_1": 37,
+            "sg13cmos5l_nor2b_1": 18,
+            "sg13cmos5l_nor3_1": 8,
+            "sg13cmos5l_o21ai_1": 16,
+            "sg13cmos5l_or2_1": 8,
+            "sg13cmos5l_or3_1": 2,
+            "sg13cmos5l_xnor2_1": 58,
+            "sg13cmos5l_xor2_1": 33
+          },
+          "lef": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+          "lef_sha256": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219",
+          "liberty": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+          "liberty_sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad",
+          "netlist": "flow/benchmark/records/20261228-347caae/mult8x8/pdk_general/mult8x8.v",
+          "netlist_sha256": "71073662289ad2447bce1af10b041d419967d3c606492e1b1e8dce6e5020ead8",
+          "worst_input_to_output_delay": {
+            "delay_ns": 2.648,
+            "endpoint": "p[15]",
+            "stages": 18,
+            "startpoint": "b[3]"
+          }
+        },
+        "pdk_restricted": {
+          "area_by_family_um2": {
+            "a21o": 25.4016,
+            "a21oi": 163.296,
+            "a22oi": 152.4096,
+            "and2": 90.72,
+            "and4": 58.0608,
+            "inv": 32.6592,
+            "nand2": 362.88,
+            "nand2b": 254.016,
+            "nand3": 36.288,
+            "nand4": 43.5456,
+            "nor2": 268.5312,
+            "nor2b": 163.296,
+            "nor3": 72.576,
+            "o21ai": 145.152,
+            "or2": 72.576,
+            "or3": 25.4016,
+            "xnor2": 841.8816,
+            "xor2": 479.0016
+          },
+          "area_by_type_um2": {
+            "sg13cmos5l_a21o_1": 25.4016,
+            "sg13cmos5l_a21oi_1": 163.296,
+            "sg13cmos5l_a22oi_1": 152.4096,
+            "sg13cmos5l_and2_1": 90.72,
+            "sg13cmos5l_and4_1": 58.0608,
+            "sg13cmos5l_inv_1": 32.6592,
+            "sg13cmos5l_nand2_1": 362.88,
+            "sg13cmos5l_nand2b_1": 254.016,
+            "sg13cmos5l_nand3_1": 36.288,
+            "sg13cmos5l_nand4_1": 43.5456,
+            "sg13cmos5l_nor2_1": 268.5312,
+            "sg13cmos5l_nor2b_1": 163.296,
+            "sg13cmos5l_nor3_1": 72.576,
+            "sg13cmos5l_o21ai_1": 145.152,
+            "sg13cmos5l_or2_1": 72.576,
+            "sg13cmos5l_or3_1": 25.4016,
+            "sg13cmos5l_xnor2_1": 841.8816,
+            "sg13cmos5l_xor2_1": 479.0016
+          },
+          "area_um2": 3287.6928,
+          "equivalence": {
+            "p": "proven"
+          },
+          "instance_count": 320,
+          "instance_counts_by_type": {
+            "sg13cmos5l_a21o_1": 2,
+            "sg13cmos5l_a21oi_1": 18,
+            "sg13cmos5l_a22oi_1": 14,
+            "sg13cmos5l_and2_1": 10,
+            "sg13cmos5l_and4_1": 4,
+            "sg13cmos5l_inv_1": 6,
+            "sg13cmos5l_nand2_1": 50,
+            "sg13cmos5l_nand2b_1": 28,
+            "sg13cmos5l_nand3_1": 4,
+            "sg13cmos5l_nand4_1": 4,
+            "sg13cmos5l_nor2_1": 37,
+            "sg13cmos5l_nor2b_1": 18,
+            "sg13cmos5l_nor3_1": 8,
+            "sg13cmos5l_o21ai_1": 16,
+            "sg13cmos5l_or2_1": 8,
+            "sg13cmos5l_or3_1": 2,
+            "sg13cmos5l_xnor2_1": 58,
+            "sg13cmos5l_xor2_1": 33
+          },
+          "lef": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+          "lef_sha256": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219",
+          "liberty": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+          "liberty_sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad",
+          "netlist": "flow/benchmark/records/20261228-347caae/mult8x8/pdk_restricted/mult8x8.v",
+          "netlist_sha256": "71073662289ad2447bce1af10b041d419967d3c606492e1b1e8dce6e5020ead8",
+          "worst_input_to_output_delay": {
+            "delay_ns": 2.648,
+            "endpoint": "p[15]",
+            "stages": 18,
+            "startpoint": "b[3]"
+          }
+        },
+        "project": {
+          "area_by_family_um2": {
+            "a21o": 152.4096,
+            "a21oi": 316.1088,
+            "a22oi": 402.192,
+            "and2": 256.8384,
+            "and3": 63.504,
+            "and4": 87.4944,
+            "inv": 118.5408,
+            "nand2": 787.4496,
+            "nand2b": 165.1104,
+            "nand3": 310.464,
+            "nand4": 38.1024,
+            "nor2": 787.4496,
+            "nor2b": 201.8016,
+            "nor3": 201.8016,
+            "o21ai": 375.3792,
+            "or2": 18.3456,
+            "or3": 84.672,
+            "xnor2": 2741.9616,
+            "xor2": 325.9872
+          },
+          "area_by_type_um2": {
+            "s5l_a21o_1": 152.4096,
+            "s5l_a21oi_1": 316.1088,
+            "s5l_a22oi_1": 402.192,
+            "s5l_and2_1": 256.8384,
+            "s5l_and3_1": 63.504,
+            "s5l_and4_1": 87.4944,
+            "s5l_inv_1": 118.5408,
+            "s5l_nand2_1": 787.4496,
+            "s5l_nand2b_1": 165.1104,
+            "s5l_nand3_1": 310.464,
+            "s5l_nand4_1": 38.1024,
+            "s5l_nor2_1": 787.4496,
+            "s5l_nor2b_1": 201.8016,
+            "s5l_nor3_1": 201.8016,
+            "s5l_o21ai_1": 375.3792,
+            "s5l_or2_1": 18.3456,
+            "s5l_or3_1": 84.672,
+            "s5l_xnor2_1": 2741.9616,
+            "s5l_xor2_1": 325.9872
+          },
+          "area_um2": 7435.6128,
+          "equivalence": {
+            "p": "proven"
+          },
+          "instance_count": 360,
+          "instance_counts_by_type": {
+            "s5l_a21o_1": 6,
+            "s5l_a21oi_1": 16,
+            "s5l_a22oi_1": 15,
+            "s5l_and2_1": 14,
+            "s5l_and3_1": 3,
+            "s5l_and4_1": 2,
+            "s5l_inv_1": 28,
+            "s5l_nand2_1": 62,
+            "s5l_nand2b_1": 9,
+            "s5l_nand3_1": 20,
+            "s5l_nand4_1": 1,
+            "s5l_nor2_1": 62,
+            "s5l_nor2b_1": 11,
+            "s5l_nor3_1": 13,
+            "s5l_o21ai_1": 19,
+            "s5l_or2_1": 1,
+            "s5l_or3_1": 4,
+            "s5l_xnor2_1": 67,
+            "s5l_xor2_1": 7
+          },
+          "lef": "layout/lef/sg13cmos5l-stdcells.lef",
+          "lef_sha256": "12b056a096e03a7b9ade4acbffff26878c8bab360f454fa39f8146af2f3ec471",
+          "liberty": "sim/characterize/records/s5l_tt_1p20v_25c.lib",
+          "liberty_sha256": "5b80e2acda6e43356fdbe0fc8ae7ed9f95c26a77363d429bb45f95642acc6843",
+          "netlist": "flow/benchmark/records/20261228-347caae/mult8x8/project/mult8x8.v",
+          "netlist_sha256": "0a54e37a1eb575d7166e164dcd774276c21a638a2f61c58dfcc26d11ace854fb",
+          "worst_input_to_output_delay": {
+            "delay_ns": 1.668,
+            "endpoint": "p[15]",
+            "stages": 18,
+            "startpoint": "b[4]"
+          }
+        }
+      },
+      "rtl": {
+        "path": "flow/benchmark/designs/mult8x8.v",
+        "sha256": "d6cbe1671228f10e50ba66d6b66d8a8860f138acfc16392583f3bcf4cac096d8"
+      },
+      "why": "a multiplier: 64 partial-product AND terms feeding a triangular array of adders, wide and shallow, so area rather than logic depth dominates"
+    }
+  },
+  "diagnostics": {
+    "abc_liberty_mapping": {
+      "add16": {
+        "pdk_general_committed_liberty": {
+          "instance_count": 82,
+          "instance_counts_by_type": {
+            "sg13cmos5l_a21o_1": 4,
+            "sg13cmos5l_a21oi_1": 5,
+            "sg13cmos5l_a221oi_1": 1,
+            "sg13cmos5l_and2_1": 9,
+            "sg13cmos5l_nand2_1": 14,
+            "sg13cmos5l_nand2b_1": 4,
+            "sg13cmos5l_nand3_1": 5,
+            "sg13cmos5l_nor2_1": 5,
+            "sg13cmos5l_nor2b_1": 1,
+            "sg13cmos5l_nor3_1": 1,
+            "sg13cmos5l_o21ai_1": 5,
+            "sg13cmos5l_or2_1": 6,
+            "sg13cmos5l_or3_1": 1,
+            "sg13cmos5l_xnor2_1": 14,
+            "sg13cmos5l_xor2_1": 7
+          }
+        },
+        "project_committed_liberty": {
+          "instance_count": 78,
+          "instance_counts_by_type": {
+            "s5l_a21o_1": 8,
+            "s5l_a21oi_1": 4,
+            "s5l_a221oi_1": 2,
+            "s5l_and2_1": 9,
+            "s5l_and3_1": 1,
+            "s5l_nand2_1": 8,
+            "s5l_nand3_1": 1,
+            "s5l_nand3b_1": 1,
+            "s5l_nor2_1": 5,
+            "s5l_or2_1": 7,
+            "s5l_xnor2_1": 19,
+            "s5l_xor2_1": 13
+          }
+        },
+        "project_liberty_with_lef_area": {
+          "instance_count": 104,
+          "instance_counts_by_type": {
+            "s5l_a21o_1": 2,
+            "s5l_a21oi_1": 7,
+            "s5l_a221oi_1": 1,
+            "s5l_and2_1": 3,
+            "s5l_and3_1": 1,
+            "s5l_inv_1": 17,
+            "s5l_nand2_1": 28,
+            "s5l_nand2b_1": 1,
+            "s5l_nand3_1": 5,
+            "s5l_nor2_1": 13,
+            "s5l_nor2b_1": 1,
+            "s5l_nor3_1": 1,
+            "s5l_o21ai_1": 5,
+            "s5l_or2_1": 6,
+            "s5l_or3_1": 1,
+            "s5l_xnor2_1": 11,
+            "s5l_xor2_1": 1
+          }
+        }
+      },
+      "ctrl": {
+        "pdk_general_committed_liberty": {
+          "instance_count": 40,
+          "instance_counts_by_type": {
+            "sg13cmos5l_a21o_1": 1,
+            "sg13cmos5l_a21oi_1": 1,
+            "sg13cmos5l_a22oi_1": 1,
+            "sg13cmos5l_and2_1": 2,
+            "sg13cmos5l_and4_1": 1,
+            "sg13cmos5l_inv_1": 1,
+            "sg13cmos5l_mux2_1": 1,
+            "sg13cmos5l_nand2_1": 6,
+            "sg13cmos5l_nand2b_1": 3,
+            "sg13cmos5l_nand3_1": 7,
+            "sg13cmos5l_nand3b_1": 4,
+            "sg13cmos5l_nor2_1": 1,
+            "sg13cmos5l_nor2b_1": 1,
+            "sg13cmos5l_o21ai_1": 3,
+            "sg13cmos5l_or3_1": 1,
+            "sg13cmos5l_xnor2_1": 4,
+            "sg13cmos5l_xor2_1": 2
+          }
+        },
+        "project_committed_liberty": {
+          "instance_count": 38,
+          "instance_counts_by_type": {
+            "s5l_a21o_1": 2,
+            "s5l_a21oi_1": 1,
+            "s5l_a221oi_1": 1,
+            "s5l_a22oi_1": 1,
+            "s5l_and2_1": 4,
+            "s5l_and4_1": 1,
+            "s5l_inv_1": 1,
+            "s5l_mux2_1": 2,
+            "s5l_nand2_1": 3,
+            "s5l_nand2b_1": 2,
+            "s5l_nand3_1": 4,
+            "s5l_nand3b_1": 4,
+            "s5l_nand4_1": 1,
+            "s5l_nor2_1": 1,
+            "s5l_nor2b_1": 1,
+            "s5l_o21ai_1": 1,
+            "s5l_or3_1": 1,
+            "s5l_xnor2_1": 5,
+            "s5l_xor2_1": 2
+          }
+        },
+        "project_liberty_with_lef_area": {
+          "instance_count": 45,
+          "instance_counts_by_type": {
+            "s5l_a21oi_1": 1,
+            "s5l_and2_1": 1,
+            "s5l_inv_1": 4,
+            "s5l_mux2_1": 2,
+            "s5l_nand2_1": 9,
+            "s5l_nand2b_1": 1,
+            "s5l_nand3_1": 5,
+            "s5l_nand3b_1": 4,
+            "s5l_nor2_1": 6,
+            "s5l_nor3_1": 4,
+            "s5l_o21ai_1": 2,
+            "s5l_xnor2_1": 5,
+            "s5l_xor2_1": 1
+          }
+        }
+      },
+      "mult8x8": {
+        "pdk_general_committed_liberty": {
+          "instance_count": 315,
+          "instance_counts_by_type": {
+            "sg13cmos5l_a21o_1": 1,
+            "sg13cmos5l_a21oi_1": 22,
+            "sg13cmos5l_a22oi_1": 15,
+            "sg13cmos5l_and2_1": 13,
+            "sg13cmos5l_and4_1": 7,
+            "sg13cmos5l_inv_1": 6,
+            "sg13cmos5l_nand2_1": 52,
+            "sg13cmos5l_nand2b_1": 26,
+            "sg13cmos5l_nand3_1": 4,
+            "sg13cmos5l_nand4_1": 3,
+            "sg13cmos5l_nor2_1": 24,
+            "sg13cmos5l_nor2b_1": 16,
+            "sg13cmos5l_nor3_1": 8,
+            "sg13cmos5l_o21ai_1": 18,
+            "sg13cmos5l_or2_1": 7,
+            "sg13cmos5l_or3_1": 5,
+            "sg13cmos5l_xnor2_1": 59,
+            "sg13cmos5l_xor2_1": 29
+          }
+        },
+        "project_committed_liberty": {
+          "instance_count": 301,
+          "instance_counts_by_type": {
+            "s5l_a21o_1": 28,
+            "s5l_a21oi_1": 10,
+            "s5l_a22oi_1": 13,
+            "s5l_and2_1": 37,
+            "s5l_and3_1": 1,
+            "s5l_and4_1": 11,
+            "s5l_inv_1": 2,
+            "s5l_nand2_1": 41,
+            "s5l_nand2b_1": 16,
+            "s5l_nand3_1": 3,
+            "s5l_nand3b_1": 1,
+            "s5l_nand4_1": 8,
+            "s5l_nor2_1": 8,
+            "s5l_nor2b_1": 11,
+            "s5l_nor4_1": 1,
+            "s5l_o21ai_1": 7,
+            "s5l_or2_1": 2,
+            "s5l_xnor2_1": 67,
+            "s5l_xor2_1": 34
+          }
+        },
+        "project_liberty_with_lef_area": {
+          "instance_count": 362,
+          "instance_counts_by_type": {
+            "s5l_a21o_1": 5,
+            "s5l_a21oi_1": 16,
+            "s5l_a22oi_1": 14,
+            "s5l_and2_1": 17,
+            "s5l_and3_1": 3,
+            "s5l_and4_1": 2,
+            "s5l_inv_1": 25,
+            "s5l_nand2_1": 71,
+            "s5l_nand2b_1": 10,
+            "s5l_nand3_1": 21,
+            "s5l_nand4_1": 1,
+            "s5l_nor2_1": 58,
+            "s5l_nor2b_1": 12,
+            "s5l_nor3_1": 9,
+            "s5l_o21ai_1": 20,
+            "s5l_or2_1": 2,
+            "s5l_or3_1": 6,
+            "s5l_xnor2_1": 62,
+            "s5l_xor2_1": 8
+          }
+        }
+      }
+    }
+  },
+  "eligible_sets": {
+    "pdk_general": {
+      "cells": [
+        "sg13cmos5l_a21o_1",
+        "sg13cmos5l_a21o_2",
+        "sg13cmos5l_a21oi_1",
+        "sg13cmos5l_a21oi_2",
+        "sg13cmos5l_a221oi_1",
+        "sg13cmos5l_a22oi_1",
+        "sg13cmos5l_and2_1",
+        "sg13cmos5l_and2_2",
+        "sg13cmos5l_and3_1",
+        "sg13cmos5l_and3_2",
+        "sg13cmos5l_and4_1",
+        "sg13cmos5l_and4_2",
+        "sg13cmos5l_buf_1",
+        "sg13cmos5l_buf_16",
+        "sg13cmos5l_buf_2",
+        "sg13cmos5l_buf_4",
+        "sg13cmos5l_buf_8",
+        "sg13cmos5l_dlygate4sd1_1",
+        "sg13cmos5l_dlygate4sd2_1",
+        "sg13cmos5l_dlygate4sd3_1",
+        "sg13cmos5l_inv_1",
+        "sg13cmos5l_inv_16",
+        "sg13cmos5l_inv_2",
+        "sg13cmos5l_inv_4",
+        "sg13cmos5l_inv_8",
+        "sg13cmos5l_mux2_1",
+        "sg13cmos5l_mux2_2",
+        "sg13cmos5l_mux4_1",
+        "sg13cmos5l_nand2_1",
+        "sg13cmos5l_nand2_2",
+        "sg13cmos5l_nand2b_1",
+        "sg13cmos5l_nand2b_2",
+        "sg13cmos5l_nand3_1",
+        "sg13cmos5l_nand3b_1",
+        "sg13cmos5l_nand4_1",
+        "sg13cmos5l_nor2_1",
+        "sg13cmos5l_nor2_2",
+        "sg13cmos5l_nor2b_1",
+        "sg13cmos5l_nor2b_2",
+        "sg13cmos5l_nor3_1",
+        "sg13cmos5l_nor3_2",
+        "sg13cmos5l_nor4_1",
+        "sg13cmos5l_nor4_2",
+        "sg13cmos5l_o21ai_1",
+        "sg13cmos5l_or2_1",
+        "sg13cmos5l_or2_2",
+        "sg13cmos5l_or3_1",
+        "sg13cmos5l_or3_2",
+        "sg13cmos5l_or4_1",
+        "sg13cmos5l_or4_2",
+        "sg13cmos5l_xnor2_1",
+        "sg13cmos5l_xor2_1"
+      ],
+      "excluded": {
+        "sg13cmos5l_antennanp": "no output function (physical or clock-gating cell)",
+        "sg13cmos5l_decap_4": "no output function (physical or clock-gating cell)",
+        "sg13cmos5l_decap_8": "no output function (physical or clock-gating cell)",
+        "sg13cmos5l_dfrbp_1": "sequential (ff or latch group)",
+        "sg13cmos5l_dfrbp_2": "sequential (ff or latch group)",
+        "sg13cmos5l_dfrbpq_1": "sequential (ff or latch group)",
+        "sg13cmos5l_dfrbpq_2": "sequential (ff or latch group)",
+        "sg13cmos5l_dlhq_1": "sequential (ff or latch group)",
+        "sg13cmos5l_dlhr_1": "sequential (ff or latch group)",
+        "sg13cmos5l_dlhrq_1": "sequential (ff or latch group)",
+        "sg13cmos5l_dllr_1": "sequential (ff or latch group)",
+        "sg13cmos5l_dllrq_1": "sequential (ff or latch group)",
+        "sg13cmos5l_ebufn_2": "tri-state enable cell",
+        "sg13cmos5l_ebufn_4": "tri-state enable cell",
+        "sg13cmos5l_ebufn_8": "tri-state enable cell",
+        "sg13cmos5l_einvn_2": "tri-state enable cell",
+        "sg13cmos5l_einvn_4": "tri-state enable cell",
+        "sg13cmos5l_einvn_8": "tri-state enable cell",
+        "sg13cmos5l_fill_1": "no output function (physical or clock-gating cell)",
+        "sg13cmos5l_fill_2": "no output function (physical or clock-gating cell)",
+        "sg13cmos5l_fill_4": "no output function (physical or clock-gating cell)",
+        "sg13cmos5l_fill_8": "no output function (physical or clock-gating cell)",
+        "sg13cmos5l_lgcp_1": "no output function (physical or clock-gating cell)",
+        "sg13cmos5l_sdfbbp_1": "sequential (ff or latch group)",
+        "sg13cmos5l_sdfrbp_1": "sequential (ff or latch group)",
+        "sg13cmos5l_sdfrbp_2": "sequential (ff or latch group)",
+        "sg13cmos5l_sdfrbpq_1": "sequential (ff or latch group)",
+        "sg13cmos5l_sdfrbpq_2": "sequential (ff or latch group)",
+        "sg13cmos5l_sighold": "no output function (physical or clock-gating cell)",
+        "sg13cmos5l_slgcp_1": "no output function (physical or clock-gating cell)",
+        "sg13cmos5l_tiehi": "constant tie-off",
+        "sg13cmos5l_tielo": "constant tie-off"
+      }
+    },
+    "pdk_restricted": {
+      "cells": [
+        "sg13cmos5l_a21o_1",
+        "sg13cmos5l_a21o_2",
+        "sg13cmos5l_a21oi_1",
+        "sg13cmos5l_a21oi_2",
+        "sg13cmos5l_a221oi_1",
+        "sg13cmos5l_a22oi_1",
+        "sg13cmos5l_and2_1",
+        "sg13cmos5l_and2_2",
+        "sg13cmos5l_and3_1",
+        "sg13cmos5l_and3_2",
+        "sg13cmos5l_and4_1",
+        "sg13cmos5l_buf_1",
+        "sg13cmos5l_buf_2",
+        "sg13cmos5l_buf_4",
+        "sg13cmos5l_inv_1",
+        "sg13cmos5l_inv_2",
+        "sg13cmos5l_inv_4",
+        "sg13cmos5l_mux2_1",
+        "sg13cmos5l_mux2_2",
+        "sg13cmos5l_nand2_1",
+        "sg13cmos5l_nand2_2",
+        "sg13cmos5l_nand2b_1",
+        "sg13cmos5l_nand3_1",
+        "sg13cmos5l_nand3b_1",
+        "sg13cmos5l_nand4_1",
+        "sg13cmos5l_nor2_1",
+        "sg13cmos5l_nor2_2",
+        "sg13cmos5l_nor2b_1",
+        "sg13cmos5l_nor3_1",
+        "sg13cmos5l_nor3_2",
+        "sg13cmos5l_nor4_1",
+        "sg13cmos5l_o21ai_1",
+        "sg13cmos5l_or2_1",
+        "sg13cmos5l_or2_2",
+        "sg13cmos5l_or3_1",
+        "sg13cmos5l_or3_2",
+        "sg13cmos5l_or4_1",
+        "sg13cmos5l_xnor2_1",
+        "sg13cmos5l_xor2_1"
+      ]
+    },
+    "project": {
+      "cells": [
+        "s5l_a21o_1",
+        "s5l_a21o_2",
+        "s5l_a21oi_1",
+        "s5l_a21oi_2",
+        "s5l_a221oi_1",
+        "s5l_a22oi_1",
+        "s5l_and2_1",
+        "s5l_and2_2",
+        "s5l_and3_1",
+        "s5l_and3_2",
+        "s5l_and4_1",
+        "s5l_buf_1",
+        "s5l_buf_2",
+        "s5l_buf_4",
+        "s5l_inv_1",
+        "s5l_inv_2",
+        "s5l_inv_4",
+        "s5l_mux2_1",
+        "s5l_mux2_2",
+        "s5l_nand2_1",
+        "s5l_nand2_2",
+        "s5l_nand2b_1",
+        "s5l_nand3_1",
+        "s5l_nand3b_1",
+        "s5l_nand4_1",
+        "s5l_nor2_1",
+        "s5l_nor2_2",
+        "s5l_nor2b_1",
+        "s5l_nor3_1",
+        "s5l_nor3_2",
+        "s5l_nor4_1",
+        "s5l_o21ai_1",
+        "s5l_or2_1",
+        "s5l_or2_2",
+        "s5l_or3_1",
+        "s5l_or3_2",
+        "s5l_or4_1",
+        "s5l_xnor2_1",
+        "s5l_xor2_1"
+      ],
+      "excluded": {
+        "s5l_mux4_1": "Liberty cell without a LEF macro"
+      }
+    }
+  },
+  "inputs": {
+    "add16_rtl": {
+      "path": "flow/benchmark/designs/add16.v",
+      "sha256": "4d16d1cc65d9de97085ef3372aa6668ca26e398aea42cd03e42b836e52350525"
+    },
+    "catalog": {
+      "path": "design/cells.json",
+      "sha256": "abb752e1976149d36065d3179b670fffc636ee95252d8444918340772933c38e"
+    },
+    "ctrl_rtl": {
+      "path": "flow/benchmark/designs/ctrl.v",
+      "sha256": "0c819a28121eb40c7e1201b5a03c5db0cd1dfab975e3c8a6c5f7829ccbf79ab3"
+    },
+    "mult8x8_rtl": {
+      "path": "flow/benchmark/designs/mult8x8.v",
+      "sha256": "d6cbe1671228f10e50ba66d6b66d8a8860f138acfc16392583f3bcf4cac096d8"
+    },
+    "pdk_control_genlib": {
+      "path": "flow/benchmark/records/20261228-347caae/pdk_control.genlib",
+      "sha256": "babeb009aa8573e3e0f9d52a227874584472f003f54b9f2be158509ec7648161"
+    },
+    "pdk_control_models": {
+      "path": "flow/benchmark/records/20261228-347caae/pdk_control_func.v",
+      "sha256": "b596e241d9cf44c56dbeb4a9ce8cfae955a86e7d6a2426b0bb5f6496278da593"
+    },
+    "pdk_general_genlib": {
+      "path": "flow/benchmark/records/20261228-347caae/pdk_general.genlib",
+      "sha256": "babeb009aa8573e3e0f9d52a227874584472f003f54b9f2be158509ec7648161"
+    },
+    "pdk_general_models": {
+      "path": "flow/benchmark/records/20261228-347caae/pdk_general_func.v",
+      "sha256": "b596e241d9cf44c56dbeb4a9ce8cfae955a86e7d6a2426b0bb5f6496278da593"
+    },
+    "pdk_lef": {
+      "path": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+      "sha256": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219"
+    },
+    "pdk_liberty": {
+      "path": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+      "sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad"
+    },
+    "pdk_pin": {
+      "path": "sim/pdk.json",
+      "sha256": "347e850a98716441947d27c3bd057ff66368ab831a1625b0a4597a82634053b1"
+    },
+    "pdk_restricted_genlib": {
+      "path": "flow/benchmark/records/20261228-347caae/pdk_restricted.genlib",
+      "sha256": "af58ff5311022736354107feeb21d0dd90f11e213d96e4cec2d2770669eb9b8d"
+    },
+    "pdk_restricted_models": {
+      "path": "flow/benchmark/records/20261228-347caae/pdk_restricted_func.v",
+      "sha256": "1b8ac31cae7171157aba35a1df0b61eb13800ea2830386703c9ed736c3b4151c"
+    },
+    "pdk_tech_lef": {
+      "path": "pdks/ihp-open-pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef",
+      "sha256": "3edd5a1ad31e8307be537d0d1b85c3258fefeb21aac04aaa476e4f72de4cffd5"
+    },
+    "project_genlib": {
+      "path": "flow/benchmark/records/20261228-347caae/project.genlib",
+      "sha256": "5a00a3b12e691eeac1aaef6d2386a27384b5676d7960b34749824a31e4fc0dbf"
+    },
+    "project_lef": {
+      "path": "layout/lef/sg13cmos5l-stdcells.lef",
+      "sha256": "12b056a096e03a7b9ade4acbffff26878c8bab360f454fa39f8146af2f3ec471"
+    },
+    "project_liberty": {
+      "path": "sim/characterize/records/s5l_tt_1p20v_25c.lib",
+      "sha256": "5b80e2acda6e43356fdbe0fc8ae7ed9f95c26a77363d429bb45f95642acc6843"
+    },
+    "project_models": {
+      "path": "flow/benchmark/records/20261228-347caae/project_func.v",
+      "sha256": "37db1cb72a32a614c64bb1b7a3605127171441ec5c97dead8aa84e7eae3137d9"
+    }
+  },
+  "kind": "synthesis-stage benchmark: this library against sg13cmos5l_stdcell at tt / 1.20 V / 25 C",
+  "label": "preliminary synthesis results: no placement, routing or clock tree; the ratified rows are graded by #30",
+  "liberty_area_differs_from_lef": [
+    "sg13cmos5l_a22oi_1"
+  ],
+  "mapping": {
+    "buffering_sizing": false,
+    "driving_cell": null,
+    "library": "genlib generated from each leg's Liberty (function) and LEF (area), unit pin delay",
+    "load_ff": null
+  },
+  "pdk_commit": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+  "schema_version": 1,
+  "sta": {
+    "clock_period_ns": 10.0,
+    "input_delay_ns": 0.0,
+    "input_transition_ns": 0.0966,
+    "output_delay_ns": 0.0,
+    "output_load_pf": 0.0234,
+    "wire_parasitics": "none: a net's capacitance is the sum of its pin capacitances, plus the fixed load at an output port"
+  },
+  "status": "pass",
+  "targets": {
+    "area": 1.0,
+    "delay": 1.1
+  },
+  "tools": {
+    "openroad": "26Q3-1510-g6cb3f2b704",
+    "yosys": "0.67+post"
+  }
+}

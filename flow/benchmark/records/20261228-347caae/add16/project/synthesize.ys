@@ -1,0 +1,6 @@
+read_verilog flow/benchmark/designs/add16.v
+hierarchy -check -top add16
+synth -top add16 -noabc
+abc -genlib flow/build/benchmark/project.genlib
+opt_clean
+write_verilog -noattr flow/build/benchmark/add16/project/add16.v

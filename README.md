@@ -54,6 +54,14 @@ which open issue each waits on:
   ([`spec/target-spec.md`](spec/target-spec.md)), each bound by content hash.
   The spec's `Status: ratified` line is metadata from decision record
   [0010](spec/decision-records/0010-spec-status-line.md); it changes no row.
+- **Synthesis-stage benchmark (issue #352):** the first area and delay
+  comparison against `sg13cmos5l_stdcell`, before placement and routing, is
+  recorded under [`flow/benchmark/`](flow/benchmark/README.md): three
+  combinational designs, the same Yosys + ABC mapping and OpenSTA timing on
+  both libraries, every netlist proved equivalent to its RTL. On the
+  committed views this library is about 2x the PDK's area at 0.63-0.71x its
+  delay. These are **preliminary synthesis results**; the ratified benchmark
+  rows are graded by the routed comparison (#30).
 
 Nothing has been taped out
 and nothing has been measured; every number from the smoke benches is
@@ -145,6 +153,7 @@ design/        cell catalog (cells.json), the netlist generator, the 40 generate
 rtl/           functional Verilog models of each cell and generator unit tests
 sim/           per-cell SPICE characterization + PVT corner results (ngspice)
 verification/  committed verification records: netlist-vs-RTL functional and three-corner sweeps, tier evidence
+flow/          synthesis-stage benchmark against sg13cmos5l_stdcell: runner, designs, append-only records
 layout/        SG13CMOS5L generator config + vendored origin generators, generated GDS, DRC/LVS smoke and census
 manifests/     block manifest, evidence citations and graded signoff record
 scripts/       bring-up (setup-env.sh) + the check:ci gate scripts
@@ -183,6 +192,11 @@ single-corner probe plus the five-corner transient and DC records, simulated)
 and [`layout/smoke`](layout/smoke/README.md) (`klt drc` clean; `klt lvs`
 mismatch in the committed klt-`0.7.1.dev`-build envelope and `match` in the
 later klt-`0.9.2`-build envelope, both on the PDK's own reference inverter).
+
+The synthesis-stage benchmark needs `yosys` and `openroad` on PATH and the
+pinned PDK ([`flow/benchmark/README.md`](flow/benchmark/README.md), "Run it");
+its runner's PDK-free unit test is `npm run check:benchmark`, part of
+`check:ci`.
 
 ## Reproduce
 

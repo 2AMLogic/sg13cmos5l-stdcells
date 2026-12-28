@@ -1,0 +1,6 @@
+read_verilog flow/benchmark/designs/ctrl.v
+hierarchy -check -top ctrl
+synth -top ctrl -noabc
+abc -genlib flow/build/benchmark/pdk_general.genlib
+opt_clean
+write_verilog -noattr flow/build/benchmark/ctrl/pdk_general/ctrl.v
