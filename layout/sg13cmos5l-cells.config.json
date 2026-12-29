@@ -16,7 +16,8 @@
       "grid_nm": "libs.tech/klayout/tech/drc/rule_decks/sg13cmos5l_tech_default.json drc_rules.grid = 0.005 um. The generator's own default is 10 nm; SG13CMOS5L is a 5 nm grid.",
       "nmos_model": "design/netlists/s5l_inv_1.spice (sg13_lv_nmos)",
       "pmos_model": "design/netlists/s5l_inv_1.spice (sg13_lv_pmos)",
-      "device_params": "design/netlists/s5l_inv_1.spice device line. {w} already expands with a unit suffix (740n), so w={w}n would render the malformed w=740nn."
+      "device_params": "design/netlists/s5l_inv_1.spice device line. {w} already expands with a unit suffix (740n), so w={w}n would render the malformed w=740nn.",
+      "output_stage_sizing": "spec/decision-records/0008-item-5-margin-gap.md section 2 (accepted): the output PMOS of these three cells is 1680 nm in two 840 nm fingers, not the 1120 nm unit; SIMULATED feasibility in sim/characterize/probe_item5_sizing/results.md. The NAND3B input inverter keeps the unit sizing. Only design/gen_netlists.py applies this block (as the engine's sizing.output_stage); the layouts stay at 1120 nm until issue #222."
     },
     "supply_v": 1.2,
     "l_nm": 130,
@@ -31,7 +32,20 @@
     "pmos_prefix": "XMP",
     "vdd_net": "VDD",
     "vss_net": "VSS",
-    "device_params": "w={w} l={l} ng={ng} m=1"
+    "device_params": "w={w} l={l} ng={ng} m=1",
+    "output_stage_sizing": {
+      "cells": {
+        "s5l_nand3_1": {
+          "unit_p_nm": 1680
+        },
+        "s5l_nand3b_1": {
+          "unit_p_nm": 1680
+        },
+        "s5l_nand4_1": {
+          "unit_p_nm": 1680
+        }
+      }
+    }
   },
   "layout": {
     "_comment": "Row geometry from spec/target-spec.md (ratified by decision record 0001): 3.36 um row of 8 x 0.42 um tracks, 0.42 um routing grid, Metal1-only intra-cell routing. row_height_nm is NOT relaxed here: the ratified fallback to 3780 nm is permitted only through a new decision record citing generator evidence, and belongs to issue #24.",

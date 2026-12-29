@@ -69,7 +69,8 @@ Two facts shape everything below. Both are now ruled; neither is delivered.
   `s5l_mux4_1`, `s5l_xnor2_1`, `s5l_xor2_1`), each because it needs more than
   the one Metal1 channel track the row allows. That is the one upstream gap
   of the four still open (see Blocked and waiting). The
-  netlist generator stays pinned separately at `73c8294b`, so 15 of the 35
+  netlist generator is pinned separately (now `b53b797f`, with shared finger
+  folding turned off by the adapter), so 15 of the 35
   placed cells draw finger counts that differ from the committed SPICE.
   Changing only `ng` preserved the [controlled LVS verdicts](layout/drc-lvs/README.md#finger-count-controls).
   The effect on post-layout characterization (#29) remains open. The
