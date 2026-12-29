@@ -12,6 +12,7 @@ SIMULATED or a synthesis result, never measured.
     python3 flow/sizing_study/run_study.py benchmark RECORD   # map and time each set x pair
     python3 flow/sizing_study/run_study.py report    RECORD   # RECORD.md and study.json
     python3 flow/sizing_study/run_study.py check     RECORD   # replay the evidence
+    python3 flow/sizing_study/run_study.py rerun     RECORD SET_<N>x<P> NEW_DIR   # repeat one comparison
 
 RECORD must be a directory inside this checkout. `prepare` refuses an existing one.
 """
@@ -32,8 +33,6 @@ ROOT = Path(__file__).resolve().parents[2]
 for _p in ("layout", "design", "sim/characterize", "flow/benchmark"):
     sys.path.insert(0, str(ROOT / _p))
 
-import gen_layouts as gl  # noqa: E402
-import gen_lef  # noqa: E402
 import gen_netlists as gn  # noqa: E402
 import gen_requests as gr  # noqa: E402
 import margin  # noqa: E402
@@ -42,7 +41,9 @@ import run_benchmark as rb  # noqa: E402
 #: (NMOS, PMOS) unit widths in nm. The first is the committed sizing.
 PAIRS = [(740, 1120), (500, 800), (370, 560), (300, 450)]
 #: Named comparisons: the cells of a set are those placing at all of its pairs.
+#: C has one denominator for all four widths; A and B are supplementary.
 SETS = {
+    "C": PAIRS,
     "A": [(740, 1120), (500, 800), (370, 560)],
     "B": [(740, 1120), (370, 560), (300, 450)],
 }
@@ -72,6 +73,9 @@ def process_for(pair) -> dict:
 def place(pair, gds: Path) -> dict:
     """Every catalog cell, one at a time, through the pinned layout engine and
     the LEF builder: {cell: {"width_um"} or {"refusal"}}."""
+    import gen_layouts as gl  # needs `klayout`, as does gen_lef
+    import gen_lef
+
     base = gl.build_config()
     base["process"] = process_for(pair)
     rows, result = {}, {}
@@ -101,6 +105,8 @@ def place(pair, gds: Path) -> dict:
 
 def finger_differences(cell: dict, pair) -> list[dict]:
     """Devices whose `ng` in the characterized netlist differs from the drawn one."""
+    import gen_layouts as gl
+
     proc = process_for(pair)
     lay = gl.build_config()["layout"]
     net = gl.engine.gn
@@ -116,27 +122,57 @@ def finger_differences(cell: dict, pair) -> list[dict]:
             for x, y in zip(a, b) if x[5] != y[5]]
 
 
+def placing_sets(placement: dict) -> dict:
+    """{set: the cells that place at all of its pairs}."""
+    return {name: [c["name"] for c in catalog() if all("width_um" in placement[key(p)][c["name"]] for p in pairs)]
+            for name, pairs in SETS.items()}
+
+
+def requested_cells(placement: dict, pair) -> list[str]:
+    """The cells a pair's characterization request names. Derived from placement,
+    so it does not move when `restrict` shrinks the sets."""
+    wanted = {c for name, cells in placing_sets(placement).items() if pair in SETS[name] for c in cells}
+    return [c["name"] for c in catalog() if c["name"] in wanted]
+
+
+def pair_netlists(pair, used: list[str]) -> dict:
+    cells = {c["name"]: c for c in catalog()}
+    return gn.engine.generate(dict(gn.build_config(), cells=[cells[c] for c in used], process=process_for(pair)),
+                              config_name=gn.CONFIG_NAME)
+
+
+def pair_request(record: Path, pair, used: list[str]) -> str:
+    k = key(pair)
+    request = gr.build("tt")
+    request["_comment"] = (f"Issue #359 unit widths {label(pair)} nm: subset NLDM characterization at TT. "
+                           "SIMULATED, never measured.")
+    request["cells"] = [e for e in request["cells"] if e["name"] in used]
+    for entry in request["cells"]:
+        entry["netlist"] = f"netlists/{entry['name']}.spice"
+    rel = "../" * len((record / "pairs" / k).relative_to(ROOT).parts)
+    request["library"] = {"name": f"s5l_{k}_tt_1p20v_25c"}
+    request["output"] = {"outdir": f"{rel}flow/build/sizing/{record.name}/{k}", "lib": "tt.lib"}
+    return json.dumps(request, indent=2) + "\n"
+
+
 def prepare(record: Path) -> None:
+    import gen_lef
+
     record.mkdir(parents=True)
     cells = {c["name"]: c for c in catalog()}
     scratch = Path(tempfile.mkdtemp(prefix="sizing-", dir=ROOT / "flow/build"))
     placement = {key(p): place(p, scratch / key(p)) for p in PAIRS}
-    sets = {}
-    for name, pairs in SETS.items():
-        sets[name] = {"pairs": [key(p) for p in pairs],
-                      "cells": [c for c in cells if all("width_um" in placement[key(p)][c] for p in pairs)]}
+    sets = {name: {"pairs": [key(p) for p in SETS[name]], "cells": placing}
+            for name, placing in placing_sets(placement).items()}
     study = {"pairs": [list(p) for p in PAIRS], "sets": sets, "placement": placement,
              "characterized": {}, "finger_differences": {}}
     for pair in PAIRS:
         k = key(pair)
-        used = [c for c in cells if any(k in s["pairs"] and c in s["cells"] for s in sets.values())]
+        used = requested_cells(placement, pair)
         study["characterized"][k] = used
         pdir = record / "pairs" / k
         (pdir / "netlists").mkdir(parents=True)
-        files = gn.engine.generate(
-            dict(gn.build_config(), cells=[cells[c] for c in used], process=process_for(pair)),
-            config_name=gn.CONFIG_NAME)
-        for fname, text in files.items():
+        for fname, text in pair_netlists(pair, used).items():
             (pdir / "netlists" / fname).write_text(text)
             if pair == BASE_PAIR and text != (ROOT / "design/netlists" / fname).read_text():
                 raise SystemExit(f"{fname}: the baseline pair does not reproduce the committed netlist")
@@ -146,16 +182,7 @@ def prepare(record: Path) -> None:
             shutil.copyfile(scratch / k / c / f"{c}.gds", gds / f"{c}.gds")
         with contextlib.redirect_stdout(io.StringIO()):
             (pdir / "cells.lef").write_bytes(gen_lef.generate(gds))
-        request = gr.build("tt")
-        request["_comment"] = (f"Issue #359 unit widths {label(pair)} nm: subset NLDM characterization at TT. "
-                               "SIMULATED, never measured.")
-        request["cells"] = [e for e in request["cells"] if e["name"] in used]
-        for entry in request["cells"]:
-            entry["netlist"] = f"netlists/{entry['name']}.spice"
-        rel = "../" * len(pdir.relative_to(ROOT).parts)
-        request["library"] = {"name": f"s5l_{k}_tt_1p20v_25c"}
-        request["output"] = {"outdir": f"{rel}flow/build/sizing/{record.name}/{k}", "lib": "tt.lib"}
-        (pdir / "tt.request.json").write_text(json.dumps(request, indent=2) + "\n")
+        (pdir / "tt.request.json").write_text(pair_request(record, pair, used))
         study["finger_differences"][k] = {c: d for c in used if (d := finger_differences(cells[c], pair))}
     shutil.rmtree(scratch)
     (record / "study.json").write_text(json.dumps(study, indent=2) + "\n")
@@ -163,19 +190,31 @@ def prepare(record: Path) -> None:
         print(name, len(s["cells"]), " ".join(c[4:] for c in s["cells"]))
 
 
+def library_cells(record: Path, k: str) -> set[str]:
+    return {pt.cell for pt in margin.compute(margin.parse_liberty(
+        (record / "pairs" / k / "tt.lib").read_text()))[0]}
+
+
+def subsets(record: Path, study: dict) -> dict:
+    """The study's cell lists, derived from the requested cells and the Liberty
+    files alone (never from a list an earlier `restrict` shrank)."""
+    requested = {key(p): requested_cells(study["placement"], p) for p in PAIRS}
+    have = {k: library_cells(record, k) for k in requested}
+    return {
+        "sets": {name: {"pairs": [key(p) for p in SETS[name]],
+                        "cells": [c for c in placing if all(c in have[key(p)] for p in SETS[name])],
+                        "placing": placing}
+                 for name, placing in placing_sets(study["placement"]).items()},
+        "characterized": {k: [c for c in cells if c in have[k]] for k, cells in requested.items()},
+        "not_characterized": {k: [c for c in cells if c not in have[k]] for k, cells in requested.items()},
+    }
+
+
 def restrict(record: Path) -> None:
     """When the fleet did not finish every cell: shrink each set to the cells
     characterized at all of its pairs, and record what was dropped."""
     study = json.loads((record / "study.json").read_text())
-    have = {key(p): {pt.cell for pt in margin.compute(margin.parse_liberty(
-        (record / "pairs" / key(p) / "tt.lib").read_text()))[0]} for p in study["pairs"]}
-    study["not_characterized"] = {k: [c for c in cells if c not in have[k]]
-                                  for k, cells in study["characterized"].items()}
-    for s in study["sets"].values():
-        s.setdefault("placing", s["cells"])
-        s["cells"] = [c for c in s["placing"] if all(c in have[k] for k in s["pairs"])]
-    study["characterized"] = {k: [c for c in cells if c in have[k]]
-                              for k, cells in study["characterized"].items()}
+    study.update(subsets(record, study))
     (record / "study.json").write_text(json.dumps(study, indent=2) + "\n")
     for name, s in study["sets"].items():
         print(name, len(s["cells"]), "of", len(s["placing"]), " ".join(c[4:] for c in s["cells"]))
@@ -200,27 +239,63 @@ def bench_config(record: Path, study: dict, set_name: str, k: str) -> dict:
     }
 
 
+def render_bench(summary: dict, record: Path, name: str) -> str:
+    """The shared report, with this study's commands: the shared ones name an
+    entry point that neither checks nor repeats a study comparison."""
+    text = rb.shared.render_comparison(summary)
+    head = text[:text.index("## Checking this record")]
+    rel = record.relative_to(ROOT).as_posix()
+    return head + "\n".join([
+        "## Checking this record", "", "```",
+        f"python3 flow/sizing_study/run_study.py check {rel}",
+        "```", "",
+        "checks the whole study read-only, this comparison included: its configuration against the pair and cell",
+        "set, every input and artifact hash, and the recomputed figures. It runs no synthesis or STA.", "",
+        "## Reproduction", "", "```",
+        f"PDK_ROOT=<dir containing the variant> python3 flow/sizing_study/run_study.py rerun {rel} {name} <new dir>",
+        "```", "",
+        "`flow/sizing_study/README.md` describes the study.", ""])
+
+
+def run_comparison(run: Path, config_path: Path) -> dict:
+    run.mkdir(parents=True)
+    with tempfile.TemporaryDirectory(prefix="run-", dir=ROOT / "flow/build") as work:
+        summary = rb.shared.build_comparison(run, Path(work), rb.shared.load_config(config_path), config_path)
+        for top, design in summary["designs"].items():
+            for leg_name, leg in design["legs"].items():
+                for artifact in leg["artifacts"]:
+                    path = run / top / leg_name / artifact
+                    if path.suffix == ".log":
+                        path.write_text(rb.normalize_log(path.read_text(), Path(work)))
+                        leg["artifacts"][artifact] = rb.shared.sha256(path)
+    (run / "benchmark.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    return json.loads((run / "benchmark.json").read_text())
+
+
 def benchmark(record: Path) -> None:
+    """Every set x pair that has no run yet; an existing run is never overwritten."""
     study = json.loads((record / "study.json").read_text())
     for set_name, s in study["sets"].items():
         for k in s["pairs"]:
-            run = record / "bench" / f"{set_name}_{k}"
-            run.mkdir(parents=True)
-            config_path = run.parent / f"{set_name}_{k}.config.json"
+            name = f"{set_name}_{k}"
+            run = record / "bench" / name
+            if run.exists():
+                continue
+            run.parent.mkdir(parents=True, exist_ok=True)
+            config_path = run.parent / f"{name}.config.json"
             config_path.write_text(json.dumps(bench_config(record, study, set_name, k), indent=2) + "\n")
-            with tempfile.TemporaryDirectory(prefix="run-", dir=ROOT / "flow/build") as work:
-                summary = rb.shared.build_comparison(run, Path(work), rb.shared.load_config(config_path), config_path)
-                for top, design in summary["designs"].items():
-                    for leg_name, leg in design["legs"].items():
-                        for artifact in leg["artifacts"]:
-                            path = run / top / leg_name / artifact
-                            if path.suffix == ".log":
-                                path.write_text(rb.normalize_log(path.read_text(), Path(work)))
-                                leg["artifacts"][artifact] = rb.shared.sha256(path)
-            (run / "benchmark.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
-            (run / "RECORD.md").write_text(rb.shared.render_comparison(
-                json.loads((run / "benchmark.json").read_text())))
+            summary = run_comparison(run, config_path)
+            (run / "RECORD.md").write_text(render_bench(summary, record, name))
             print(set_name, k, {t: d["ratios"] for t, d in summary["designs"].items()})
+
+
+def rerun(record: Path, name: str, out: str) -> int:
+    """Repeat one saved comparison into a new directory and compare its ratios."""
+    summary = run_comparison(Path(out).resolve(), record / "bench" / f"{name}.config.json")
+    saved = json.loads((record / "bench" / name / "benchmark.json").read_text())
+    ratios = {t: d["ratios"] for t, d in summary["designs"].items()}
+    print(json.dumps(ratios))
+    return 0 if ratios == {t: d["ratios"] for t, d in saved["designs"].items()} else 1
 
 
 # ---------------------------------------------------------------- report
@@ -321,7 +396,9 @@ def render(study: dict) -> str:
         f"{label(BASE_PAIR)} is the committed sizing. Layouts here are placement and LEF only: **no DRC, LVS or",
         "extraction was run on the resized cells.** No committed cell view, config value or spec row changed.", "",
         "## Common cell subsets", "",
-        "Every ratio names one set. A set holds the cells that place at all of its pairs.", ""]
+        "Every ratio names one set. A set holds the cells that place at all of its pairs.",
+        "**Set C is the width comparison**: one denominator across all four pairs. A and B are supplementary;",
+        "ratios from different sets are not comparable with each other.", ""]
     for name, s in study["sets"].items():
         lines.append(f"- **Set {name}** (pairs {', '.join(name_of[k] for k in s['pairs'])}), "
                      f"{len(s['cells'])} cells: {', '.join(c[4:] for c in s['cells'])}.")
@@ -350,7 +427,10 @@ def render(study: dict) -> str:
         lines += [v["refusal"] for v in study["placement"][k].values() if "refusal" in v]
         lines += ["```", ""]
     lines += ["## Liberty sources", "",
-              "Each pair's `tt.lib` is a `klt characterize` run on the batch fleet at TT of the netlists beside it."]
+              "Each pair's `tt.lib` is a `klt characterize` run on the batch fleet at TT of the netlists beside it.",
+              "`study.json` binds each to the digests of its request and per-cell netlists, and `check` regenerates",
+              "both from the widths. Those digests were recorded from the record's files after the runs; the fleet's",
+              "own input manifests were not kept."]
     if c := study["cross_check"]:
         lines += [f"**Exception: {label(BASE_PAIR)}** uses the committed record `{COMMITTED_TT}`. Its netlists are",
                   "byte-identical to this study's at that pair (`prepare` asserts it). The fresh run for this pair did",
@@ -360,7 +440,8 @@ def render(study: dict) -> str:
               "Characterized netlists come from the design generator, areas from the placed layout, which folds some",
               "parallel devices into more fingers. Total widths agree; only `ng` differs. Listed per pair, subset cells only.", ""]
     for k in pairs:
-        diffs = study["finger_differences"][k]
+        final = {c for s in study["sets"].values() if k in s["pairs"] for c in s["cells"]}
+        diffs = {c: d for c, d in study["finger_differences"][k].items() if c in final}
         lines.append(f"- **{name_of[k]}**: " + ("; ".join(
             f"`{c[4:]}` (" + ", ".join(f"{d['kind'].upper()} gate {d['gate']} {d['netlist_ng']}→{d['layout_ng']}"
                                        for d in ds) + ")" for c, ds in diffs.items()) or "none") + ".")
@@ -388,7 +469,7 @@ def render(study: dict) -> str:
             lines.append(f"| {set_name} | {name_of[k]} | {t['arcs']} | {t['delay_vs_base']}x | {t['worst_delay_ns']} | "
                          f"{t['worst_arc']} | {t['points_over_limit']} |")
     lines += ["", "## Does this extend to the full library?", "",
-              "Check of how well a subset stands for the library: both sets include today's sizing, whose full 39-cell",
+              "Check of how well a subset stands for the library: every set includes today's sizing, whose full 39-cell",
               "ratio is known (`flow/benchmark/records/20261228-0770e09`).", "",
               "| Design | Full library, " + label(BASE_PAIR) + " | "
               + " | ".join(f"Set {n}, {label(BASE_PAIR)}" for n in study["sets"]) + " |",
@@ -402,6 +483,56 @@ def render(study: dict) -> str:
     return "\n".join(lines)
 
 
+def input_problems(record: Path, study: dict) -> list[str]:
+    """The saved netlists and TT request of each pair must be exactly what the
+    generators give for that pair's widths, whatever digests were recorded."""
+    problems = []
+    for pair in PAIRS:
+        k = key(pair)
+        pdir = record / "pairs" / k
+        used = requested_cells(study["placement"], pair)
+        files = pair_netlists(pair, used)
+        if sorted(p.name for p in (pdir / "netlists").iterdir()) != sorted(files):
+            problems.append(f"{k}: the netlist files are not those of the requested cells")
+        problems += [f"{k}: {f} is not the netlist of the {label(pair)} widths" for f, text in files.items()
+                     if not (pdir / "netlists" / f).is_file() or (pdir / "netlists" / f).read_text() != text]
+        if (pdir / "tt.request.json").read_text() != pair_request(record, pair, used):
+            problems.append(f"{k}: tt.request.json differs from the request for these widths and cells")
+    return problems
+
+
+def characterization(record: Path, study: dict) -> dict:
+    """Each pair's Liberty digest with the digests of the request and of the
+    per-cell netlists it stands for."""
+    out = {}
+    for pair in PAIRS:
+        k = key(pair)
+        pdir = record / "pairs" / k
+        out[k] = {"lib_sha256": rb.shared.sha256(pdir / "tt.lib"),
+                  "request_sha256": rb.shared.sha256(pdir / "tt.request.json"),
+                  "netlist_sha256": {c: rb.shared.sha256(pdir / "netlists" / f"{c}.spice")
+                                     for c in study["characterized"][k]}}
+    return out
+
+
+def bench_problems(record: Path, study: dict, set_name: str, k: str) -> list[str]:
+    """One comparison is the experiment its directory names, and is intact."""
+    name = f"{set_name}_{k}"
+    run = record / "bench" / name
+    expected = bench_config(record, study, set_name, k)
+    config_path = record / "bench" / f"{name}.config.json"
+    summary = json.loads((run / "benchmark.json").read_text())
+    if (json.loads(config_path.read_text()) != expected or json.loads((run / "config.json").read_text()) != expected
+            or summary["config"]["path"] != config_path.relative_to(ROOT).as_posix()):
+        return [f"{name}: the saved configuration is not that of this pair and cell set"]
+    problems = rb.shared.check_record(run)
+    if not problems:
+        problems = rb.check_configured_inputs(run, summary, rb.load_saved_config(run))
+    if not problems and (run / "RECORD.md").read_text() != render_bench(summary, record, name):
+        problems = ["RECORD.md differs from the rendered summary"]
+    return [f"{name}: {p}" for p in problems]
+
+
 def report(record: Path) -> None:
     study = json.loads((record / "study.json").read_text())
     study["pdk_size_um"] = {k: v for k, v in pdk_widths(study).items()
@@ -409,8 +540,10 @@ def report(record: Path) -> None:
     study["results"] = results(record, study)
     study["timing"] = timing(record, study)
     study["cross_check"] = cross_check(record)
-    study["libs_sha256"] = {key(tuple(p)): rb.shared.sha256(record / "pairs" / key(p) / "tt.lib")
-                            for p in study["pairs"]}
+    study.pop("libs_sha256", None)
+    if problems := input_problems(record, study):
+        raise SystemExit("\n".join(problems))
+    study["characterization"] = characterization(record, study)
     (record / "study.json").write_text(json.dumps(study, indent=2) + "\n")
     (record / "RECORD.md").write_text(render(json.loads((record / "study.json").read_text())))
 
@@ -419,16 +552,21 @@ def check(record: Path) -> int:
     """Replay every benchmark run and recompute the report from its evidence."""
     study = json.loads((record / "study.json").read_text())
     problems = []
-    for set_name, s in study["sets"].items():
+    if study["pairs"] != [list(p) for p in PAIRS]:
+        problems.append("study.json pairs differ from the study's widths")
+    derived = subsets(record, study)
+    problems += [f"study.json {field} differs from placement and the Liberty files"
+                 for field, value in derived.items() if study.get(field) != value]
+    problems += input_problems(record, study)
+    for set_name, s in derived["sets"].items():
         for k in s["pairs"]:
-            problems += [f"{set_name}_{k}: {p}" for p in rb.shared.check_record(record / "bench" / f"{set_name}_{k}")]
+            problems += bench_problems(record, study, set_name, k)
     if results(record, study) != study["results"]:
         problems.append("study.json results differ from the benchmark records")
     if timing(record, study) != study["timing"]:
         problems.append("study.json timing differs from the Liberty files")
-    for k, digest in study["libs_sha256"].items():
-        if rb.shared.sha256(record / "pairs" / k / "tt.lib") != digest:
-            problems.append(f"{k}: tt.lib differs from its recorded digest")
+    if characterization(record, study) != study["characterization"]:
+        problems.append("a tt.lib, request or netlist differs from its recorded digest")
     if cross_check(record) != study["cross_check"]:
         problems.append("study.json cross-check differs from the Liberty files")
     if (record / "RECORD.md").read_text() != render(study):
@@ -440,12 +578,13 @@ def check(record: Path) -> int:
 
 
 def main(argv) -> int:
-    commands = {"prepare": prepare, "restrict": restrict, "benchmark": benchmark, "report": report, "check": check}
-    if len(argv) != 2 or argv[0] not in commands:
+    commands = {"prepare": prepare, "restrict": restrict, "benchmark": benchmark, "report": report, "check": check,
+                "rerun": rerun}
+    if not argv or argv[0] not in commands or len(argv) != (4 if argv[0] == "rerun" else 2):
         print(__doc__, file=sys.stderr)
         return 2
     (ROOT / "flow/build").mkdir(parents=True, exist_ok=True)
-    return commands[argv[0]](Path(argv[1]).resolve()) or 0
+    return commands[argv[0]](Path(argv[1]).resolve(), *argv[2:]) or 0
 
 
 if __name__ == "__main__":

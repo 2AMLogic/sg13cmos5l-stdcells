@@ -39,9 +39,15 @@ python3 flow/sizing_study/run_study.py report $R
 python3 flow/sizing_study/run_study.py check $R       # replay; needs the PDK, not OpenROAD
 ```
 
+Set C holds the cells common to all four widths and is the width comparison;
+A and B are supplementary. `benchmark` skips runs that already exist.
+`rerun $R <set>_<N>x<P> <new dir>` repeats one saved comparison. `check`
+compares each run's configuration with its pair and cell set, and regenerates
+the netlists and requests from the widths.
+
 If the fleet cannot finish every cell, run `restrict $R` before `benchmark`:
 it shrinks each set to the cells characterized at all of its pairs. The
-committed record needed this (7 and 6 cells), and uses the committed TT
+committed record needed this (5, 7 and 6 cells in C, A and B), and uses the committed TT
 library for 740/1120; its `RECORD.md` says so.
 
 `prepare` also asserts that the 740/1120 nm netlists reproduce

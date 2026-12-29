@@ -9,12 +9,16 @@ extraction was run on the resized cells.** No committed cell view, config value 
 ## Common cell subsets
 
 Every ratio names one set. A set holds the cells that place at all of its pairs.
+**Set C is the width comparison**: one denominator across all four pairs. A and B are supplementary;
+ratios from different sets are not comparable with each other.
 
+- **Set C** (pairs 740/1120, 500/800, 370/560, 300/450), 5 cells: and2_1, and2_2, buf_1, buf_2, inv_2.
 - **Set A** (pairs 740/1120, 500/800, 370/560), 7 cells: and2_1, and2_2, buf_1, buf_2, buf_4, inv_2, inv_4.
 - **Set B** (pairs 740/1120, 370/560, 300/450), 6 cells: and2_1, and2_2, buf_1, buf_2, inv_2, nor2_2.
 
 **Some cells were not characterized** (the batch fleet refused their launches for capacity), so a set
 holds only the cells that place **and** were characterized at all of its pairs. Missing: 500/800: nand2_1, nand2_2; 370/560: inv_1, nand2_1, nand2_2, nor2_1, nor2b_1, nor3_2; 300/450: buf_4, inv_4, nor2_1, or2_2.
+- Set C would hold 9 cells by placement: and2_1, and2_2, buf_1, buf_2, buf_4, inv_1, inv_2, inv_4, nand2_1.
 - Set A would hold 11 cells by placement: and2_1, and2_2, buf_1, buf_2, buf_4, inv_1, inv_2, inv_4, nand2_1, nand2_2, nor3_2.
 - Set B would hold 13 cells by placement: and2_1, and2_2, buf_1, buf_2, buf_4, inv_1, inv_2, inv_4, nand2_1, nor2_1, nor2_2, nor2b_1, or2_2.
 
@@ -169,6 +173,9 @@ PlaceError: cell 's5l_xor2_1': gate net A drives the columns of devices that are
 ## Liberty sources
 
 Each pair's `tt.lib` is a `klt characterize` run on the batch fleet at TT of the netlists beside it.
+`study.json` binds each to the digests of its request and per-cell netlists, and `check` regenerates
+both from the widths. Those digests were recorded from the record's files after the runs; the fleet's
+own input manifests were not kept.
 **Exception: 740/1120** uses the committed record `sim/characterize/records/s5l_tt_1p20v_25c.lib`. Its netlists are
 byte-identical to this study's at that pair (`prepare` asserts it). The fresh run for this pair did
 not finish for lack of fleet capacity; its 11 cells are kept in `tt.fresh-partial.lib` and agree with
@@ -179,9 +186,9 @@ the committed record at 1568 delay points to within 0.0 ns.
 Characterized netlists come from the design generator, areas from the placed layout, which folds some
 parallel devices into more fingers. Total widths agree; only `ng` differs. Listed per pair, subset cells only.
 
-- **740/1120**: `and2_1` (P gate A 1→2, P gate B 1→2); `and2_2` (P gate A 1→2, P gate B 1→2); `nand2_1` (P gate A 1→2, P gate B 1→2); `nand2_2` (P gate A 2→4, P gate B 2→4); `nor2_1` (N gate A 1→2, N gate B 1→2); `nor2_2` (N gate A 2→4, N gate B 2→4); `nor2b_1` (N gate A 1→2, N gate B_N_b 1→2); `or2_2` (N gate A 1→2, N gate B 1→2).
+- **740/1120**: `and2_1` (P gate A 1→2, P gate B 1→2); `and2_2` (P gate A 1→2, P gate B 1→2); `nor2_2` (N gate A 2→4, N gate B 2→4).
 - **500/800**: `and2_2` (N gate X_i 1→2); `buf_2` (N gate X_i 1→2); `buf_4` (N gate X_i 2→4, N gate A 1→2); `inv_2` (N gate A 1→2); `inv_4` (N gate A 2→4).
-- **370/560**: `nand2_2` (P gate A 1→2, P gate B 1→2); `nor2_2` (N gate A 1→2, N gate B 1→2).
+- **370/560**: `nor2_2` (N gate A 1→2, N gate B 1→2).
 - **300/450**: `nor2_2` (N gate A 1→2, N gate B 1→2).
 
 ## Results, subset against subset
@@ -191,6 +198,18 @@ same set. Mapping, constraints and timing are those of `flow/benchmark/config.js
 
 | Set | Design | Pair | Area (um2) | PDK area | Area ratio | ≤1.20x | ≤1.00x | Delay (ns) | PDK delay | Delay ratio |
 |---|---|---|---|---|---|---|---|---|---|---|
+| C | add16 | 740/1120 | 3000.2 | 2086.6 | 1.4379x | no | no | 3.155 | 3.705 | 0.8516x |
+| C | add16 | 500/800 | 2139.4 | 2086.6 | 1.0253x | yes | no | 3.339 | 3.705 | 0.9012x |
+| C | add16 | 370/560 | 1948.9 | 2086.6 | 0.934x | yes | yes | 3.491 | 3.705 | 0.9422x |
+| C | add16 | 300/450 | 1948.9 | 2086.6 | 0.934x | yes | yes | 3.543 | 3.705 | 0.9563x |
+| C | ctrl | 740/1120 | 1587.6 | 1039.7 | 1.5271x | no | no | 0.943 | 1.096 | 0.8604x |
+| C | ctrl | 500/800 | 1100.7 | 1039.7 | 1.0588x | yes | no | 1.019 | 1.096 | 0.9297x |
+| C | ctrl | 370/560 | 1020.3 | 1039.7 | 0.9814x | yes | yes | 1.081 | 1.096 | 0.9863x |
+| C | ctrl | 300/450 | 1020.3 | 1039.7 | 0.9814x | yes | yes | 1.12 | 1.096 | 1.0219x |
+| C | mult8x8 | 740/1120 | 10886.0 | 7348.3 | 1.4814x | no | no | 3.509 | 4.122 | 0.8513x |
+| C | mult8x8 | 500/800 | 7654.3 | 7348.3 | 1.0416x | yes | no | 3.714 | 4.122 | 0.901x |
+| C | mult8x8 | 370/560 | 7033.4 | 7348.3 | 0.9571x | yes | yes | 3.87 | 4.122 | 0.9389x |
+| C | mult8x8 | 300/450 | 7033.4 | 7348.3 | 0.9571x | yes | yes | 3.921 | 4.122 | 0.9512x |
 | A | add16 | 740/1120 | 3000.2 | 2086.6 | 1.4379x | no | no | 3.155 | 3.705 | 0.8516x |
 | A | add16 | 500/800 | 2139.4 | 2086.6 | 1.0253x | yes | no | 3.339 | 3.705 | 0.9012x |
 | A | add16 | 370/560 | 1948.9 | 2086.6 | 0.934x | yes | yes | 3.491 | 3.705 | 0.9422x |
@@ -219,6 +238,10 @@ every ratified corner; FF and SS were not run here.
 
 | Set | Pair | Arcs | Delay against today | Worst grid delay (ns) | Arc | Points over the bound |
 |---|---|---|---|---|---|---|
+| C | 740/1120 | 14 | 1.0x | 1.371 | s5l_inv_2 Y<-A rise | 0 |
+| C | 500/800 | 14 | 1.169x | 1.6256 | s5l_inv_2 Y<-A rise | 0 |
+| C | 370/560 | 14 | 1.38x | 1.9634 | s5l_buf_1 X<-A rise | 0 |
+| C | 300/450 | 14 | 1.543x | 2.3494 | s5l_buf_1 X<-A rise | 0 |
 | A | 740/1120 | 18 | 1.0x | 1.371 | s5l_inv_2 Y<-A rise | 0 |
 | A | 500/800 | 18 | 1.157x | 1.6256 | s5l_inv_2 Y<-A rise | 0 |
 | A | 370/560 | 18 | 1.353x | 1.9634 | s5l_buf_1 X<-A rise | 0 |
@@ -228,14 +251,14 @@ every ratified corner; FF and SS were not run here.
 
 ## Does this extend to the full library?
 
-Check of how well a subset stands for the library: both sets include today's sizing, whose full 39-cell
+Check of how well a subset stands for the library: every set includes today's sizing, whose full 39-cell
 ratio is known (`flow/benchmark/records/20261228-0770e09`).
 
-| Design | Full library, 740/1120 | Set A, 740/1120 | Set B, 740/1120 |
-|---|---|---|---|
-| add16 | 2.0619x | 1.4379x | 1.6888x |
-| ctrl | 2.0741x | 1.5271x | 1.6944x |
-| mult8x8 | 2.2617x | 1.4814x | 1.7312x |
+| Design | Full library, 740/1120 | Set C, 740/1120 | Set A, 740/1120 | Set B, 740/1120 |
+|---|---|---|---|---|
+| add16 | 2.0619x | 1.4379x | 1.4379x | 1.6888x |
+| ctrl | 2.0741x | 1.5271x | 1.5271x | 1.6944x |
+| mult8x8 | 2.2617x | 1.4814x | 1.4814x | 1.7312x |
 
 Cells that do not place have no area, so no ratio here is a full-library ratio at a smaller size.
 The reading of these tables is in `spec/decision-records/0014-unit-device-width.md`.

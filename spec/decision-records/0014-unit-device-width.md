@@ -20,19 +20,24 @@ layouts placed but **not** DRC-, LVS- or extraction-checked.
 
 ## What was found
 
-- **Area, on the subsets.** Today's sizing is 1.44 to 1.73 times. At 370/560 nm
-  set A is 0.93 to 0.98 times and set B 1.10 to 1.15 times, so both sets reach
-  1.20 and only set A reaches 1.00. At 500/800 nm set A is 1.03 to 1.06 times:
-  1.20 but not 1.00.
+- **Area, width against width (set C, 5 cells, one denominator).** Today's
+  sizing is 1.44 to 1.53 times. 500/800 nm is 1.03 to 1.06 times: it reaches
+  1.20 and not 1.00. 370/560 and 300/450 nm are both 0.93 to 0.98 times and
+  reach 1.00.
+- **The cell set moves the verdict.** Set B (supplementary: set C plus
+  `nor2_2`) gives 1.10 to 1.15 times at 370/560 nm, so there 1.20 is reached
+  and 1.00 is not. Set A (supplementary, 7 cells) agrees with set C. No 1.00
+  result here is robust to the cells chosen.
 - **Delay, on the subsets.** At 370/560 nm the designs are still faster than
-  with the PDK subset (0.91 to 0.99 times). Cell for cell they are slower than
-  today's (record, "Cell delay").
+  with the PDK subset (0.91 to 0.99 times). At 300/450 nm one of them is not
+  (`ctrl` on set C, 1.02 times). Cell for cell both are slower than today's
+  (record, "Cell delay").
 - **Placement gets much worse.** 39 of 40 cells place today, 13 at 500/800,
   16 at 370/560 and 15 at 300/450.
 - **The subsets are small and flatter the result.** The fleet refused some
-  characterization launches, so the sets hold 7 and 6 cells (11 and 13 place
-  at all their pairs). Neither has XNOR, XOR, MUX or AOI/OAI cells, and set A
-  has no NOR or NAND2. At today's sizing they give 1.44 to 1.73 times where the
+  characterization launches, so sets C, A and B hold 5, 7 and 6 cells (9, 11
+  and 13 place at all their pairs). None has NAND2, XNOR, XOR, MUX or AOI/OAI
+  cells, and only B has a NOR. At today's sizing they give 1.44 to 1.73 times where the
   full library gives 2.06 to 2.26.
 
 - **The timing-margin row is at risk.** On these cells the worst TT grid delay
@@ -52,8 +57,9 @@ re-measurement.
 - The netlist generator widens a two-device series stack to twice the unit. At
   370/560 that is 740/1120 nm, inside the 1000/1200 nm finger caps, so two-input
   stacks need no folding. At 500/800 the PMOS stack is 1600 nm and folds.
-- It is the measured pair that reaches 1.20 on both sets.
-- 300/450 nm is slower and buys no area over 370/560 on set B.
+- It reaches 1.20 on all three sets. 500/800 does too on the two sets that
+  include it, but not 1.00.
+- 300/450 nm is slower and buys no area over 370/560 on set B or set C.
 
 500/800 keeps more speed and is the fallback if 370/560 fails the timing-margin
 row at the corners not run here. Intermediate pairs (for example 500/600) were

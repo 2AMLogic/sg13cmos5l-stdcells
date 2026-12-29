@@ -1,0 +1,896 @@
+{
+  "config": {
+    "path": "flow/sizing_study/records/20261229-2824b9f/bench/C_500x800.config.json",
+    "sha256": "eee79d49eae7f44c7683a6c887ad0949c37fa2a212f4d58b89648287b6c16c83"
+  },
+  "designs": {
+    "add16": {
+      "control": null,
+      "legs": {
+        "pdk_restricted": {
+          "allowlist": [
+            "sg13cmos5l_and2_1",
+            "sg13cmos5l_and2_2",
+            "sg13cmos5l_buf_1",
+            "sg13cmos5l_buf_2",
+            "sg13cmos5l_inv_2"
+          ],
+          "area_by_type_um2": {
+            "sg13cmos5l_and2_1": 1106.784,
+            "sg13cmos5l_inv_2": 979.776
+          },
+          "area_um2": 2086.56,
+          "artifacts": {
+            "add16.v": "94395bf76bbf30609762b526b033c66dfbf8f6dcb3fa2e82225ceecfce154d22",
+            "cells.genlib": "0609ac34a36c12e4b6dcc4ff57cec677a6b4992cb9bb60651633a241718880bf",
+            "cells_func.v": "e849b19eeb7edda86f93cc348c7c8ba4df3f72ccc1a006d276a106a09e67e6fa",
+            "equiv.log": "029da29d5afdab48fbcdd117659bec51f037cec21a341a883b83a99d0ddf05de",
+            "equiv.ys": "ba9f757bf233f46bb7baecfa8ff60bb3ed21fff8ae4fba3a685e2b871d22b821",
+            "openroad.log": "7a7d1a51bf013d5783a0d544f436b36f046d10b1511efbbfddbc7659836ef9a2",
+            "selection.json": "47bf98697d9f338a504ef3a6e2d9403a7779e9cc078ea1d5ef58ac3df4c0f925",
+            "sta.json": "b980a72a3b95edeaf545d8f79c3cfdeb5c89cbcc037bc1038fb8107d76c5eeb6",
+            "sta.tcl": "fa4992d135aa85f4ce826d822b398c2c4976fc840703402f613205c83439ebfb",
+            "synthesize.ys": "25b68687cfaba4faa8bd5d246359b164d541a25e099f4061a38b2be97d5bde02",
+            "yosys.log": "be3bc47c3ff55bbe8b76dc2ea15f15d00e899819ed061ee0b185bf3f2ba80df6"
+          },
+          "cell_area_um2": {
+            "sg13cmos5l_and2_1": 9.072,
+            "sg13cmos5l_and2_2": 10.8864,
+            "sg13cmos5l_buf_1": 7.2576,
+            "sg13cmos5l_buf_2": 9.072,
+            "sg13cmos5l_inv_2": 7.2576
+          },
+          "cells_in_selected_set": true,
+          "eligible_cells": [
+            "sg13cmos5l_and2_1",
+            "sg13cmos5l_and2_2",
+            "sg13cmos5l_buf_1",
+            "sg13cmos5l_buf_2",
+            "sg13cmos5l_inv_2"
+          ],
+          "equivalence": {
+            "outputs": {
+              "cout": "proven",
+              "sum": "proven"
+            },
+            "verdict": "equivalent"
+          },
+          "exclude_patterns": [],
+          "excluded_cells": {
+            "sg13cmos5l_a21o_1": "not_in_allowlist",
+            "sg13cmos5l_a21o_2": "not_in_allowlist",
+            "sg13cmos5l_a21oi_1": "not_in_allowlist",
+            "sg13cmos5l_a21oi_2": "not_in_allowlist",
+            "sg13cmos5l_a221oi_1": "not_in_allowlist",
+            "sg13cmos5l_a22oi_1": "not_in_allowlist",
+            "sg13cmos5l_and3_1": "not_in_allowlist",
+            "sg13cmos5l_and3_2": "not_in_allowlist",
+            "sg13cmos5l_and4_1": "not_in_allowlist",
+            "sg13cmos5l_and4_2": "not_in_allowlist",
+            "sg13cmos5l_antennanp": "not_single_output",
+            "sg13cmos5l_buf_16": "not_in_allowlist",
+            "sg13cmos5l_buf_4": "not_in_allowlist",
+            "sg13cmos5l_buf_8": "not_in_allowlist",
+            "sg13cmos5l_decap_4": "not_single_output",
+            "sg13cmos5l_decap_8": "not_single_output",
+            "sg13cmos5l_dfrbp_1": "ff",
+            "sg13cmos5l_dfrbp_2": "synth_exclude",
+            "sg13cmos5l_dfrbpq_1": "ff",
+            "sg13cmos5l_dfrbpq_2": "ff",
+            "sg13cmos5l_dlhq_1": "latch",
+            "sg13cmos5l_dlhr_1": "latch",
+            "sg13cmos5l_dlhrq_1": "latch",
+            "sg13cmos5l_dllr_1": "latch",
+            "sg13cmos5l_dllrq_1": "latch",
+            "sg13cmos5l_dlygate4sd1_1": "not_in_allowlist",
+            "sg13cmos5l_dlygate4sd2_1": "not_in_allowlist",
+            "sg13cmos5l_dlygate4sd3_1": "not_in_allowlist",
+            "sg13cmos5l_ebufn_2": "function_not_of_all_inputs",
+            "sg13cmos5l_ebufn_4": "function_not_of_all_inputs",
+            "sg13cmos5l_ebufn_8": "function_not_of_all_inputs",
+            "sg13cmos5l_einvn_2": "function_not_of_all_inputs",
+            "sg13cmos5l_einvn_4": "function_not_of_all_inputs",
+            "sg13cmos5l_einvn_8": "function_not_of_all_inputs",
+            "sg13cmos5l_fill_1": "not_single_output",
+            "sg13cmos5l_fill_2": "not_single_output",
+            "sg13cmos5l_fill_4": "not_single_output",
+            "sg13cmos5l_fill_8": "not_single_output",
+            "sg13cmos5l_inv_1": "not_in_allowlist",
+            "sg13cmos5l_inv_16": "not_in_allowlist",
+            "sg13cmos5l_inv_4": "not_in_allowlist",
+            "sg13cmos5l_inv_8": "not_in_allowlist",
+            "sg13cmos5l_lgcp_1": "synth_exclude",
+            "sg13cmos5l_mux2_1": "not_in_allowlist",
+            "sg13cmos5l_mux2_2": "not_in_allowlist",
+            "sg13cmos5l_mux4_1": "not_in_allowlist",
+            "sg13cmos5l_nand2_1": "not_in_allowlist",
+            "sg13cmos5l_nand2_2": "not_in_allowlist",
+            "sg13cmos5l_nand2b_1": "not_in_allowlist",
+            "sg13cmos5l_nand2b_2": "not_in_allowlist",
+            "sg13cmos5l_nand3_1": "not_in_allowlist",
+            "sg13cmos5l_nand3b_1": "not_in_allowlist",
+            "sg13cmos5l_nand4_1": "not_in_allowlist",
+            "sg13cmos5l_nor2_1": "not_in_allowlist",
+            "sg13cmos5l_nor2_2": "not_in_allowlist",
+            "sg13cmos5l_nor2b_1": "not_in_allowlist",
+            "sg13cmos5l_nor2b_2": "not_in_allowlist",
+            "sg13cmos5l_nor3_1": "not_in_allowlist",
+            "sg13cmos5l_nor3_2": "not_in_allowlist",
+            "sg13cmos5l_nor4_1": "not_in_allowlist",
+            "sg13cmos5l_nor4_2": "not_in_allowlist",
+            "sg13cmos5l_o21ai_1": "not_in_allowlist",
+            "sg13cmos5l_or2_1": "not_in_allowlist",
+            "sg13cmos5l_or2_2": "not_in_allowlist",
+            "sg13cmos5l_or3_1": "not_in_allowlist",
+            "sg13cmos5l_or3_2": "not_in_allowlist",
+            "sg13cmos5l_or4_1": "not_in_allowlist",
+            "sg13cmos5l_or4_2": "not_in_allowlist",
+            "sg13cmos5l_sdfbbp_1": "synth_exclude",
+            "sg13cmos5l_sdfrbp_1": "ff",
+            "sg13cmos5l_sdfrbp_2": "ff",
+            "sg13cmos5l_sdfrbpq_1": "ff",
+            "sg13cmos5l_sdfrbpq_2": "ff",
+            "sg13cmos5l_sighold": "synth_exclude",
+            "sg13cmos5l_slgcp_1": "synth_exclude",
+            "sg13cmos5l_tiehi": "not_boolean_function",
+            "sg13cmos5l_tielo": "not_boolean_function",
+            "sg13cmos5l_xnor2_1": "not_in_allowlist",
+            "sg13cmos5l_xor2_1": "not_in_allowlist"
+          },
+          "instance_count": 257,
+          "instance_counts_by_type": {
+            "sg13cmos5l_and2_1": 122,
+            "sg13cmos5l_inv_2": 135
+          },
+          "lef": [
+            {
+              "in": "pdk",
+              "path": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+              "sha256": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219"
+            }
+          ],
+          "liberty": {
+            "in": "pdk",
+            "path": "libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+            "sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad"
+          },
+          "netlist": "add16.v",
+          "netlist_sha256": "94395bf76bbf30609762b526b033c66dfbf8f6dcb3fa2e82225ceecfce154d22",
+          "synth_exclude": {
+            "in": "pdk",
+            "path": "libs.tech/librelane/sg13cmos5l_stdcell/synth_exclude.cells",
+            "sha256": "2f54a4f8fb71ca60c1655aed4704874819a7e27c2b87ef1b0c28e9805a6e1f14"
+          },
+          "tech_lef": {
+            "in": "pdk",
+            "path": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef",
+            "sha256": "3edd5a1ad31e8307be537d0d1b85c3258fefeb21aac04aaa476e4f72de4cffd5"
+          },
+          "worst_path": {
+            "arrival_ns": 5.705,
+            "cells_on_path": 61,
+            "data_path_delay_ns": 3.705,
+            "endpoint": "sum[15]",
+            "slack_ns": 2.295,
+            "startpoint": "b[0]"
+          }
+        },
+        "project": {
+          "allowlist": [
+            "s5l_and2_1",
+            "s5l_and2_2",
+            "s5l_buf_1",
+            "s5l_buf_2",
+            "s5l_inv_2"
+          ],
+          "area_by_type_um2": {
+            "s5l_and2_1": 1377.3312,
+            "s5l_inv_2": 762.048
+          },
+          "area_um2": 2139.3792,
+          "artifacts": {
+            "add16.v": "e6f8b33344d0f30dfe833d8651f143118eedb7e0d942e2dcfd1d82b20217b192",
+            "cells.genlib": "8bf4ae1d702fed8fec3fdc3c965f6335f6558d23fa5b7570c3ae211c0b9d7b77",
+            "cells_func.v": "e7c5e0508cee4d39988ecf51bdc3657a5c6e287b240756628d951c096adff1a8",
+            "equiv.log": "9314aebb77eb6076e91522ed8040537f02798be1e34116e22160c2cce5400900",
+            "equiv.ys": "ba9f757bf233f46bb7baecfa8ff60bb3ed21fff8ae4fba3a685e2b871d22b821",
+            "openroad.log": "c5585d6695921762be34b5f5aaff928e532660723806bbfa2b8eb9a468b2448c",
+            "selection.json": "5f5c11bfcc59dd8d1b8a8bc9dcf3c3795705c70d664a475aa0b0b26ebd8e66af",
+            "sta.json": "05be0da8c65f16b11e8dee52ae94f4a545eeaed383977c731877f1b607aa40e6",
+            "sta.tcl": "a49ceee1097504961fdec30e336c4a28097f9abd9812520757cb57243690c9ec",
+            "synthesize.ys": "25b68687cfaba4faa8bd5d246359b164d541a25e099f4061a38b2be97d5bde02",
+            "yosys.log": "bd9f222dea44c8913465e662742af7f74bdcaff8df9329f1dd09d92cae53c8a4"
+          },
+          "cell_area_um2": {
+            "s5l_and2_1": 11.2896,
+            "s5l_and2_2": 12.7008,
+            "s5l_buf_1": 5.6448,
+            "s5l_buf_2": 11.2896,
+            "s5l_inv_2": 5.6448
+          },
+          "cells_in_selected_set": true,
+          "eligible_cells": [
+            "s5l_and2_1",
+            "s5l_and2_2",
+            "s5l_buf_1",
+            "s5l_buf_2",
+            "s5l_inv_2"
+          ],
+          "equivalence": {
+            "outputs": {
+              "cout": "proven",
+              "sum": "proven"
+            },
+            "verdict": "equivalent"
+          },
+          "exclude_patterns": [],
+          "excluded_cells": {
+            "s5l_buf_4": "not_in_allowlist",
+            "s5l_inv_1": "not_in_allowlist",
+            "s5l_inv_4": "not_in_allowlist",
+            "s5l_nor3_2": "not_in_allowlist"
+          },
+          "instance_count": 257,
+          "instance_counts_by_type": {
+            "s5l_and2_1": 122,
+            "s5l_inv_2": 135
+          },
+          "lef": [
+            {
+              "in": "repo",
+              "path": "flow/sizing_study/records/20261229-2824b9f/pairs/500x800/cells.lef",
+              "sha256": "e648e4a1a7940360f51502520d9db5254d0b06128f9439a6a020887c49f57165"
+            }
+          ],
+          "liberty": {
+            "in": "repo",
+            "path": "flow/sizing_study/records/20261229-2824b9f/pairs/500x800/tt.lib",
+            "sha256": "b6c06af2cf32518272fb2fafb660461ad67f73da87bd4123de989f6ad1193256"
+          },
+          "netlist": "add16.v",
+          "netlist_sha256": "e6f8b33344d0f30dfe833d8651f143118eedb7e0d942e2dcfd1d82b20217b192",
+          "synth_exclude": null,
+          "tech_lef": {
+            "in": "pdk",
+            "path": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef",
+            "sha256": "3edd5a1ad31e8307be537d0d1b85c3258fefeb21aac04aaa476e4f72de4cffd5"
+          },
+          "worst_path": {
+            "arrival_ns": 5.339,
+            "cells_on_path": 61,
+            "data_path_delay_ns": 3.339,
+            "endpoint": "sum[15]",
+            "slack_ns": 2.661,
+            "startpoint": "b[0]"
+          }
+        }
+      },
+      "ratios": {
+        "project/pdk_restricted": {
+          "area": 1.0253,
+          "delay": 0.9012
+        }
+      },
+      "rtl": {
+        "in": "repo",
+        "path": "flow/benchmark/designs/add16.v",
+        "sha256": "4d16d1cc65d9de97085ef3372aa6668ca26e398aea42cd03e42b836e52350525"
+      },
+      "why": "arithmetic carry logic: a long, mostly linear carry chain, so per-stage delay dominates"
+    },
+    "ctrl": {
+      "control": null,
+      "legs": {
+        "pdk_restricted": {
+          "allowlist": [
+            "sg13cmos5l_and2_1",
+            "sg13cmos5l_and2_2",
+            "sg13cmos5l_buf_1",
+            "sg13cmos5l_buf_2",
+            "sg13cmos5l_inv_2"
+          ],
+          "area_by_type_um2": {
+            "sg13cmos5l_and2_1": 625.968,
+            "sg13cmos5l_inv_2": 413.6832
+          },
+          "area_um2": 1039.6512,
+          "artifacts": {
+            "cells.genlib": "0609ac34a36c12e4b6dcc4ff57cec677a6b4992cb9bb60651633a241718880bf",
+            "cells_func.v": "e849b19eeb7edda86f93cc348c7c8ba4df3f72ccc1a006d276a106a09e67e6fa",
+            "ctrl.v": "b8fc2bb0541d4087d72dea3f0113b8df85fe353a65b7f49e532871edf6091033",
+            "equiv.log": "d5c3cde0c0df892e638d3b1ae9430b707885dbc11c3e825a127732641eca52d2",
+            "equiv.ys": "b02df19252f9f01c55a7b024438ebfda9ffc019e09f126d05ba329583c01b646",
+            "openroad.log": "b18baf3d055f476812ae67a835c0f83594dca68dcea529656705c72a135bf5fb",
+            "selection.json": "47bf98697d9f338a504ef3a6e2d9403a7779e9cc078ea1d5ef58ac3df4c0f925",
+            "sta.json": "3b090c2eb72d7633f4df114156044720f76dff378d7a82e0d028702594fb79b1",
+            "sta.tcl": "79b96a084f97ea7707dedb6025543e39cd6e13290486d9e3138f3bec27623911",
+            "synthesize.ys": "a97059917eb0cf5257236a579d02ac784412f5be851126c57be4d078033bc443",
+            "yosys.log": "79087b80486a78d84934f1a5996e8c0e5ad3357ed61b8a854efa95764c42063e"
+          },
+          "cell_area_um2": {
+            "sg13cmos5l_and2_1": 9.072,
+            "sg13cmos5l_and2_2": 10.8864,
+            "sg13cmos5l_buf_1": 7.2576,
+            "sg13cmos5l_buf_2": 9.072,
+            "sg13cmos5l_inv_2": 7.2576
+          },
+          "cells_in_selected_set": true,
+          "eligible_cells": [
+            "sg13cmos5l_and2_1",
+            "sg13cmos5l_and2_2",
+            "sg13cmos5l_buf_1",
+            "sg13cmos5l_buf_2",
+            "sg13cmos5l_inv_2"
+          ],
+          "equivalence": {
+            "outputs": {
+              "flags": "proven",
+              "grant": "proven",
+              "valid": "proven"
+            },
+            "verdict": "equivalent"
+          },
+          "exclude_patterns": [],
+          "excluded_cells": {
+            "sg13cmos5l_a21o_1": "not_in_allowlist",
+            "sg13cmos5l_a21o_2": "not_in_allowlist",
+            "sg13cmos5l_a21oi_1": "not_in_allowlist",
+            "sg13cmos5l_a21oi_2": "not_in_allowlist",
+            "sg13cmos5l_a221oi_1": "not_in_allowlist",
+            "sg13cmos5l_a22oi_1": "not_in_allowlist",
+            "sg13cmos5l_and3_1": "not_in_allowlist",
+            "sg13cmos5l_and3_2": "not_in_allowlist",
+            "sg13cmos5l_and4_1": "not_in_allowlist",
+            "sg13cmos5l_and4_2": "not_in_allowlist",
+            "sg13cmos5l_antennanp": "not_single_output",
+            "sg13cmos5l_buf_16": "not_in_allowlist",
+            "sg13cmos5l_buf_4": "not_in_allowlist",
+            "sg13cmos5l_buf_8": "not_in_allowlist",
+            "sg13cmos5l_decap_4": "not_single_output",
+            "sg13cmos5l_decap_8": "not_single_output",
+            "sg13cmos5l_dfrbp_1": "ff",
+            "sg13cmos5l_dfrbp_2": "synth_exclude",
+            "sg13cmos5l_dfrbpq_1": "ff",
+            "sg13cmos5l_dfrbpq_2": "ff",
+            "sg13cmos5l_dlhq_1": "latch",
+            "sg13cmos5l_dlhr_1": "latch",
+            "sg13cmos5l_dlhrq_1": "latch",
+            "sg13cmos5l_dllr_1": "latch",
+            "sg13cmos5l_dllrq_1": "latch",
+            "sg13cmos5l_dlygate4sd1_1": "not_in_allowlist",
+            "sg13cmos5l_dlygate4sd2_1": "not_in_allowlist",
+            "sg13cmos5l_dlygate4sd3_1": "not_in_allowlist",
+            "sg13cmos5l_ebufn_2": "function_not_of_all_inputs",
+            "sg13cmos5l_ebufn_4": "function_not_of_all_inputs",
+            "sg13cmos5l_ebufn_8": "function_not_of_all_inputs",
+            "sg13cmos5l_einvn_2": "function_not_of_all_inputs",
+            "sg13cmos5l_einvn_4": "function_not_of_all_inputs",
+            "sg13cmos5l_einvn_8": "function_not_of_all_inputs",
+            "sg13cmos5l_fill_1": "not_single_output",
+            "sg13cmos5l_fill_2": "not_single_output",
+            "sg13cmos5l_fill_4": "not_single_output",
+            "sg13cmos5l_fill_8": "not_single_output",
+            "sg13cmos5l_inv_1": "not_in_allowlist",
+            "sg13cmos5l_inv_16": "not_in_allowlist",
+            "sg13cmos5l_inv_4": "not_in_allowlist",
+            "sg13cmos5l_inv_8": "not_in_allowlist",
+            "sg13cmos5l_lgcp_1": "synth_exclude",
+            "sg13cmos5l_mux2_1": "not_in_allowlist",
+            "sg13cmos5l_mux2_2": "not_in_allowlist",
+            "sg13cmos5l_mux4_1": "not_in_allowlist",
+            "sg13cmos5l_nand2_1": "not_in_allowlist",
+            "sg13cmos5l_nand2_2": "not_in_allowlist",
+            "sg13cmos5l_nand2b_1": "not_in_allowlist",
+            "sg13cmos5l_nand2b_2": "not_in_allowlist",
+            "sg13cmos5l_nand3_1": "not_in_allowlist",
+            "sg13cmos5l_nand3b_1": "not_in_allowlist",
+            "sg13cmos5l_nand4_1": "not_in_allowlist",
+            "sg13cmos5l_nor2_1": "not_in_allowlist",
+            "sg13cmos5l_nor2_2": "not_in_allowlist",
+            "sg13cmos5l_nor2b_1": "not_in_allowlist",
+            "sg13cmos5l_nor2b_2": "not_in_allowlist",
+            "sg13cmos5l_nor3_1": "not_in_allowlist",
+            "sg13cmos5l_nor3_2": "not_in_allowlist",
+            "sg13cmos5l_nor4_1": "not_in_allowlist",
+            "sg13cmos5l_nor4_2": "not_in_allowlist",
+            "sg13cmos5l_o21ai_1": "not_in_allowlist",
+            "sg13cmos5l_or2_1": "not_in_allowlist",
+            "sg13cmos5l_or2_2": "not_in_allowlist",
+            "sg13cmos5l_or3_1": "not_in_allowlist",
+            "sg13cmos5l_or3_2": "not_in_allowlist",
+            "sg13cmos5l_or4_1": "not_in_allowlist",
+            "sg13cmos5l_or4_2": "not_in_allowlist",
+            "sg13cmos5l_sdfbbp_1": "synth_exclude",
+            "sg13cmos5l_sdfrbp_1": "ff",
+            "sg13cmos5l_sdfrbp_2": "ff",
+            "sg13cmos5l_sdfrbpq_1": "ff",
+            "sg13cmos5l_sdfrbpq_2": "ff",
+            "sg13cmos5l_sighold": "synth_exclude",
+            "sg13cmos5l_slgcp_1": "synth_exclude",
+            "sg13cmos5l_tiehi": "not_boolean_function",
+            "sg13cmos5l_tielo": "not_boolean_function",
+            "sg13cmos5l_xnor2_1": "not_in_allowlist",
+            "sg13cmos5l_xor2_1": "not_in_allowlist"
+          },
+          "instance_count": 126,
+          "instance_counts_by_type": {
+            "sg13cmos5l_and2_1": 69,
+            "sg13cmos5l_inv_2": 57
+          },
+          "lef": [
+            {
+              "in": "pdk",
+              "path": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+              "sha256": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219"
+            }
+          ],
+          "liberty": {
+            "in": "pdk",
+            "path": "libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+            "sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad"
+          },
+          "netlist": "ctrl.v",
+          "netlist_sha256": "b8fc2bb0541d4087d72dea3f0113b8df85fe353a65b7f49e532871edf6091033",
+          "synth_exclude": {
+            "in": "pdk",
+            "path": "libs.tech/librelane/sg13cmos5l_stdcell/synth_exclude.cells",
+            "sha256": "2f54a4f8fb71ca60c1655aed4704874819a7e27c2b87ef1b0c28e9805a6e1f14"
+          },
+          "tech_lef": {
+            "in": "pdk",
+            "path": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef",
+            "sha256": "3edd5a1ad31e8307be537d0d1b85c3258fefeb21aac04aaa476e4f72de4cffd5"
+          },
+          "worst_path": {
+            "arrival_ns": 3.096,
+            "cells_on_path": 17,
+            "data_path_delay_ns": 1.096,
+            "endpoint": "flags[1]",
+            "slack_ns": 4.904,
+            "startpoint": "mask[0]"
+          }
+        },
+        "project": {
+          "allowlist": [
+            "s5l_and2_1",
+            "s5l_and2_2",
+            "s5l_buf_1",
+            "s5l_buf_2",
+            "s5l_inv_2"
+          ],
+          "area_by_type_um2": {
+            "s5l_and2_1": 778.9824,
+            "s5l_inv_2": 321.7536
+          },
+          "area_um2": 1100.736,
+          "artifacts": {
+            "cells.genlib": "8bf4ae1d702fed8fec3fdc3c965f6335f6558d23fa5b7570c3ae211c0b9d7b77",
+            "cells_func.v": "e7c5e0508cee4d39988ecf51bdc3657a5c6e287b240756628d951c096adff1a8",
+            "ctrl.v": "3db610b7dd3aed534fa422df02aefef6f2604517ef76fde4162b903028d3fa2d",
+            "equiv.log": "976bbc5fa868b987e1042d43a7fa646e3ad867aa84d2e21f09635ebd774aafe9",
+            "equiv.ys": "b02df19252f9f01c55a7b024438ebfda9ffc019e09f126d05ba329583c01b646",
+            "openroad.log": "d762f2958587442a61f2813347694a0139a7a5a2b6d07cd6831a5e7360c003c3",
+            "selection.json": "5f5c11bfcc59dd8d1b8a8bc9dcf3c3795705c70d664a475aa0b0b26ebd8e66af",
+            "sta.json": "8e7e265b4c873c782f50552b69d436a9d8f4fed9f84af49a8a22790edb795da2",
+            "sta.tcl": "ab9c7ae74e004084d2e3cd3eca598c49b69212c965d345453c2f6c4dde9f406a",
+            "synthesize.ys": "a97059917eb0cf5257236a579d02ac784412f5be851126c57be4d078033bc443",
+            "yosys.log": "080a614ecc6c9ca1a9942f8027dc7e1d9d0241f03e9357afbb25f45eacead00d"
+          },
+          "cell_area_um2": {
+            "s5l_and2_1": 11.2896,
+            "s5l_and2_2": 12.7008,
+            "s5l_buf_1": 5.6448,
+            "s5l_buf_2": 11.2896,
+            "s5l_inv_2": 5.6448
+          },
+          "cells_in_selected_set": true,
+          "eligible_cells": [
+            "s5l_and2_1",
+            "s5l_and2_2",
+            "s5l_buf_1",
+            "s5l_buf_2",
+            "s5l_inv_2"
+          ],
+          "equivalence": {
+            "outputs": {
+              "flags": "proven",
+              "grant": "proven",
+              "valid": "proven"
+            },
+            "verdict": "equivalent"
+          },
+          "exclude_patterns": [],
+          "excluded_cells": {
+            "s5l_buf_4": "not_in_allowlist",
+            "s5l_inv_1": "not_in_allowlist",
+            "s5l_inv_4": "not_in_allowlist",
+            "s5l_nor3_2": "not_in_allowlist"
+          },
+          "instance_count": 126,
+          "instance_counts_by_type": {
+            "s5l_and2_1": 69,
+            "s5l_inv_2": 57
+          },
+          "lef": [
+            {
+              "in": "repo",
+              "path": "flow/sizing_study/records/20261229-2824b9f/pairs/500x800/cells.lef",
+              "sha256": "e648e4a1a7940360f51502520d9db5254d0b06128f9439a6a020887c49f57165"
+            }
+          ],
+          "liberty": {
+            "in": "repo",
+            "path": "flow/sizing_study/records/20261229-2824b9f/pairs/500x800/tt.lib",
+            "sha256": "b6c06af2cf32518272fb2fafb660461ad67f73da87bd4123de989f6ad1193256"
+          },
+          "netlist": "ctrl.v",
+          "netlist_sha256": "3db610b7dd3aed534fa422df02aefef6f2604517ef76fde4162b903028d3fa2d",
+          "synth_exclude": null,
+          "tech_lef": {
+            "in": "pdk",
+            "path": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef",
+            "sha256": "3edd5a1ad31e8307be537d0d1b85c3258fefeb21aac04aaa476e4f72de4cffd5"
+          },
+          "worst_path": {
+            "arrival_ns": 3.019,
+            "cells_on_path": 16,
+            "data_path_delay_ns": 1.019,
+            "endpoint": "flags[1]",
+            "slack_ns": 4.981,
+            "startpoint": "en"
+          }
+        }
+      },
+      "ratios": {
+        "project/pdk_restricted": {
+          "area": 1.0588,
+          "delay": 0.9297
+        }
+      },
+      "rtl": {
+        "in": "repo",
+        "path": "flow/benchmark/designs/ctrl.v",
+        "sha256": "0c819a28121eb40c7e1201b5a03c5db0cd1dfab975e3c8a6c5f7829ccbf79ab3"
+      },
+      "why": "irregular Boolean logic: a hand-written masked priority encoder with shared product terms and parity-like flags, mapped without any arithmetic inference"
+    },
+    "mult8x8": {
+      "control": null,
+      "legs": {
+        "pdk_restricted": {
+          "allowlist": [
+            "sg13cmos5l_and2_1",
+            "sg13cmos5l_and2_2",
+            "sg13cmos5l_buf_1",
+            "sg13cmos5l_buf_2",
+            "sg13cmos5l_inv_2"
+          ],
+          "area_by_type_um2": {
+            "sg13cmos5l_and2_1": 4154.976,
+            "sg13cmos5l_inv_2": 3193.344
+          },
+          "area_um2": 7348.32,
+          "artifacts": {
+            "cells.genlib": "0609ac34a36c12e4b6dcc4ff57cec677a6b4992cb9bb60651633a241718880bf",
+            "cells_func.v": "e849b19eeb7edda86f93cc348c7c8ba4df3f72ccc1a006d276a106a09e67e6fa",
+            "equiv.log": "7f2132319bfb9867e4ad65f1e2f32e98b22b4f8e2d9b108dbdd9c36ab2f10cf4",
+            "equiv.ys": "2c312c21f84442767bb3a223fe42eb1d057ce0242345e571da402e947fb6ca6d",
+            "mult8x8.v": "548f945dbb1aa3ab879b1401e2a389279f7bf66b6d494cb51421ef624d5f2850",
+            "openroad.log": "f12410284095006857fb86036fa1612d97a4259b11cb1295561ec91bd1248575",
+            "selection.json": "47bf98697d9f338a504ef3a6e2d9403a7779e9cc078ea1d5ef58ac3df4c0f925",
+            "sta.json": "2ade46bc5b4dbcc89572b6c1fe09e52bd1dbe4d0313509eee579e50102de15cb",
+            "sta.tcl": "51abf8d316bd1c5a3ff18a77306c93da7321b63b2a1f296dade6bf772858ee2b",
+            "synthesize.ys": "f2654feeaea6391ec6fea6503d64af68e8b9839310b37464ff6ceb100a4e1277",
+            "yosys.log": "06ee5538a1254ee68f845d97687fad6c1ec5d0456d03e9c341eef11a74d0edc4"
+          },
+          "cell_area_um2": {
+            "sg13cmos5l_and2_1": 9.072,
+            "sg13cmos5l_and2_2": 10.8864,
+            "sg13cmos5l_buf_1": 7.2576,
+            "sg13cmos5l_buf_2": 9.072,
+            "sg13cmos5l_inv_2": 7.2576
+          },
+          "cells_in_selected_set": true,
+          "eligible_cells": [
+            "sg13cmos5l_and2_1",
+            "sg13cmos5l_and2_2",
+            "sg13cmos5l_buf_1",
+            "sg13cmos5l_buf_2",
+            "sg13cmos5l_inv_2"
+          ],
+          "equivalence": {
+            "outputs": {
+              "p": "proven"
+            },
+            "verdict": "equivalent"
+          },
+          "exclude_patterns": [],
+          "excluded_cells": {
+            "sg13cmos5l_a21o_1": "not_in_allowlist",
+            "sg13cmos5l_a21o_2": "not_in_allowlist",
+            "sg13cmos5l_a21oi_1": "not_in_allowlist",
+            "sg13cmos5l_a21oi_2": "not_in_allowlist",
+            "sg13cmos5l_a221oi_1": "not_in_allowlist",
+            "sg13cmos5l_a22oi_1": "not_in_allowlist",
+            "sg13cmos5l_and3_1": "not_in_allowlist",
+            "sg13cmos5l_and3_2": "not_in_allowlist",
+            "sg13cmos5l_and4_1": "not_in_allowlist",
+            "sg13cmos5l_and4_2": "not_in_allowlist",
+            "sg13cmos5l_antennanp": "not_single_output",
+            "sg13cmos5l_buf_16": "not_in_allowlist",
+            "sg13cmos5l_buf_4": "not_in_allowlist",
+            "sg13cmos5l_buf_8": "not_in_allowlist",
+            "sg13cmos5l_decap_4": "not_single_output",
+            "sg13cmos5l_decap_8": "not_single_output",
+            "sg13cmos5l_dfrbp_1": "ff",
+            "sg13cmos5l_dfrbp_2": "synth_exclude",
+            "sg13cmos5l_dfrbpq_1": "ff",
+            "sg13cmos5l_dfrbpq_2": "ff",
+            "sg13cmos5l_dlhq_1": "latch",
+            "sg13cmos5l_dlhr_1": "latch",
+            "sg13cmos5l_dlhrq_1": "latch",
+            "sg13cmos5l_dllr_1": "latch",
+            "sg13cmos5l_dllrq_1": "latch",
+            "sg13cmos5l_dlygate4sd1_1": "not_in_allowlist",
+            "sg13cmos5l_dlygate4sd2_1": "not_in_allowlist",
+            "sg13cmos5l_dlygate4sd3_1": "not_in_allowlist",
+            "sg13cmos5l_ebufn_2": "function_not_of_all_inputs",
+            "sg13cmos5l_ebufn_4": "function_not_of_all_inputs",
+            "sg13cmos5l_ebufn_8": "function_not_of_all_inputs",
+            "sg13cmos5l_einvn_2": "function_not_of_all_inputs",
+            "sg13cmos5l_einvn_4": "function_not_of_all_inputs",
+            "sg13cmos5l_einvn_8": "function_not_of_all_inputs",
+            "sg13cmos5l_fill_1": "not_single_output",
+            "sg13cmos5l_fill_2": "not_single_output",
+            "sg13cmos5l_fill_4": "not_single_output",
+            "sg13cmos5l_fill_8": "not_single_output",
+            "sg13cmos5l_inv_1": "not_in_allowlist",
+            "sg13cmos5l_inv_16": "not_in_allowlist",
+            "sg13cmos5l_inv_4": "not_in_allowlist",
+            "sg13cmos5l_inv_8": "not_in_allowlist",
+            "sg13cmos5l_lgcp_1": "synth_exclude",
+            "sg13cmos5l_mux2_1": "not_in_allowlist",
+            "sg13cmos5l_mux2_2": "not_in_allowlist",
+            "sg13cmos5l_mux4_1": "not_in_allowlist",
+            "sg13cmos5l_nand2_1": "not_in_allowlist",
+            "sg13cmos5l_nand2_2": "not_in_allowlist",
+            "sg13cmos5l_nand2b_1": "not_in_allowlist",
+            "sg13cmos5l_nand2b_2": "not_in_allowlist",
+            "sg13cmos5l_nand3_1": "not_in_allowlist",
+            "sg13cmos5l_nand3b_1": "not_in_allowlist",
+            "sg13cmos5l_nand4_1": "not_in_allowlist",
+            "sg13cmos5l_nor2_1": "not_in_allowlist",
+            "sg13cmos5l_nor2_2": "not_in_allowlist",
+            "sg13cmos5l_nor2b_1": "not_in_allowlist",
+            "sg13cmos5l_nor2b_2": "not_in_allowlist",
+            "sg13cmos5l_nor3_1": "not_in_allowlist",
+            "sg13cmos5l_nor3_2": "not_in_allowlist",
+            "sg13cmos5l_nor4_1": "not_in_allowlist",
+            "sg13cmos5l_nor4_2": "not_in_allowlist",
+            "sg13cmos5l_o21ai_1": "not_in_allowlist",
+            "sg13cmos5l_or2_1": "not_in_allowlist",
+            "sg13cmos5l_or2_2": "not_in_allowlist",
+            "sg13cmos5l_or3_1": "not_in_allowlist",
+            "sg13cmos5l_or3_2": "not_in_allowlist",
+            "sg13cmos5l_or4_1": "not_in_allowlist",
+            "sg13cmos5l_or4_2": "not_in_allowlist",
+            "sg13cmos5l_sdfbbp_1": "synth_exclude",
+            "sg13cmos5l_sdfrbp_1": "ff",
+            "sg13cmos5l_sdfrbp_2": "ff",
+            "sg13cmos5l_sdfrbpq_1": "ff",
+            "sg13cmos5l_sdfrbpq_2": "ff",
+            "sg13cmos5l_sighold": "synth_exclude",
+            "sg13cmos5l_slgcp_1": "synth_exclude",
+            "sg13cmos5l_tiehi": "not_boolean_function",
+            "sg13cmos5l_tielo": "not_boolean_function",
+            "sg13cmos5l_xnor2_1": "not_in_allowlist",
+            "sg13cmos5l_xor2_1": "not_in_allowlist"
+          },
+          "instance_count": 898,
+          "instance_counts_by_type": {
+            "sg13cmos5l_and2_1": 458,
+            "sg13cmos5l_inv_2": 440
+          },
+          "lef": [
+            {
+              "in": "pdk",
+              "path": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+              "sha256": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219"
+            }
+          ],
+          "liberty": {
+            "in": "pdk",
+            "path": "libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+            "sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad"
+          },
+          "netlist": "mult8x8.v",
+          "netlist_sha256": "548f945dbb1aa3ab879b1401e2a389279f7bf66b6d494cb51421ef624d5f2850",
+          "synth_exclude": {
+            "in": "pdk",
+            "path": "libs.tech/librelane/sg13cmos5l_stdcell/synth_exclude.cells",
+            "sha256": "2f54a4f8fb71ca60c1655aed4704874819a7e27c2b87ef1b0c28e9805a6e1f14"
+          },
+          "tech_lef": {
+            "in": "pdk",
+            "path": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef",
+            "sha256": "3edd5a1ad31e8307be537d0d1b85c3258fefeb21aac04aaa476e4f72de4cffd5"
+          },
+          "worst_path": {
+            "arrival_ns": 6.122,
+            "cells_on_path": 72,
+            "data_path_delay_ns": 4.122,
+            "endpoint": "p[15]",
+            "slack_ns": 1.878,
+            "startpoint": "b[3]"
+          }
+        },
+        "project": {
+          "allowlist": [
+            "s5l_and2_1",
+            "s5l_and2_2",
+            "s5l_buf_1",
+            "s5l_buf_2",
+            "s5l_inv_2"
+          ],
+          "area_by_type_um2": {
+            "s5l_and2_1": 5170.6368,
+            "s5l_inv_2": 2483.712
+          },
+          "area_um2": 7654.3488,
+          "artifacts": {
+            "cells.genlib": "8bf4ae1d702fed8fec3fdc3c965f6335f6558d23fa5b7570c3ae211c0b9d7b77",
+            "cells_func.v": "e7c5e0508cee4d39988ecf51bdc3657a5c6e287b240756628d951c096adff1a8",
+            "equiv.log": "4f5762d3a4947da7515e2dd7f96b5cd154b46b40c5eb4c69e297fe4f3bfac980",
+            "equiv.ys": "2c312c21f84442767bb3a223fe42eb1d057ce0242345e571da402e947fb6ca6d",
+            "mult8x8.v": "476043e70595da2e17d562ac731ba387e1ebf8a36ef1a5d21188dbabbe96256f",
+            "openroad.log": "682dd203c2d3bc4f42362476ab0b057954259b255019c5fb6dd201857031732e",
+            "selection.json": "5f5c11bfcc59dd8d1b8a8bc9dcf3c3795705c70d664a475aa0b0b26ebd8e66af",
+            "sta.json": "9ee025893bc55e1cadfcfd2658894a42b671dba1b7fd0ffd637729238439d93d",
+            "sta.tcl": "96fe705d55f5b3c60636d4893dfe005e858762ddbe444730f1d35d5597aade05",
+            "synthesize.ys": "f2654feeaea6391ec6fea6503d64af68e8b9839310b37464ff6ceb100a4e1277",
+            "yosys.log": "185fc7ba2e1ac49df04f5d8ddd0515e07a3459b43b3d2337ffd97409dc38d61d"
+          },
+          "cell_area_um2": {
+            "s5l_and2_1": 11.2896,
+            "s5l_and2_2": 12.7008,
+            "s5l_buf_1": 5.6448,
+            "s5l_buf_2": 11.2896,
+            "s5l_inv_2": 5.6448
+          },
+          "cells_in_selected_set": true,
+          "eligible_cells": [
+            "s5l_and2_1",
+            "s5l_and2_2",
+            "s5l_buf_1",
+            "s5l_buf_2",
+            "s5l_inv_2"
+          ],
+          "equivalence": {
+            "outputs": {
+              "p": "proven"
+            },
+            "verdict": "equivalent"
+          },
+          "exclude_patterns": [],
+          "excluded_cells": {
+            "s5l_buf_4": "not_in_allowlist",
+            "s5l_inv_1": "not_in_allowlist",
+            "s5l_inv_4": "not_in_allowlist",
+            "s5l_nor3_2": "not_in_allowlist"
+          },
+          "instance_count": 898,
+          "instance_counts_by_type": {
+            "s5l_and2_1": 458,
+            "s5l_inv_2": 440
+          },
+          "lef": [
+            {
+              "in": "repo",
+              "path": "flow/sizing_study/records/20261229-2824b9f/pairs/500x800/cells.lef",
+              "sha256": "e648e4a1a7940360f51502520d9db5254d0b06128f9439a6a020887c49f57165"
+            }
+          ],
+          "liberty": {
+            "in": "repo",
+            "path": "flow/sizing_study/records/20261229-2824b9f/pairs/500x800/tt.lib",
+            "sha256": "b6c06af2cf32518272fb2fafb660461ad67f73da87bd4123de989f6ad1193256"
+          },
+          "netlist": "mult8x8.v",
+          "netlist_sha256": "476043e70595da2e17d562ac731ba387e1ebf8a36ef1a5d21188dbabbe96256f",
+          "synth_exclude": null,
+          "tech_lef": {
+            "in": "pdk",
+            "path": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef",
+            "sha256": "3edd5a1ad31e8307be537d0d1b85c3258fefeb21aac04aaa476e4f72de4cffd5"
+          },
+          "worst_path": {
+            "arrival_ns": 5.714,
+            "cells_on_path": 71,
+            "data_path_delay_ns": 3.714,
+            "endpoint": "p[14]",
+            "slack_ns": 2.286,
+            "startpoint": "b[3]"
+          }
+        }
+      },
+      "ratios": {
+        "project/pdk_restricted": {
+          "area": 1.0416,
+          "delay": 0.901
+        }
+      },
+      "rtl": {
+        "in": "repo",
+        "path": "flow/benchmark/designs/mult8x8.v",
+        "sha256": "d6cbe1671228f10e50ba66d6b66d8a8860f138acfc16392583f3bcf4cac096d8"
+      },
+      "why": "a multiplier: partial products feeding a triangular adder array, wide and shallow, so area rather than logic depth dominates"
+    }
+  },
+  "kind": "comparison",
+  "pdk": {
+    "cell_lef": {
+      "in": "pdk",
+      "path": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+      "sha256": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219"
+    },
+    "commit": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+    "liberty": {
+      "in": "pdk",
+      "path": "libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+      "sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad"
+    },
+    "synth_exclude": {
+      "in": "pdk",
+      "path": "libs.tech/librelane/sg13cmos5l_stdcell/synth_exclude.cells",
+      "sha256": "2f54a4f8fb71ca60c1655aed4704874819a7e27c2b87ef1b0c28e9805a6e1f14"
+    },
+    "tech_lef": {
+      "in": "pdk",
+      "path": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef",
+      "sha256": "3edd5a1ad31e8307be537d0d1b85c3258fefeb21aac04aaa476e4f72de4cffd5"
+    },
+    "variant": "ihp-sg13cmos5l",
+    "version": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14"
+  },
+  "schema_version": 3,
+  "settings": {
+    "abc": {
+      "buffering_sizing": false,
+      "delay_target_ps": 10000,
+      "driving_cell": null,
+      "library": "genlib generated from each leg's selected cells (cell area and Liberty function, unit pin delay)",
+      "load_ff": null,
+      "script": "synth -noabc; abc -genlib <leg> -D 10000"
+    },
+    "area_mode": "lef",
+    "comparisons": [
+      [
+        "project",
+        "pdk_restricted"
+      ]
+    ],
+    "constraints": {
+      "clock_period_ns": 10.0,
+      "input_delay_ns": 2.0,
+      "input_transition_ns": 0.0966,
+      "output_delay_ns": 2.0,
+      "output_load_pf": 0.0234
+    },
+    "control": null,
+    "proof": "Yosys miter -equiv -make_outputs of the mapped netlist (cells expanded to their Liberty functions) against the design's RTL, then one sat -prove gold_<output> gate_<output> per output port of the RTL, a vector port as a whole: the record names every output's verdict and an unproven output fails the run; the census rejects any instance outside the selected set and any logic left unmapped",
+    "selection": "single-output combinational cells (no ff, latch or statetable group) whose output `function` is a Boolean expression naming every input pin and nothing else, not matched by `exclude_patterns`, not listed in `synth_exclude`, on the leg's `allowlist` when it names one, and -- in LEF area mode -- with a LEF macro of positive SIZE dimensions",
+    "timing": {
+      "clock": "one virtual clock with no clock port",
+      "delay": "worst path: arrival at the output port minus arrival at the input port, so the input and output delays are excluded; cross-checked against the slack",
+      "parasitics": "none: pin capacitance only, no wire load model, no estimation (pre-route)",
+      "report": "report_checks -path_delay max -format json",
+      "tool": "openroad -no_init -exit"
+    }
+  },
+  "status": "pass",
+  "tools": {
+    "openroad": "26Q3-1510-g6cb3f2b704",
+    "yosys": "0.67+post"
+  }
+}

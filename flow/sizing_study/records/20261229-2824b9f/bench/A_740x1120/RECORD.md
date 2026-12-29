@@ -148,16 +148,16 @@ Rationale: a multiplier: partial products feeding a triangular adder array, wide
 ## Checking this record
 
 ```
-python3 flow/benchmark/run_benchmark.py --record <this record> --check
+python3 flow/sizing_study/run_study.py check flow/sizing_study/records/20261229-2824b9f
 ```
 
-re-verifies every input and artifact hash and recomputes the selection, counts, areas, delays and ratios
-from the saved evidence and the inputs without running synthesis or STA; it writes nothing.
+checks the whole study read-only, this comparison included: its configuration against the pair and cell
+set, every input and artifact hash, and the recomputed figures. It runs no synthesis or STA.
 
 ## Reproduction
 
 ```
-PDK_ROOT=<dir containing the variant> python3 flow/benchmark/run_benchmark.py --config flow/sizing_study/records/20261229-2824b9f/bench/A_740x1120.config.json --record <new record dir>
+PDK_ROOT=<dir containing the variant> python3 flow/sizing_study/run_study.py rerun flow/sizing_study/records/20261229-2824b9f A_740x1120 <new dir>
 ```
 
-`flow/README.md` ("Configured comparisons") describes the configuration and its limits.
+`flow/sizing_study/README.md` describes the study.
