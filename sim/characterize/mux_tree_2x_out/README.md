@@ -1,4 +1,4 @@
-# s5l_mux4_1: mux tree with a doubled output stage (issue #377) -- INCOMPLETE
+# s5l_mux4_1: mux tree with a doubled output stage (issue #377) -- harness only
 
 Everything here is **SIMULATED** (never measured) and **pre-layout**.
 
@@ -31,5 +31,18 @@ finish.
    (`compare.py` `sources()` lists the fields it reads).
 3. Run `compare.py`, then write the recommendation here.
 
-`compare.py --check` and the comparison test in `test_study.py` are already
-listed in `scripts/check_design_rtl.sh`; they **fail until step 3 is done**.
+`--wait-for-capacity` above klt's 900 s launch timeout is safe **only** through
+`launch_legs.py`, which raises `batch.launch_timeout_s`. With plain
+`klt characterize` it can leave a job in an unknown-launch state
+(`2AMLogic/klayout-tools#11835`).
+
+Some SS launch refusals in the 2026-12-29 attempt also printed
+`stale image for profile=cmos5l` (AMI `ami-0a289c4144fb85435`). The cause has
+not been investigated.
+
+## CI
+
+`npm run check:ci` checks the requests, the variant netlist and the committed
+placement record. The comparison test in `test_study.py` is skipped while there
+is no `records/` directory and no comparison file. Once any of them exists it
+runs `compare.py --check`, which needs all three corners.

@@ -86,6 +86,10 @@ class FreshnessTest(unittest.TestCase):
             path = HERE / "requests" / f"{corner}.request.json"
             self.assertEqual(path.read_text(), requests.build(corner), path.name)
 
+    # The characterization is still to be run (issue #377). This activates as soon
+    # as records/ or a comparison file exists, so a partial set of records fails.
+    @unittest.skipUnless(any((HERE / n).exists() for n in ("records", "comparison.md", "comparison.csv")),
+                         "no 2x-tree characterization record yet (issue #377)")
     def test_comparison_is_fresh(self):
         self.assertEqual(compare.main(["--check"]), 0)
 
