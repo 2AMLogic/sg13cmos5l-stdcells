@@ -156,6 +156,11 @@ class CommittedRecords(unittest.TestCase):
 
     def test_energy_record_checks_without_the_pdk_or_any_tool(self):
         record = self.RECORDS / "20261229-b320b4f"
+        designs = json.loads((record / "benchmark.json").read_text())["designs"]
+        self.assertEqual(set(designs), {"add16", "mult8x8", "ctrl"})
+        expected_legs = {"project", "pdk_general", "pdk_restricted", "pdk_control"}
+        for top, design in designs.items():
+            self.assertEqual(set(design["legs"]), expected_legs, top)
         forbidden = AssertionError("record-local checking reached outside the record")
         with mock.patch.dict(os.environ), \
                 mock.patch.object(shared, "find_pdk", side_effect=forbidden), \
@@ -164,9 +169,30 @@ class CommittedRecords(unittest.TestCase):
             os.environ.pop("PDK_ROOT", None)
             self.assertEqual(rb.check_record(record, record_local=True), [])
             self.assertEqual(rb.main(["--record", str(record), "--check", "--record-local"]), 0)
-        for design in json.loads((record / "benchmark.json").read_text())["designs"].values():
+        for design in designs.values():
             control = design["ratios"]["pdk_control/pdk_general"]
             self.assertEqual(control, {"area": 1.0, "delay": 1.0, "energy": 1.0})
+
+    def test_record_local_requires_at_least_one_design(self):
+        published = self.RECORDS / "20261229-b320b4f"
+        for tops in ([], ["add16"]):
+            with self.subTest(tops=tops), tempfile.TemporaryDirectory() as tmp:
+                record = pathlib.Path(tmp)
+                config = json.loads((published / "config.json").read_text())
+                config["designs"] = [d for d in config["designs"] if d["top"] in tops]
+                (record / "config.json").write_text(json.dumps(config))
+                summary = json.loads((published / "benchmark.json").read_text())
+                summary["designs"] = {top: summary["designs"][top] for top in tops}
+                summary["config"]["sha256"] = shared.sha256(record / "config.json")
+                (record / "benchmark.json").write_text(json.dumps(summary))
+                (record / "RECORD.md").write_text(rb.render(summary))
+                shutil.copyfile(published / "cells.json", record / "cells.json")
+                for top in tops:
+                    shutil.copytree(published / top, record / top)
+
+                problems = rb.check_record(record, record_local=True)
+                expected = [] if tops else ["benchmark.json: a comparison must contain at least one design"]
+                self.assertEqual(problems, expected)
 
     def test_earlier_reports_render_as_published(self):
         for name in ("20261228-6993baa", "20261228-0770e09"):
@@ -345,6 +371,8 @@ class SavedEvidence(unittest.TestCase):
         design["control"]["identical"] = False
         self.assertNotIn(conclusion, rb.render(self.summary))
         design["control"] = None
+        self.assertNotIn(conclusion, rb.render(self.summary))
+        self.summary["designs"].clear()
         self.assertNotIn(conclusion, rb.render(self.summary))
 
     def test_valid_record_and_normalized_logs(self):

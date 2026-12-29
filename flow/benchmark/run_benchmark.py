@@ -291,8 +291,10 @@ def render(b: dict) -> str:
             if energy:
                 values += [f"{r['energy']}x", difference(r["energy"], "lower", "higher")]
             lines.append(row(values + [deltas or "none"]))
-    if all(d["control"] and d["control"]["legs"] == CONTROL_PAIR and d["control"]["identical"]
-           for d in b["designs"].values()):
+    if b["designs"] and all(
+        d["control"] and d["control"]["legs"] == CONTROL_PAIR and d["control"]["identical"]
+        for d in b["designs"].values()
+    ):
         figures = "counts, areas, delays and energy" if energy else "counts, areas and delays"
         lines += ["", f"The control leg `pdk_control` reproduced the {figures} of `pdk_general`",
                   "exactly on every design (a difference fails the run)."]
@@ -469,6 +471,10 @@ def check_record(record: Path, record_local: bool = False) -> list[str]:
                     else check_replayed(record, summary))
         if problems:
             return problems
+
+        # The shared checker matched the designs to config.json. Both can be empty in local mode.
+        if not summary["designs"]:
+            return ["benchmark.json: a comparison must contain at least one design"]
 
         # A full check also requires the recorded digest to still be that of design/cells.json.
         catalog = kept if record_local else CATALOG
