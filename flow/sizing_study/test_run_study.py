@@ -302,5 +302,20 @@ class StudyRecordTest(unittest.TestCase):
             self.assertNotIn("run_benchmark.py", text.split("## Checking this record")[1], report)
 
 
+class PublishedReportsTest(unittest.TestCase):
+    """No PDK and no tool: the renderer alone, against the committed comparisons."""
+
+    def test_committed_comparisons_render_byte_for_byte(self):
+        records = sorted((st.ROOT / "flow/sizing_study/records").iterdir())
+        runs = [(record, run) for record in records for run in sorted((record / "bench").iterdir())
+                if run.is_dir()]
+        self.assertTrue(runs)
+        for record, run in runs:
+            with self.subTest(run=run.name):
+                summary = json.loads((run / "benchmark.json").read_text())
+                self.assertEqual(st.render_bench(summary, record, run.name).encode(),
+                                 (run / "RECORD.md").read_bytes())
+
+
 if __name__ == "__main__":
     unittest.main()

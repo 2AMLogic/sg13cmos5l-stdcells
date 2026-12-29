@@ -55,6 +55,12 @@ seeded-vector zero-delay Icarus activity, activity-annotated OpenSTA power and
 `--check --record-local`. New records are schema 4; schema 3 and 2 records
 still verify. The runner is still vendored unedited.
 
+Its renderer requires the energy fields, so it cannot reproduce the schema 3
+reports of the sizing study. `5d7ce39` stays vendored, also unedited, under
+`flow/vendor/sg13g2-stdcells-5d7ce39/`, and `flow/sizing_study/run_study.py`
+renders schema 3 comparisons with it. It can go when the origin renders
+schema 3 records itself.
+
 Local additions that follow from it: the report states energy, and names the
 project Liberty as older than the NAND redraw while it is that file; a run
 keeps a copy of `design/cells.json` in the record, so that a record-local check

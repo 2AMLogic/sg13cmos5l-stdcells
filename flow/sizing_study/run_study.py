@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import importlib.util
 import io
 import itertools
 import json
@@ -381,10 +382,23 @@ def bench_config(record: Path, study: dict, set_name: str, k: str) -> dict:
     }
 
 
+def report_runner(summary: dict):
+    """The pinned runner that words this comparison's report. Schema 3 comparisons predate
+    switching energy, which the current renderer requires (spec/decision-records/0012)."""
+    if summary["schema_version"] != rb.shared.PROOF_SCHEMA_VERSION:
+        return rb.shared
+    spec = importlib.util.spec_from_file_location(
+        "sg13g2_run_benchmark_schema3",
+        ROOT / "flow/vendor/sg13g2-stdcells-5d7ce39/flow/benchmark/run_benchmark.py")
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    return runner
+
+
 def render_bench(summary: dict, record: Path, name: str) -> str:
     """The shared report, with this study's commands: the shared ones name an
     entry point that neither checks nor repeats a study comparison."""
-    text = rb.shared.render_comparison(summary)
+    text = report_runner(summary).render_comparison(summary)
     head = text[:text.index("## Checking this record")]
     rel = record.relative_to(ROOT).as_posix()
     return head + "\n".join([

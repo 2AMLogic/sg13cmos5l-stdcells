@@ -468,6 +468,29 @@ class SavedEvidence(unittest.TestCase):
         self.assertIn("catalog: the path or digest differs from design/cells.json",
                       rb.check_record(self.record, record_local=True))
 
+    def test_record_local_cli_reads_the_archived_catalog_and_requires_it(self):
+        args = ["--record", str(self.record), "--check", "--record-local"]
+        kept = self.record / rb.RECORD_CATALOG
+        for missing, status in ((rb.CATALOG, 0), (kept, 1)):
+            with self.subTest(missing=missing.name, status=status):
+                saved = missing.read_bytes()
+                missing.unlink()
+                errors = io.StringIO()
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+                        self.assertEqual(rb.main(args), status, errors.getvalue())
+                finally:
+                    missing.write_bytes(saved)
+                if status:
+                    self.assertIn("the record's cells.json is missing", errors.getvalue())
+
+    def test_rejects_an_energy_definition_other_than_the_runners(self):
+        self.summary["settings"]["energy"] = dict(
+            self.summary["settings"]["energy"], derivation="energy excludes internal and leakage power")
+        self.save_summary()
+        problems = rb.check_record(self.record, record_local=True)
+        self.assertIn("the energy definition differs from that of the pinned runner", problems)
+
     def test_record_local_check_recomputes_energy(self):
         leg = self.summary["designs"]["add16"]["legs"]["project"]
         leg["energy_pj"] *= 0.5

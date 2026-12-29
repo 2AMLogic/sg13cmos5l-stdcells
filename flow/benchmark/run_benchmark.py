@@ -463,12 +463,17 @@ def check_record(record: Path, record_local: bool = False) -> list[str]:
         if problems:
             return problems
 
-        # The record's own catalog copy, where it has one, must be the recorded one;
-        # a full check also requires it to still be design/cells.json.
+        # A schema 4 record must hold the catalog the run read, and record-local reads that
+        # copy alone (schema 3 records predate it). A full check also requires the recorded
+        # digest to still be that of design/cells.json.
         kept = record / RECORD_CATALOG
-        catalog = kept if record_local and kept.is_file() else CATALOG
+        energy = summary["schema_version"] == shared.COMPARISON_SCHEMA_VERSION
+        catalog = kept if record_local and (energy or kept.is_file()) else CATALOG
         recorded = summary.get("catalog")
-        if recorded != {**shared._file_entry(CATALOG, "repo", ROOT, ROOT), "sha256": shared.sha256(catalog)}:
+        if energy and not kept.is_file():
+            problems.append(f"catalog: the record's {RECORD_CATALOG} is missing")
+        elif recorded != {"in": "repo", "path": CATALOG.relative_to(ROOT).as_posix(),
+                          "sha256": shared.sha256(catalog)}:
             problems.append("catalog: the path or digest differs from design/cells.json")
         elif kept.is_file() and shared.sha256(kept) != recorded["sha256"]:
             problems.append(f"catalog: the record's {RECORD_CATALOG} differs from the recorded digest")
@@ -481,6 +486,10 @@ def check_record(record: Path, record_local: bool = False) -> list[str]:
             problems += check_legacy_additions(summary)
         elif summary["settings"].get("proof") != shared.COMPARISON_SETTINGS["proof"]:
             problems.append("the proof description differs from the per-output method")
+        # The report states the energy method in the record's words, so hold them to the runner's.
+        if (summary["schema_version"] == shared.COMPARISON_SCHEMA_VERSION
+                and summary["settings"].get("energy") != shared.COMPARISON_SETTINGS["energy"]):
+            problems.append("the energy definition differs from that of the pinned runner")
         report = record / "RECORD.md"
         if not problems and (not report.is_file() or report.read_bytes() != render(summary).encode()):
             problems.append("RECORD.md differs from the rendered benchmark summary")
