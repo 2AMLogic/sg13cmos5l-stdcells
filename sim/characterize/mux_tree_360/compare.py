@@ -125,6 +125,27 @@ def passing_load(data):
     return best
 
 
+def render_controls(control, p):
+    p("## Control: compound gate rerun with newer tools\n")
+    p("One grid point per run on the batch fleet. The table shows the largest absolute relative "
+      "change over the 24 delays and output slews, and over the 64 leakage states. "
+      "The timing denominator is the recorded magnitude with a 25 ps floor. "
+      "These are observations at two of the 49 grid points; the other 47 have no measured toolchain "
+      "bound.\n")
+    p("| corner | input slew ns | load pF | delay and slew | leakage | klt | ngspice |")
+    p("|---|---|---|---|---|---|---|")
+    for rec in control.values():
+        # Legacy records only identify klt per file. An aggregate list of
+        # builds cannot identify which build produced a given corner.
+        common_klt = rec.get("klt", "")
+        legacy_klt = common_klt if common_klt and "," not in common_klt else "unrecorded"
+        for c in rec["not_obtained"]:
+            p(f"| {c} | - | - | not obtained | not obtained | - | - |")
+        for c, v in rec["corners"].items():
+            p(f"| {c} | {v['input_slew_ns']} | {v['load_pf']} | {v['max_abs_relative_delta']:.2%} "
+              f"| {v['max_abs_relative_leakage_delta']:.3%} | {v.get('klt', legacy_klt)} | {v['ngspice']} |")
+
+
 def render():
     out, rows = io.StringIO(), []
     p = lambda *a: print(*a, file=out)
@@ -140,19 +161,7 @@ def render():
       "also run on different engines (compound ngspice-46, tree ngspice-47).** The control below "
       "samples what that changes at two grid points.\n")
     control = {n: read_json(HERE / "control" / f"{n}.json") for n in ("control", "control_first")}
-    p("## Control: compound gate rerun with today's tools\n")
-    first = control["control_first"]
-    p(f"One grid point per run, on the batch fleet ({first['klt']}, {first['ngspice']}). Largest "
-      "|rerun / recorded - 1| over the 24 delays and output slews, and over the 64 leakage states. "
-      "These are observations at two of the 49 grid points; the other 47 have no measured toolchain "
-      "bound.\n")
-    p("| corner | input slew ns | load pF | delay and slew | leakage |\n|---|---|---|---|---|")
-    for rec in control.values():
-        for c in rec["not_obtained"]:
-            p(f"| {c} | - | - | not obtained | not obtained |")
-        for c, v in rec["corners"].items():
-            p(f"| {c} | {v['input_slew_ns']} | {v['load_pf']} | {v['max_abs_relative_delta']:.2%} "
-              f"| {v['max_abs_relative_leakage_delta']:.3%} |")
+    render_controls(control, p)
     for c, d in data.items():
         a, b = d["compound"], d["tree"]
         assert a["grid"] == b["grid"], f"{c}: the two circuits use different grids"

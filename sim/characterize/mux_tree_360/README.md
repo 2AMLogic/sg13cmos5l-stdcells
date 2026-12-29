@@ -70,5 +70,12 @@ ngspice-47; no mismatch).
 | `control/` | `run_control.py`, its test, and its two result files; reruns write to the scratch directory |
 | `functional/` | `check_functional.py` and its results |
 
+`control/run_control.py <scratch> --collect-only --out <new-output-dir>`
+collects the completed points from a previous run. Each klt attempt has a
+fresh directory so a retry cannot use an earlier simulation report. Completed
+point caches from the earlier collector need a fresh scratch directory because
+their stamps could include results from a resumed leg. The generated comparison
+shows the producing klt and ngspice versions on each control row.
+
 Liberty arcs hold one side-input state each; delays for other states were not
 characterized.
