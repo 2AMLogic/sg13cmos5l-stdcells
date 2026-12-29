@@ -10,7 +10,7 @@ with OpenSTA. The record is a new directory and is never overwritten.
     python3 -I flow/routed/run_routed.py --record flow/routed/records/<date>-<sha>
     python3 -I flow/routed/run_routed.py --record <record> --check
 
-`--check` needs no tools: it re-hashes the saved files and repo inputs,
+`--check` needs no tools: it re-hashes the saved files and archived inputs,
 re-derives every figure from the saved files and re-renders RECORD.md.
 Stdlib only; a fresh run also needs the KLayout wheel of the pinned klt.
 """
@@ -18,6 +18,7 @@ Stdlib only; a fresh run also needs the KLayout wheel of the pinned klt.
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -29,7 +30,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIG = ROOT / "flow/routed/config.json"
+CONFIG_PATH = "flow/routed/config.json"
+CONFIG = ROOT / CONFIG_PATH
 LEGS = ("project", "pdk_restricted")
 STAGES = ("floorplan", "place", "cts", "route")
 
@@ -55,14 +57,6 @@ def instances(verilog: str) -> dict:
     return counts
 
 
-def lef_areas(lef: str) -> dict:
-    areas = {}
-    for name, body in re.findall(r"^MACRO (\S+)$(.*?)^END \1$", lef, re.M | re.S):
-        width, height = re.search(r"\bSIZE\s+([\d.]+)\s+BY\s+([\d.]+)", body).groups()
-        areas[name] = float(width) * float(height)
-    return areas
-
-
 def sta_delay(log: str, label: str, input_delay_ns: float) -> dict:
     """Worst max-path data delay of the `report_checks` JSON printed after `label`."""
     start = log.index('{"checks"', log.index(f"===STA_{label}==="))
@@ -73,38 +67,66 @@ def sta_delay(log: str, label: str, input_delay_ns: float) -> dict:
             "startpoint": stages[0]["pin"], "endpoint": stages[-1]["pin"]}
 
 
-def derive_run(run_dir: Path, design: str, allowed: list, areas: dict, constraints: dict) -> dict:
-    """Every figure of one routed run, from its saved files. Missing stays missing."""
-    response = load(run_dir / "response.json")
-    if "error" in response:
-        return {"status": "failed", "message": response["error"]["message"]}
-    counts = instances((run_dir / f"{design}.v").read_text())
-    outside = sorted(set(counts) - set(allowed))
+def signal_nets(definition: str) -> tuple:
+    """Count multi-terminal signal nets directly in OpenROAD's routed DEF."""
+    section = definition[definition.index("\nNETS "):definition.index("\nEND NETS")]
+    nets, unwired = 0, []
+    for net in re.findall(r"^\s*-\s+(\S+[\s\S]*?)(?<!\\);", section, re.M):
+        # Only connection tuples precede the first option. Route points also use parentheses.
+        pins = re.split(r"\s+\+\s+", net, maxsplit=1)[0]
+        terminals = re.findall(r"\(\s+\S+\s+\S+\s+\)", pins)
+        if len(terminals) < 2 or re.search(r"\+\s+USE\s+(POWER|GROUND)\b", net):
+            continue
+        nets += 1
+        if not re.search(r"\+\s+(ROUTED|FIXED|COVER)\b", net):
+            unwired.append(net.split()[0])
+    return nets, unwired, bool(re.search(r"\b(ROUTED|NEW) TopMetal1\b", section))
+
+
+def stage_error(log: str, stage: str) -> str | None:
+    """Keep the tool diagnostic even if the exit came after a partial report."""
+    exit_code = re.search(r"^KLT_EXIT (-?\d+)$", log, re.M)
+    output = log[:exit_code.start()] if exit_code else log
+    error = re.search(r"^(?:\[ERROR\b|Error:)", output, re.M)
+    diagnostic = output[error.start():].rstrip() if error else output.rstrip()
+    if exit_code and exit_code[1] != "0":
+        return f"{stage} exited {exit_code[1]}\n{diagnostic}"
+    return diagnostic if error else None
+
+
+def sta_script(files: Path, work: Path, design: str, leg: str, k: dict) -> str:
+    report = "report_checks -path_delay max -group_path_count 1 -endpoint_path_count 1 -format json -digits 9"
+    return f"""read_liberty {files}/{leg}.lib
+read_lef {files}/tech.lef
+read_lef {files}/{leg}.lef
+read_verilog {work}/out/{design}.v
+link_design {design}
+set_cmd_units -time ns -capacitance pF
+create_clock -name clk -period {k['clock_period_ns']}
+set_input_delay {k['input_delay_ns']} -clock clk [all_inputs]
+set_output_delay {k['output_delay_ns']} -clock clk [all_outputs]
+set_input_transition {k['input_transition_ns']} [all_inputs]
+set_load {k['output_load_pf']} [all_outputs]
+puts "===STA_NOWIRE==="
+{report}
+read_spef {work}/{design}.spef
+report_parasitic_annotation
+puts "===STA_SPEF==="
+{report}
+"""
+
+
+def derive_timing(run_dir: Path, design: str, constraints: dict) -> dict:
     extract = (run_dir / "extract.log").read_text()
-    nets, unrouted, odb_insts = map(int, re.search(
-        r"^KLT_NETS (\d+) UNROUTED (\d+) INSTANCES (\d+)$", extract, re.M).groups())
-    if sum(counts.values()) != odb_insts:
-        raise ValueError(f"{run_dir.name}: netlist census {sum(counts.values())} != database {odb_insts}")
-    instance_area = sum(areas[c] * n for c, n in counts.items() if c in areas)
-    definition = (run_dir / f"{design}.def").read_text()
-    routed_nets = definition[definition.index("\nNETS "):definition.index("\nEND NETS")]
-    result = {
-        "status": "routed",
-        "instance_count": sum(counts.values()),
-        "instance_counts_by_type": dict(sorted(counts.items())),
-        "cells_outside_allowed_set": outside,
-        "instance_area_um2": round(instance_area, 4),
-        "core_area_um2": response["core_area_um2"],
-        "core_utilization_pct": round(100 * instance_area / response["core_area_um2"], 2),
-        "wirelength_um": response["wirelength_um"],
-        "drc_violations": response["route_drc_violation_count"],
-        "antenna_violations": response["antenna_violation_count"],
-        "signal_nets": nets,
-        "unrouted_nets": unrouted,
-        "unrouted_names": re.findall(r"^KLT_UNROUTED (.*)$", extract, re.M),
-        "uses_topmetal1": bool(re.search(r"\b(ROUTED|NEW) TopMetal1\b", routed_nets)),
-    }
+    error = stage_error(extract, "extraction")
+    if error:
+        return {"delay_ns": None, "delay_missing": error}
+    if not (run_dir / f"{design}.spef").is_file():
+        return {"delay_ns": None, "delay_missing": f"extraction produced no SPEF\n{extract.rstrip()}"}
     sta = (run_dir / "sta.log").read_text()
+    error = stage_error(sta, "STA")
+    if error:
+        return {"delay_ns": None, "delay_missing": error}
     try:
         annotation = re.search(r"Found (\d+) unannotated drivers\.[\s\S]*?"
                                r"Found (\d+) partially unannotated drivers\.", sta)
@@ -112,10 +134,49 @@ def derive_run(run_dir: Path, design: str, allowed: list, areas: dict, constrain
             raise ValueError("parasitic annotation is incomplete: "
                              + (annotation[0] if annotation else "no annotation report"))
         wired = sta_delay(sta, "SPEF", constraints["input_delay_ns"])
-        result.update(delay_ns=wired["delay_ns"], startpoint=wired["startpoint"], endpoint=wired["endpoint"],
-                      delay_without_wires_ns=sta_delay(sta, "NOWIRE", constraints["input_delay_ns"])["delay_ns"])
-    except (ValueError, KeyError) as error:
-        result.update(delay_ns=None, delay_missing=str(error))
+        wired["delay_without_wires_ns"] = sta_delay(sta, "NOWIRE", constraints["input_delay_ns"])["delay_ns"]
+        return wired
+    except (ValueError, KeyError, IndexError, TypeError) as error:
+        return {"delay_ns": None, "delay_missing": f"STA: {error}\n{sta.rstrip()}"}
+
+
+def derive_run(run_dir: Path, design: str, allowed: list, areas: dict, constraints: dict) -> dict:
+    """Every figure of one routed run, from its saved files. Missing stays missing."""
+    response = load(run_dir / "response.json")
+    if "error" in response:
+        return {"status": "failed", "message": response["error"]["message"]}
+    counts = instances((run_dir / f"{design}.v").read_text())
+    outside = sorted(set(counts) - set(allowed))
+    definition = (run_dir / f"{design}.def").read_text()
+    nets, unwired, topmetal = signal_nets(definition)
+    components = int(re.search(r"^COMPONENTS (\d+) ;", definition, re.M)[1])
+    if sum(counts.values()) != components:
+        raise ValueError(f"{run_dir.name}: netlist census {sum(counts.values())} != DEF {components}")
+    density = re.findall(r"GPL-0023\] Placement target density:\s+([\d.]+)", (run_dir / "par.log").read_text())
+    instance_area = utilization = None
+    if counts.keys() <= areas.keys():
+        area = sum(areas[c] * n for c, n in counts.items())
+        instance_area = round(area, 4)
+        utilization = round(100 * area / response["core_area_um2"], 2)
+    result = {
+        "status": "routed",
+        "effective_placement_density": float(density[-1]) if density else None,
+        "instance_count": sum(counts.values()),
+        "instance_counts_by_type": dict(sorted(counts.items())),
+        "cells_outside_allowed_set": outside,
+        "instance_area_um2": instance_area,
+        "core_area_um2": response["core_area_um2"],
+        "core_utilization_pct": utilization,
+        "wirelength_um": response["wirelength_um"],
+        "drc_violations": response["route_drc_violation_count"],
+        "antenna_violations": response["antenna_violation_count"],
+        "signal_nets": nets,
+        "unrouted_nets": len(unwired),
+        "unrouted_names": unwired,
+        "pin_connectivity": response["congestion"]["completeness"]["pin_connectivity"]["status"],
+        "uses_topmetal1": topmetal,
+    }
+    result.update(derive_timing(run_dir, design, constraints))
     return result
 
 
@@ -151,17 +212,114 @@ def ratios(runs: dict, synthesis: dict) -> dict:
     return out
 
 
-def derive(record: Path, summary: dict, areas: dict) -> tuple:
-    config = summary["config"]
-    runs, attempts = {}, {}
+def request(config: dict, design: str, leg: str, excluded: dict, clocked: bool) -> dict:
+    c, spec = config, config["legs"][leg]
+    request = {
+        "schema": "klt.place_and_route.request/1", "engine": "openroad",
+        "netlist": f"{design}_synth.v", "hdl_toplevel": design,
+        "pdk": {"cell_library": spec["cell_library"], "corner": c["corner"], "sweep_corners": []},
+        "floorplan": {**c["floorplan"], "site": spec["site"]},
+        "placement_density": c["placement_density"], "io": c["io"],
+        "library": {"cts_buffer": spec["cts_buffer"], "antenna_diode": None,
+                    "route_layers": c["route_layers"], "dont_use": sorted(excluded)},
+        "seed": c["seed"], "target_stage": "route", "portable_paths": True,
+        "outputs": {"dir": "out"},
+    }
+    if clocked:
+        request["constraints"] = {key: c["constraints"][key]
+                                  for key in ("clock_period_ns", "input_delay_ns", "output_delay_ns")}
+    return request
+
+
+def validate_request(folder: Path, expected: dict, source: dict) -> None:
+    if load(folder / "request.json") != expected:
+        raise ValueError(f"{folder}/request.json differs from the archived inputs")
+    response = load(folder / "response.json")
+    if "error" in response:
+        return
+    if response["cell_exclusions"]["requested"] != expected["library"]["dont_use"]:
+        raise ValueError(f"{folder}: cell exclusions differ from the request")
+    if response["applied"]["placement_density"] != expected["placement_density"]:
+        raise ValueError(f"{folder}: requested density differs from the klt report")
+    provenance = response["provenance"]
+    if provenance["input"]["content_hash"] != "sha256:" + source["netlist_sha256"]:
+        raise ValueError(f"{folder}: netlist differs from the synthesis record")
+    if provenance["deck"]["content_hash"] != "sha256:" + source["liberty"]["sha256"]:
+        raise ValueError(f"{folder}: Liberty differs from the synthesis record")
+
+
+def read_inputs(inputs: Path) -> tuple:
+    config = load(inputs / CONFIG_PATH)
+    synthesis_dir = inputs / config["synthesis_record"]
+    synthesis = load(synthesis_dir / "benchmark.json")
+    if synthesis["settings"]["constraints"] != config["constraints"]:
+        raise ValueError("config.json: constraints differ from the synthesis record")
+    if config["tech_lef"] != synthesis["pdk"]["tech_lef"]["path"]:
+        raise ValueError("config.json: tech LEF differs from the synthesis record")
     for design in config["designs"]:
-        runs[design], attempts[design] = {}, {}
+        for leg in LEGS:
+            source = synthesis["designs"][design]["legs"][leg]
+            netlist = synthesis_dir / design / leg / source["netlist"]
+            if sha256(netlist) != source["netlist_sha256"]:
+                raise ValueError(f"{netlist}: differs from the synthesis record")
+            if set(source["eligible_cells"]) != source["cell_area_um2"].keys():
+                raise ValueError(f"{design}/{leg}: cell areas differ from the eligible set")
+            if set(source["eligible_cells"]) & source["excluded_cells"].keys():
+                raise ValueError(f"{design}/{leg}: an eligible cell is excluded")
+            spec = config["legs"][leg]
+            for path, view in ((spec["liberty"], source["liberty"]), (spec["cell_lef"], source["lef"][0])):
+                if path != view["path"] or (leg == "project" and sha256(inputs / path) != view["sha256"]):
+                    raise ValueError(f"{path}: differs from the synthesis record")
+    return config, synthesis
+
+
+def derive(record: Path) -> dict:
+    """Derive claims from archived inputs and tool evidence, never from routed.json."""
+    inputs = record / "inputs"
+    config, synthesis = read_inputs(inputs)
+    allowed, areas, synthesis_ratios = {}, {}, {}
+    runs, attempts, probe = {}, {}, {}
+    for design in config["designs"]:
+        mapped = synthesis["designs"][design]
+        synthesis_ratios[design] = mapped["ratios"]["project/pdk_restricted"]
+        allowed[design], runs[design], attempts[design] = {}, {}, {}
         for leg in LEGS:
             base = record / design / leg
-            runs[design][leg] = derive_run(base, design, summary["allowed_cells"][design][leg],
-                                           areas[leg], config["constraints"])
+            source = mapped["legs"][leg]
+            allowed[design][leg] = source["eligible_cells"]
+            areas.setdefault(leg, source["cell_area_um2"])
+            if areas[leg] != source["cell_area_um2"]:
+                raise ValueError(f"{design}/{leg}: inconsistent synthesis cell areas")
+            untimed = request(config, design, leg, source["excluded_cells"], False)
+            clocked = request(config, design, leg, source["excluded_cells"], True)
+            validate_request(base, untimed, source)
+            validate_request(base / "clocked_attempt", clocked, source)
+            runs[design][leg] = derive_run(base, design, allowed[design][leg], areas[leg], config["constraints"])
+            if (base / "sta.tcl").is_file():
+                scratch = Path("$SCRATCH")
+                script = sta_script(scratch / "ihp-sg13cmos5l/files", scratch / f"{design}-{leg}",
+                                    design, leg, config["constraints"])
+                if (base / "sta.tcl").read_text() != script:
+                    raise ValueError(f"{base}/sta.tcl differs from the archived settings")
             attempts[design][leg] = derive_attempt(base / "clocked_attempt")
-    return runs, attempts, ratios(runs, summary["synthesis_ratios"])
+            if design == config["designs"][0]:
+                folder = record / "post_route_spef_probe" / leg
+                validate_request(folder, {**untimed, "post_route_spef": True}, source)
+                answer = load(folder / "response.json")
+                probe[leg] = (answer["error"]["message"].split(" -- openroad invocation:")[0]
+                              if "error" in answer else
+                              f"accepted; spef_sta = {json.dumps(answer.get('spef_sta'))}")
+    return {
+        "config": config,
+        "inputs": hashes(inputs),
+        "allowed_cells": allowed,
+        "cell_areas_um2": areas,
+        "synthesis_ratios": synthesis_ratios,
+        "post_route_spef_probe": probe,
+        "runs": runs,
+        "clocked_attempts": attempts,
+        "ratios": ratios(runs, synthesis_ratios),
+    }
 
 
 # ---------------------------------------------------------------- report
@@ -171,6 +329,8 @@ def cell(value, unit: str = "") -> str:
 
 
 def no_wire_note(table: dict) -> str:
+    if any(r["delay_without_wires"] is None for r in table.values()):
+        return "A missing no-wire delay leaves the corresponding ratio unavailable."
     same = all(r["delay_without_wires"] == r["synthesis_delay"] for r in table.values())
     if same:
         return "Without wires, the delay ratios of the as-routed netlists equal the synthesis record's on every design."
@@ -192,7 +352,7 @@ def render(b: dict) -> str:
         f"- PDK `ihp-sg13cmos5l` at commit `{b['pdk_commit']}`.",
         f"- Input netlists: the mapped netlists of `{c['synthesis_record']}`.",
         "",
-        "## Settings, identical on all six runs",
+        "## Shared request settings",
         "",
         "| Setting | Value |",
         "|---|---|",
@@ -200,7 +360,7 @@ def render(b: dict) -> str:
         f"{k['output_delay_ns']} ns; input slew {k['input_transition_ns']} ns; output load {k['output_load_pf']} pF |",
         "| Where the clock applies | extracted-wire timing only; **not** given to place-and-route (see below) |",
         f"| Target utilization | {f['utilization_pct']} % |",
-        f"| Placement density | {c['placement_density']} |",
+        f"| Requested placement density | {c['placement_density']:.2f} |",
         f"| Floorplan | `{f['method']}`, aspect ratio {f['aspect_ratio']}, core margin {f['core_margin_um']} um, "
         "snapped by OpenROAD to each library's site (`S5LCore` 0.42 x 3.36 um, `CoreSite` 0.48 x 3.78 um) |",
         f"| IO pins | {c['io']['layer_h']} horizontal edges, {c['io']['layer_v']} vertical |",
@@ -238,30 +398,42 @@ def render(b: dict) -> str:
         "",
         "## Routed results",
         "",
-        "| Design | Leg | Status | Instances | Instance area (um2) | Core area (um2) | Utilization | Wire (um) | "
-        "Route violations | Unrouted / signal nets | Antenna violations | Delay, extracted wires (ns) | "
+        "| Design | Leg | Status | Effective placement density | Instances | Instance area (um2) | "
+        "Core area (um2) | Utilization | Wire (um) | Route violations | Unrouted / signal nets | "
+        "Pin connectivity | Antenna violations | Delay, extracted wires (ns) | "
         "Delay, no wires (ns) | Cells outside allowed set |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     notes = []
     for design, legs in b["runs"].items():
         for leg, r in legs.items():
             if r["status"] != "routed":
-                lines.append(f"| {design} | {leg} | failed |" + " missing |" * 11)
+                lines.append(f"| {design} | {leg} | failed |" + " missing |" * 13)
                 notes.append(f"- `{design}` / `{leg}` did not route: `{r['message']}`")
                 continue
+            density = r["effective_placement_density"]
+            density_text = "missing" if density is None else f"{density:.2f}"
             lines.append(
-                f"| {design} | {leg} | routed | {r['instance_count']} | {r['instance_area_um2']} | "
-                f"{r['core_area_um2']} | {r['core_utilization_pct']} % | {cell(r['wirelength_um'])} | "
+                f"| {design} | {leg} | routed | {density_text} | "
+                f"{r['instance_count']} | {cell(r['instance_area_um2'])} | "
+                f"{r['core_area_um2']} | {cell(r['core_utilization_pct'], ' %')} | {cell(r['wirelength_um'])} | "
                 f"{cell(r['drc_violations'])} | {r['unrouted_nets']} / {r['signal_nets']} | "
-                f"{cell(r['antenna_violations'])} | {cell(r['delay_ns'])} | {cell(r.get('delay_without_wires_ns'))} | "
+                f"{r['pin_connectivity']} | {cell(r['antenna_violations'])} | {cell(r['delay_ns'])} | "
+                f"{cell(r.get('delay_without_wires_ns'))} | "
                 f"{', '.join(r['cells_outside_allowed_set']) or 'none'} |")
             if r["delay_ns"] is None:
-                notes.append(f"- `{design}` / `{leg}` delay is missing: {r['delay_missing']}")
+                notes.append(f"`{design}` / `{leg}` delay is missing.\n\n```text\n{r['delay_missing']}\n```\n")
             if r["unrouted_names"]:
                 notes.append(f"- `{design}` / `{leg}` unrouted nets: {', '.join(r['unrouted_names'])}")
     lines += [""] + notes + [""] if notes else [""]
     lines += [
+        "Effective placement density is the target OpenROAD reported in `GPL-0023` in each `par.log`.",
+        "OpenROAD can raise this target above the request. Utilization is the instance area divided by core area.",
+        "",
+        "The unrouted count covers signal nets with at least two terminals and no wire in the routed DEF.",
+        "A zero count establishes wire presence only. The pin connectivity column gives klt's separate",
+        "check status. An unchecked result leaves individual pin connections unverified.",
+        "",
         "Route violations are OpenROAD's detailed router's own count against the tech LEF rules; no",
         "`klt drc` or LVS was run on the routed blocks. The census is of each run's **as-routed** netlist,",
         "against the leg's eligible cells in the synthesis record.",
@@ -310,6 +482,9 @@ def render(b: dict) -> str:
         "",
         "## Checking and reproducing",
         "",
+        "The checker uses the configuration, synthesis summary, mapped netlists and project views saved under `inputs/`.",
+        "It checks the requests and derives the figures from this record's files.",
+        "",
         "```",
         "python3 -I flow/routed/run_routed.py --record <this record> --check",
         "scripts/setup-env.sh && source .cache/env.sh",
@@ -334,7 +509,7 @@ class Runner:
             text = text.replace(str(path), name)
         return text
 
-    def stage_pdk(self) -> None:
+    def stage_pdk(self, inputs: Path) -> None:
         """A `klt-pdk.json` root: both libraries over one tech LEF."""
         from klayout import db  # the pinned klt's wheel
 
@@ -345,13 +520,13 @@ class Runner:
         shutil.copy(self.pdk / self.config["tech_lef"], files / "tech.lef")
         shutil.copy(self.pdk / self.config["rcx_rules"], files / "rcx.rules")
         for leg, spec in self.config["legs"].items():
-            base = ROOT if leg == "project" else self.pdk
+            base = inputs if leg == "project" else self.pdk
             library = spec["cell_library"]
             shutil.copy(base / spec["liberty"], files / f"{leg}.lib")
             shutil.copy(base / spec["cell_lef"], files / f"{leg}.lef")
             if leg == "project":
                 layout = db.Layout()
-                for gds in sorted((ROOT / "layout/gds").glob("*.gds")):
+                for gds in sorted((inputs / "layout/gds").glob("*.gds")):
                     layout.read(str(gds))
                 layout.write(str(files / f"{leg}.gds"))
             else:
@@ -361,25 +536,6 @@ class Runner:
             descriptor["views"][library] = {"cell_lef": f"files/{leg}.lef", "gds": f"files/{leg}.gds",
                                             "tech_lef": {"nom": "files/tech.lef"}}
         (self.root / "klt-pdk.json").write_text(json.dumps(descriptor, indent=2) + "\n")
-
-    def request(self, design: str, leg: str, allowed: list, clocked: bool) -> dict:
-        c, spec = self.config, self.config["legs"][leg]
-        cells = re.findall(r'^\s*cell\s*\(\s*"?(\w+)', (self.root / "files" / f"{leg}.lib").read_text(), re.M)
-        request = {
-            "schema": "klt.place_and_route.request/1", "engine": "openroad",
-            "netlist": f"{design}_synth.v", "hdl_toplevel": design,
-            "pdk": {"cell_library": spec["cell_library"], "corner": c["corner"], "sweep_corners": []},
-            "floorplan": {**c["floorplan"], "site": spec["site"]},
-            "placement_density": c["placement_density"], "io": c["io"],
-            "library": {"cts_buffer": spec["cts_buffer"], "antenna_diode": None,
-                        "route_layers": c["route_layers"], "dont_use": sorted(set(cells) - set(allowed))},
-            "seed": c["seed"], "target_stage": "route", "portable_paths": True,
-            "outputs": {"dir": "out"},
-        }
-        if clocked:
-            request["constraints"] = {key: c["constraints"][key]
-                                      for key in ("clock_period_ns", "input_delay_ns", "output_delay_ns")}
-        return request
 
     def par(self, work: Path, request: dict, netlist: Path, save: Path) -> dict:
         work.mkdir(parents=True)
@@ -406,68 +562,63 @@ class Runner:
             for name in logs if name.endswith(f"_{stage}.tcl"))))
         return response
 
-    def openroad(self, work: Path, save: Path, name: str, script: str) -> None:
+    def openroad(self, work: Path, save: Path, name: str, script: str) -> bool:
         (work / f"{name}.tcl").write_text(script)
         done = subprocess.run(["openroad", "-no_init", "-exit", f"{name}.tcl"], cwd=work, env=self.env,
                               capture_output=True, text=True)
         (save / f"{name}.tcl").write_text(self.clean(script))
-        (save / f"{name}.log").write_text(self.clean(done.stdout + done.stderr))
-        if done.returncode:
-            print(f"{work.name}: openroad {name} failed; see {save / name}.log", file=sys.stderr)
+        log = self.clean(done.stdout + done.stderr)
+        (save / f"{name}.log").write_text(f"{log}\nKLT_EXIT {done.returncode}\n")
+        return done.returncode == 0 and not stage_error(log, name)
 
     def extract_and_time(self, work: Path, save: Path, design: str, leg: str) -> None:
         files, k = self.root / "files", self.config["constraints"]
-        self.openroad(work, save, "extract", f"""read_liberty {files}/{leg}.lib
+        for name in (f"{design}.v", f"{design}.def", f"{design}_route_drc.rpt"):
+            (save / name).write_text(self.clean((work / "out" / name).read_text()))
+        extracted = self.openroad(work, save, "extract", f"""read_liberty {files}/{leg}.lib
 read_db {work}/out/{design}_route.odb
 define_process_corner -ext_model_index 0 X
 extract_parasitics -ext_model_file {files}/rcx.rules
 write_spef {work}/{design}.spef
-set n 0
-set u 0
-foreach net [[ord::get_db_block] getNets] {{
-  if {{[$net getSigType] in {{POWER GROUND}}}} continue
-  if {{[llength [$net getITerms]] + [llength [$net getBTerms]] < 2}} continue
-  incr n
-  if {{[$net getWire] eq "NULL"}} {{ incr u; puts "KLT_UNROUTED [$net getName]" }}
-}}
-puts "KLT_NETS $n UNROUTED $u INSTANCES [llength [[ord::get_db_block] getInsts]]"
 """)
-        report = "report_checks -path_delay max -group_path_count 1 -endpoint_path_count 1 -format json -digits 9"
-        self.openroad(work, save, "sta", f"""read_liberty {files}/{leg}.lib
-read_lef {files}/tech.lef
-read_lef {files}/{leg}.lef
-read_verilog {work}/out/{design}.v
-link_design {design}
-set_cmd_units -time ns -capacitance pF
-create_clock -name clk -period {k['clock_period_ns']}
-set_input_delay {k['input_delay_ns']} -clock clk [all_inputs]
-set_output_delay {k['output_delay_ns']} -clock clk [all_outputs]
-set_input_transition {k['input_transition_ns']} [all_inputs]
-set_load {k['output_load_pf']} [all_outputs]
-puts "===STA_NOWIRE==="
-{report}
-read_spef {work}/{design}.spef
-report_parasitic_annotation
-puts "===STA_SPEF==="
-{report}
-""")
-        for name in (f"{design}.v", f"{design}.def", f"{design}_route_drc.rpt"):
-            (save / name).write_text(self.clean((work / "out" / name).read_text()))
-        (save / f"{design}.spef").write_text(self.clean((work / f"{design}.spef").read_text()))
+        spef = work / f"{design}.spef"
+        if not extracted or not spef.is_file():
+            return
+        (save / spef.name).write_text(self.clean(spef.read_text()))
+        self.openroad(work, save, "sta", sta_script(files, work, design, leg, k))
 
 
-def library_areas(config: dict, pdk: Path) -> dict:
-    return {leg: lef_areas(((ROOT if leg == "project" else pdk) / spec["cell_lef"]).read_text())
-            for leg, spec in config["legs"].items()}
+def hashes(root: Path) -> dict:
+    """The input snapshot has its own digest map, separate from tool artifacts."""
+    return {str(p.relative_to(root)): sha256(p) for p in sorted(root.rglob("*"))
+            if p.is_file() and not p.is_relative_to(root / "inputs")}
+
+
+def snapshot_inputs(record: Path) -> None:
+    """Freeze the repo inputs before starting the flow."""
+    inputs = record / "inputs"
+    (inputs / CONFIG_PATH).parent.mkdir(parents=True)
+    shutil.copyfile(CONFIG, inputs / CONFIG_PATH)
+    config = load(inputs / CONFIG_PATH)
+    project = config["legs"]["project"]
+    synthesis_dir = Path(config["synthesis_record"])
+    paths = [synthesis_dir / "benchmark.json", project["liberty"], project["cell_lef"]]
+    synthesis = load(ROOT / paths[0])
+    for design in config["designs"]:
+        for leg in LEGS:
+            netlist = synthesis["designs"][design]["legs"][leg]["netlist"]
+            paths.append(synthesis_dir / design / leg / netlist)
+    paths.extend(p.relative_to(ROOT) for p in sorted((ROOT / "layout/gds").glob("*.gds")))
+    for path in paths:
+        (inputs / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / path, inputs / path)
 
 
 def build(record: Path, work: Path) -> None:
-    config = load(CONFIG)
-    synthesis_dir = ROOT / config["synthesis_record"]
-    synthesis = load(synthesis_dir / "benchmark.json")
-    for key, value in synthesis["settings"]["constraints"].items():
-        if key in config["constraints"] and config["constraints"][key] != value:
-            raise SystemExit(f"config.json: {key} differs from the synthesis record")
+    staged = work / "record"
+    snapshot_inputs(staged)
+    config, synthesis = read_inputs(staged / "inputs")
+    synthesis_dir = staged / "inputs" / config["synthesis_record"]
     pinned = load(ROOT / "layout/toolchain.json")["klt"]["version_reported"]
     klt = subprocess.run(["klt", "--version"], capture_output=True, text=True, check=True).stdout.strip()
     if klt != f"klt {pinned}":
@@ -476,88 +627,89 @@ def build(record: Path, work: Path) -> None:
     pdk_commit = load(ROOT / "sim/pdk.json")["pinned_commit"]
     if (runner.pdk / ".fetched-version").read_text().strip() != pdk_commit:
         raise SystemExit("installed PDK is not at the pinned commit")
-    runner.stage_pdk()
+    if synthesis["pdk"]["commit"] != pdk_commit:
+        raise SystemExit("installed PDK differs from the synthesis record")
+    for name in ("tech_lef", "cell_lef", "liberty"):
+        view = synthesis["pdk"][name]
+        if sha256(runner.pdk / view["path"]) != view["sha256"]:
+            raise SystemExit(f"{view['path']}: differs from the synthesis record")
+    runner.stage_pdk(staged / "inputs")
 
-    staged = work / "record"
-    staged.mkdir()
-    allowed, probe = {}, {}
     for design in config["designs"]:
         legs = synthesis["designs"][design]["legs"]
-        allowed[design] = {leg: legs[leg]["eligible_cells"] for leg in LEGS}
         for leg in LEGS:
             netlist = synthesis_dir / design / leg / legs[leg]["netlist"]
-            if sha256(netlist) != legs[leg]["netlist_sha256"]:
-                raise SystemExit(f"{netlist}: differs from the synthesis record")
             save, run = staged / design / leg, work / f"{design}-{leg}"
-            response = runner.par(run, runner.request(design, leg, allowed[design][leg], False), netlist, save)
+            excluded = legs[leg]["excluded_cells"]
+            untimed = request(config, design, leg, excluded, False)
+            clocked = request(config, design, leg, excluded, True)
+            response = runner.par(run, untimed, netlist, save)
             if "error" not in response:
                 runner.extract_and_time(run, save, design, leg)
-            runner.par(work / f"{design}-{leg}-clocked", runner.request(design, leg, allowed[design][leg], True),
+            runner.par(work / f"{design}-{leg}-clocked", clocked,
                        netlist, save / "clocked_attempt")
             if design == config["designs"][0]:
-                request = runner.request(design, leg, allowed[design][leg], False)
-                request["post_route_spef"] = True
-                answer = runner.par(work / f"{design}-{leg}-spef", request, netlist,
-                                    staged / "post_route_spef_probe" / leg)
-                probe[leg] = (answer["error"]["message"].split(" -- openroad invocation:")[0]
-                              if "error" in answer else
-                              f"accepted; spef_sta = {json.dumps(answer.get('spef_sta'))}")
-                probe[leg] = runner.clean(probe[leg])
+                runner.par(work / f"{design}-{leg}-spef", {**untimed, "post_route_spef": True},
+                           netlist, staged / "post_route_spef_probe" / leg)
             print(f"{design} / {leg}: done", flush=True)
     shutil.copy(runner.root / "klt-pdk.json", staged / "klt-pdk.json")
 
     openroad = subprocess.run(["openroad", "-version"], capture_output=True, text=True, check=True).stdout.split()
-    inputs = [config["synthesis_record"] + "/benchmark.json", config["legs"]["project"]["liberty"],
-              config["legs"]["project"]["cell_lef"], "flow/routed/config.json"]
-    inputs += sorted(str(p.relative_to(ROOT)) for p in (ROOT / "layout/gds").glob("*.gds"))
     summary = {
-        "schema_version": 1, "kind": "routed-comparison", "status": "preliminary", "config": config,
+        "schema_version": 1, "kind": "routed-comparison", "status": "preliminary",
         "tools": {"klt": pinned, "openroad": "openroad " + openroad[0]},
         "pdk_commit": pdk_commit,
         "pdk_files": {path: sha256(runner.pdk / path) for path in [
             config["tech_lef"], config["rcx_rules"], config["legs"]["pdk_restricted"]["liberty"],
             config["legs"]["pdk_restricted"]["cell_lef"]]},
-        "inputs": {path: sha256(ROOT / path) for path in inputs},
-        "allowed_cells": allowed,
-        "cell_areas_um2": {leg: {n: round(a, 4) for n, a in areas.items()}
-                           for leg, areas in library_areas(config, runner.pdk).items()},
-        "synthesis_ratios": {d: synthesis["designs"][d]["ratios"]["project/pdk_restricted"]
-                             for d in config["designs"]},
-        "post_route_spef_probe": probe,
+        **derive(staged),
+        "artifacts": hashes(staged),
     }
-    summary["runs"], summary["clocked_attempts"], summary["ratios"] = derive(
-        staged, summary, summary["cell_areas_um2"])
-    summary["artifacts"] = {str(p.relative_to(staged)): sha256(p)
-                            for p in sorted(staged.rglob("*")) if p.is_file()}
     (staged / "routed.json").write_text(json.dumps(summary, indent=2) + "\n")
     (staged / "RECORD.md").write_text(render(summary))
+    publish(staged, record)
+
+
+def publish(staged: Path, record: Path) -> None:
+    """Rename a complete, nonempty directory. A concurrent winner makes rename fail."""
     record.parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(staged), str(record))
+    if record.exists():
+        raise FileExistsError(record)
+    try:
+        staged.rename(record)
+    except OSError as error:
+        if error.errno != errno.EXDEV:
+            raise
+        # --scratch may be on another filesystem. Copy privately, then rename locally.
+        with tempfile.TemporaryDirectory(dir=record.parent) as tmp:
+            local = Path(tmp) / "record"
+            shutil.copytree(staged, local)
+            local.rename(record)
 
 
 def check_record(record: Path) -> list:
     summary = load(record / "routed.json")
     problems = []
-    for path, digest in summary["inputs"].items():
-        if not (ROOT / path).is_file() or sha256(ROOT / path) != digest:
-            problems.append(f"input changed: {path}")
-    saved = {str(p.relative_to(record)) for p in record.rglob("*") if p.is_file()}
-    for path in sorted(saved - set(summary["artifacts"]) - {"routed.json", "RECORD.md"}):
+    saved = hashes(record)
+    for path in sorted(saved.keys() - summary["artifacts"].keys() - {"routed.json", "RECORD.md"}):
         problems.append(f"file not in the record: {path}")
     for path, digest in summary["artifacts"].items():
-        if path not in saved or sha256(record / path) != digest:
+        if saved.get(path) != digest:
             problems.append(f"artifact missing or changed: {path}")
     if problems:
         return problems
-    derived = derive(record, summary, summary["cell_areas_um2"])
-    for key, value in zip(("runs", "clocked_attempts", "ratios"), derived):
-        if summary[key] != value:
+    try:
+        derived = derive(record)
+    except (OSError, KeyError, ValueError, TypeError, IndexError) as error:
+        return [str(error)]
+    for key, value in derived.items():
+        if summary.get(key) != value:
             problems.append(f"routed.json: {key} differs from the saved files")
-    for design, legs in derived[0].items():
+    for design, legs in derived["runs"].items():
         for leg, run in legs.items():
             if run.get("cells_outside_allowed_set"):
                 problems.append(f"{design}/{leg}: cells outside the allowed set")
-    if (record / "RECORD.md").read_text() != render(summary):
+    if not problems and (record / "RECORD.md").read_text() != render(summary):
         problems.append("RECORD.md differs from routed.json")
     return problems
 
@@ -580,9 +732,14 @@ def main(argv=None) -> int:
         return 2
     if args.scratch:
         args.scratch.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="routed-", dir=args.scratch)).resolve()
-    build(record, work)
-    shutil.rmtree(work)
+    with tempfile.TemporaryDirectory(prefix="routed-", dir=args.scratch) as tmp:
+        try:
+            build(record, Path(tmp).resolve())
+        except OSError as error:
+            if not isinstance(error, FileExistsError) and error.errno != errno.ENOTEMPTY:
+                raise
+            print(f"{record} exists; records are never overwritten", file=sys.stderr)
+            return 2
     return 0
 
 

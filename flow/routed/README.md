@@ -14,16 +14,28 @@ python3 -I flow/routed/run_routed.py --record flow/routed/records/<date>-<sha> -
 
 A fresh run needs `openroad` on PATH; place-and-route is the pinned `klt`, and
 the runner refuses any other version. All runs are single local OpenROAD runs.
-An existing record is never overwritten. `--check` needs no tools.
+Publication uses a directory rename. If two runs choose the same destination,
+one publishes the complete record and the other exits with an error.
 
 The record to read is [`records/20261228-9e674fe/`](records/20261228-9e674fe/RECORD.md):
 all six runs route, with the clock applied to extracted-wire timing but not
 given to place-and-route (with it, the three `project` runs fail in placement).
 
-[`config.json`](config.json) holds every setting. Each run directory holds the
-request, klt's report, the as-routed netlist and DEF, the router's violation
-report, the extracted SPEF, the scripts and their logs; `clocked_attempt/`
-holds the same request run with the clock.
+[`config.json`](config.json) sets up the next run. Each record's `inputs/` directory
+preserves the configuration, synthesis summary, mapped netlists and project
+views at their original paths. `--check` uses this snapshot and the saved tool
+outputs. It verifies the requests against the configuration and synthesis
+allowlists and re-derives the figures without a PDK or a tool installation.
+
+Each run directory holds the request, klt's report, the as-routed netlist and
+DEF, the router's violation report, the scripts and their logs. The runner
+counts multi-terminal signal nets without a wire in the DEF. klt reports pin
+connectivity separately. `clocked_attempt/` holds the request run with the clock.
+
+Successful extraction adds a SPEF and starts STA. New extraction and STA logs
+end with `KLT_EXIT` and the process exit code. If either stage fails, the record
+keeps the routing figures and the diagnostic and marks the extracted-wire
+delay and its ratio as missing.
 
 Tool gaps met here: there is no way to keep the clock constraints while turning
 timing-driven placement off

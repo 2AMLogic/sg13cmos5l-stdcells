@@ -9,14 +9,14 @@ Every number is **simulated**, not measured. It grades no spec row; #30 owns the
 - PDK `ihp-sg13cmos5l` at commit `f7bca32694fe3d58be0cc7d9df4b9f5db7161a14`.
 - Input netlists: the mapped netlists of `flow/benchmark/records/20261228-0770e09`.
 
-## Settings, identical on all six runs
+## Shared request settings
 
 | Setting | Value |
 |---|---|
 | Clock | 10.0 ns virtual clock; input delay 2.0 ns, output delay 2.0 ns; input slew 0.0966 ns; output load 0.0234 pF |
 | Where the clock applies | extracted-wire timing only; **not** given to place-and-route (see below) |
 | Target utilization | 50 % |
-| Placement density | 0.6 |
+| Requested placement density | 0.60 |
 | Floorplan | `utilization`, aspect ratio 1.0, core margin 2.0 um, snapped by OpenROAD to each library's site (`S5LCore` 0.42 x 3.36 um, `CoreSite` 0.48 x 3.78 um) |
 | IO pins | Metal3 horizontal edges, Metal2 vertical |
 | Signal routing layers | Metal2 to TopMetal1 |
@@ -53,14 +53,21 @@ the tool inserts and resizes nothing.
 
 ## Routed results
 
-| Design | Leg | Status | Instances | Instance area (um2) | Core area (um2) | Utilization | Wire (um) | Route violations | Unrouted / signal nets | Antenna violations | Delay, extracted wires (ns) | Delay, no wires (ns) | Cells outside allowed set |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| add16 | project | routed | 104 | 1747.0656 | 3358.66 | 52.02 % | 3174 | 0 | 0 / 137 | 0 | 1.725 | 1.537 | none |
-| add16 | pdk_restricted | routed | 82 | 847.3248 | 1524.1 | 55.6 % | 2290 | 0 | 0 / 115 | 0 | 2.51 | 2.153 | none |
-| mult8x8 | project | routed | 360 | 7435.6128 | 14323.7 | 51.91 % | 9867 | 0 | 0 / 376 | 0 | 1.904 | 1.668 | none |
-| mult8x8 | pdk_restricted | routed | 320 | 3287.6928 | 6096.38 | 53.93 % | 6707 | 0 | 0 / 336 | 0 | 2.97 | 2.648 | none |
-| ctrl | project | routed | 45 | 858.0096 | 1521.27 | 56.4 % | 1217 | 0 | 0 / 59 | 0 | 0.617 | 0.557 | none |
-| ctrl | pdk_restricted | routed | 40 | 413.6832 | 749.347 | 55.21 % | 895 | 0 | 0 / 54 | 0 | 0.925 | 0.826 | none |
+| Design | Leg | Status | Effective placement density | Instances | Instance area (um2) | Core area (um2) | Utilization | Wire (um) | Route violations | Unrouted / signal nets | Pin connectivity | Antenna violations | Delay, extracted wires (ns) | Delay, no wires (ns) | Cells outside allowed set |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| add16 | project | routed | 0.60 | 104 | 1747.0656 | 3358.66 | 52.02 % | 3174 | 0 | 0 / 137 | unchecked | 0 | 1.725 | 1.537 | none |
+| add16 | pdk_restricted | routed | 0.61 | 82 | 847.3248 | 1524.1 | 55.6 % | 2290 | 0 | 0 / 115 | unchecked | 0 | 2.51 | 2.153 | none |
+| mult8x8 | project | routed | 0.60 | 360 | 7435.6128 | 14323.7 | 51.91 % | 9867 | 0 | 0 / 376 | unchecked | 0 | 1.904 | 1.668 | none |
+| mult8x8 | pdk_restricted | routed | 0.60 | 320 | 3287.6928 | 6096.38 | 53.93 % | 6707 | 0 | 0 / 336 | unchecked | 0 | 2.97 | 2.648 | none |
+| ctrl | project | routed | 0.64 | 45 | 858.0096 | 1521.27 | 56.4 % | 1217 | 0 | 0 / 59 | unchecked | 0 | 0.617 | 0.557 | none |
+| ctrl | pdk_restricted | routed | 0.60 | 40 | 413.6832 | 749.347 | 55.21 % | 895 | 0 | 0 / 54 | unchecked | 0 | 0.925 | 0.826 | none |
+
+Effective placement density is the target OpenROAD reported in `GPL-0023` in each `par.log`.
+OpenROAD can raise this target above the request. Utilization is the instance area divided by core area.
+
+The unrouted count covers signal nets with at least two terminals and no wire in the routed DEF.
+A zero count establishes wire presence only. The pin connectivity column gives klt's separate
+check status. An unchecked result leaves individual pin connections unverified.
 
 Route violations are OpenROAD's detailed router's own count against the tech LEF rules; no
 `klt drc` or LVS was run on the routed blocks. The census is of each run's **as-routed** netlist,
@@ -102,6 +109,9 @@ density each library can reach, and it is not an achievable-area result.
 - One seed. Three designs sample three shapes, not a workload.
 
 ## Checking and reproducing
+
+The checker uses the configuration, synthesis summary, mapped netlists and project views saved under `inputs/`.
+It checks the requests and derives the figures from this record's files.
 
 ```
 python3 -I flow/routed/run_routed.py --record <this record> --check
