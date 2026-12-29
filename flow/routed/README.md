@@ -27,6 +27,30 @@ views at their original paths. `--check` uses this snapshot and the saved tool
 outputs. It verifies the requests against the configuration and synthesis
 allowlists and re-derives the figures without a PDK or a tool installation.
 
+By default, a fresh run takes its mapped netlists, Liberty, LEF and all
+39 GDS files from the December 28 record named by `input_record`. The
+runner checks the complete input snapshot against that record's digest
+map before applying the new run's configuration. This reproduces routing
+with the original NAND geometry.
+
+To route the redrawn cells, generate a synthesis record with the working
+tree's LEF, then select it in a copy of the routed configuration. Use new,
+repository-relative record paths for each run.
+
+```bash
+synth=flow/benchmark/records/redrawn-synthesis
+python3 -I flow/benchmark/run_benchmark.py --record "$synth"
+mkdir -p flow/build
+jq --arg record "$synth" 'del(.input_record) | .synthesis_record = $record' \
+    flow/routed/config.json > flow/build/routed-current.json
+.venv/bin/python -I flow/routed/run_routed.py --config flow/build/routed-current.json \
+    --record flow/routed/records/redrawn-routed
+```
+
+With `input_record` omitted, the runner stages the working tree's project
+views and checks the LEF, Liberty and mapped netlist hashes against the
+selected synthesis record before starting OpenROAD.
+
 Each run directory holds the request, klt's report, the as-routed netlist and
 DEF, the router's violation report, the scripts and their logs. The runner
 counts multi-terminal signal nets without a wire in the DEF. klt reports pin
