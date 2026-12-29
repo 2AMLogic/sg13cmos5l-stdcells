@@ -2,16 +2,17 @@
 """Paired synthesis-stage benchmark of this library against the PDK's own
 `sg13cmos5l_stdcell` (issue #352).
 
-Selection, mapping, census, the proof of each output, clockless timing, ratios,
-the repeated control, the design rationales and record checking are the shared
+Selection, mapping, census, the proof of each output, clockless timing, the
+seeded-vector switching energy, ratios, the repeated control, the design rationales and record checking are the shared
 runner of `sg13g2-stdcells`, vendored unedited under `flow/vendor/` and pinned in
 `reuse.lock.json`. The runner reads `config.json` beside this file. This port
 checks the relationships between its legs and adds family area differences,
-the report, log normalization and OpenROAD timing precision
-(spec/decision-records/0012). Stdlib only.
+the report, log normalization, OpenROAD timing precision and a catalog copy that
+lets a record be checked without the PDK (spec/decision-records/0012). Stdlib
+only.
 
     python3 flow/benchmark/run_benchmark.py --record DIR [--scratch DIR]
-    python3 flow/benchmark/run_benchmark.py --record DIR --check
+    python3 flow/benchmark/run_benchmark.py --record DIR --check [--record-local]
 
 An existing record is never overwritten. Each run works in a directory of its
 own under `--scratch` and removes only that directory.
@@ -23,6 +24,7 @@ import argparse
 import importlib.util
 import json
 import re
+import shutil
 import sys
 import tempfile
 from contextlib import ExitStack, contextmanager
@@ -43,6 +45,11 @@ shared.ROOT = ROOT
 CONFIG = ROOT / "flow/benchmark/config.json"
 CATALOG = ROOT / "design/cells.json"
 CONTROL_PAIR = ["pdk_general", "pdk_control"]
+#: The catalog as the run read it, kept in the record for `--record-local`.
+RECORD_CATALOG = "cells.json"
+#: The TT Liberty characterized before the NAND output PMOS was resized to
+#: 1680 nm; a report made from it says so (re-characterizing is issue #220).
+PRE_RESIZE_TT_LIBERTY = "5b80e2acda6e43356fdbe0fc8ae7ed9f95c26a77363d429bb45f95642acc6843"
 #: The proof description of the committed schema 2 record, written before the
 #: shared runner recorded a verdict per output (schema 3 uses its own).
 LEGACY_PROOF = ("Yosys miter of each mapped netlist against the elaborated RTL; the whole miter is "
@@ -128,9 +135,9 @@ def timing_transcript(out: Path):
         _leg_out.reset(token)
 
 
-def run_leg(leg, rtl, top, config, work, out, installed, project):
+def run_leg(leg, rtl, top, config, work, out, *args):
     with timing_transcript(out):
-        return _shared_run_leg(leg, rtl, top, config, work, out, installed, project)
+        return _shared_run_leg(leg, rtl, top, config, work, out, *args)
 
 
 def check_leg(out, *args):
@@ -144,13 +151,14 @@ shared.run_leg = run_leg
 shared.check_leg = check_leg
 
 
-def check_leg_relationships(summary: dict) -> list[str]:
+def check_leg_relationships(summary: dict, catalog_path: Path | None = None) -> list[str]:
     """Validate the shared runner's resolved legs before publication or during replay."""
     baseline, repeat = CONTROL_PAIR
     if summary["settings"]["control"] != CONTROL_PAIR:
         return [f"config.json: control must repeat {baseline} as {repeat}"]
 
-    catalog = {c["name"]: c["pdk_counterpart"] for c in json.loads(CATALOG.read_text())["cells"]}
+    cells = json.loads((catalog_path or CATALOG).read_text())["cells"]
+    catalog = {c["name"]: c["pdk_counterpart"] for c in cells}
     problems = []
     for top, design in summary["designs"].items():
         legs = design["legs"]
@@ -203,10 +211,37 @@ def difference(ratio: float, less: str, more: str) -> str:
     return "equal" if percent == 0 else f"{abs(percent)} % {less if percent < 0 else more}"
 
 
+def row(values: list) -> str:
+    return "| " + " | ".join(map(str, values)) + " |"
+
+
+def energy_setup(b: dict) -> list[str]:
+    """The setup lines of a record that holds switching energy."""
+    s = b["settings"]
+    method = s["energy"]
+    lines = [
+        f"- Stimulus: seed {s['stimulus']['seed']}, {s['stimulus']['vector_count']} vectors per design; "
+        f"{method['stimulus']}.",
+        f"- Activity: {method['activity']}.",
+        f"- Power: {method['power']}.",
+        f"- Energy: {method['derivation']}. It is a **simulated**, preliminary synthesis-stage figure:",
+        "  no glitching and no wire capacitance. The routed energy row is graded by #30.",
+    ]
+    liberties = {d["legs"]["project"]["liberty"]["sha256"] for d in b["designs"].values()}
+    if PRE_RESIZE_TT_LIBERTY in liberties:
+        lines += [
+            "- **Stale project timing and power data:** the project TT Liberty used for delay and energy",
+            "  predates the 1680 nm resize of `s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1`. The LEF (and so",
+            "  the area) is the redrawn one; delay and energy of those three cells are not (#220).",
+        ]
+    return lines
+
+
 def render(b: dict) -> str:
     c = b["settings"]["constraints"]
     legacy = b["schema_version"] == shared.LEGACY_SCHEMA_VERSION
     proof = b["proof"] if legacy else b["settings"]["proof"]
+    energy = b["schema_version"] == shared.COMPARISON_SCHEMA_VERSION
     lines = [
         "# Synthesis-stage benchmark record (issue #352)", "",
         "Written by `flow/benchmark/run_benchmark.py`; `benchmark.json` is the machine-readable copy, with",
@@ -221,35 +256,51 @@ def render(b: dict) -> str:
         f"  {c['input_transition_ns']} ns, output load {c['output_load_pf']} pF, no wire parasitics.",
         f"- Mapping: {b['settings']['abc']['script']}; {b['settings']['abc']['library']}.",
         f"- Proof: {proof}",
-        "", "## Designs", "",
     ]
+    if energy:
+        lines += energy_setup(b)
+    lines += ["", "## Designs", ""]
     lines += [f"- `{d}`: {v['why']} (`{v['rtl']['path']}`)." for d, v in b["designs"].items()]
-    lines += ["", "## Results per design and leg", "",
-              "| Design | Leg | Instances | Area (um2) | Worst delay (ns) | Slack (ns) | Outputs proven |",
-              "|---|---|---|---|---|---|---|"]
+    columns = ["Design", "Leg", "Instances", "Area (um2)", "Worst delay (ns)", "Slack (ns)", "Outputs proven"]
+    if energy:
+        columns += [f"{k.capitalize()} (mW)" for k in shared.POWER_COMPONENTS] + ["Energy (pJ)"]
+    lines += ["", "## Results per design and leg", "", row(columns), "|---" * len(columns) + "|"]
     for name, design in b["designs"].items():
         for leg_name, leg in design["legs"].items():
             w = leg["worst_path"]
             outputs = design["proven_outputs"] if legacy else leg["equivalence"]["outputs"]
-            lines.append(f"| {name} | {leg_name} | {leg['instance_count']} | {leg['area_um2']} | "
-                         f"{w['data_path_delay_ns']} | {w['slack_ns']} | {len(outputs)} |")
+            values = [name, leg_name, leg["instance_count"], leg["area_um2"],
+                      w["data_path_delay_ns"], w["slack_ns"], len(outputs)]
+            if energy:
+                values += [f"{leg['power_mw'][k]:.6g}" for k in shared.POWER_COMPONENTS] + [leg["energy_pj"]]
+            lines.append(row(values))
     lines += ["", "## Comparisons (preliminary synthesis results)", "",
               "Differences are of the numerator leg relative to the denominator leg. Family deltas are",
               "count x area summed over drive variants, numerator minus denominator.", "",
-              "| Design | Numerator / denominator | Area ratio | Area | Delay ratio | Pre-route delay | "
-              "Largest area deltas by family (um2) |",
-              "|---|---|---|---|---|---|---|"]
+              ]
+    columns = ["Design", "Numerator / denominator", "Area ratio", "Area", "Delay ratio", "Pre-route delay"]
+    if energy:
+        columns += ["Energy ratio", "Total energy"]
+    columns.append("Largest area deltas by family (um2)")
+    lines += [row(columns), "|---" * len(columns) + "|"]
     for name, design in b["designs"].items():
         for pair, r in design["ratios"].items():
             deltas = ", ".join(f"{k} {v:+g}" for k, v in design["family_deltas_um2"][pair].items() if v)
-            lines.append(f"| {name} | {pair} | {r['area']}x | {difference(r['area'], 'smaller', 'larger')} | "
-                         f"{r['delay']}x | {difference(r['delay'], 'shorter', 'longer')} | {deltas or 'none'} |")
+            values = [name, pair, f"{r['area']}x", difference(r["area"], "smaller", "larger"),
+                      f"{r['delay']}x", difference(r["delay"], "shorter", "longer")]
+            if energy:
+                values += [f"{r['energy']}x", difference(r["energy"], "lower", "higher")]
+            lines.append(row(values + [deltas or "none"]))
     if all(d["control"] and d["control"]["legs"] == CONTROL_PAIR and d["control"]["identical"]
            for d in b["designs"].values()):
-        lines += ["", "The control leg `pdk_control` reproduced the counts, areas and delays of `pdk_general`",
+        figures = "counts, areas, delays and energy" if energy else "counts, areas and delays"
+        lines += ["", f"The control leg `pdk_control` reproduced the {figures} of `pdk_general`",
                   "exactly on every design (a difference fails the run)."]
     lines += ["", "## Checking and reproducing", "", "```",
               "python3 flow/benchmark/run_benchmark.py --record <this record> --check",
+              *(["# without the PDK: the record's own evidence only",
+                 "python3 flow/benchmark/run_benchmark.py --record <this record> --check --record-local"]
+                if energy else []),
               "scripts/setup-env.sh && source .cache/env.sh",
               "python3 flow/benchmark/run_benchmark.py --record <new record dir>", "```", ""]
     return "\n".join(lines)
@@ -291,7 +342,8 @@ def pre_redraw_record(record: Path, summary: dict) -> bool:
     records = ROOT / "flow/benchmark/records"
     if record.parent == records and record.name in PRE_REDRAW_RECORDS:
         return True
-    if summary.get("schema_version") not in (shared.COMPARISON_SCHEMA_VERSION, shared.LEGACY_SCHEMA_VERSION):
+    if summary.get("schema_version") not in (shared.COMPARISON_SCHEMA_VERSION, shared.PROOF_SCHEMA_VERSION,
+                                             shared.LEGACY_SCHEMA_VERSION):
         return False
 
     # Recognize a moved record by the outputs of its run, independently of
@@ -386,23 +438,42 @@ def check_legacy_additions(summary: dict) -> list[str]:
     return problems
 
 
-def check_record(record: Path) -> list[str]:
-    """Verify the shared evidence, its configuration, and the local report."""
+def check_replayed(record: Path, summary: dict) -> list[str]:
+    """The shared checks against the recorded inputs, which need the PDK."""
+    with replay_project(record.resolve(), summary) as project:
+        problems = shared.check_record(record)
+        if problems:
+            return problems
+        config = shared.load_config(record / "config.json")
+        return check_configured_inputs(record, summary, config, project)
+
+
+def check_record(record: Path, record_local: bool = False) -> list[str]:
+    """Verify the shared evidence, its configuration, and the local report.
+
+    `record_local` opens neither the PDK nor the recorded inputs (see the shared
+    checker), so later changes to the library views do not fail an old record.
+    """
     try:
         summary = json.loads((record / "benchmark.json").read_text())
-        with replay_project(record.resolve(), summary) as project:
-            problems = shared.check_record(record)
-            if problems:
-                return problems
-            config = shared.load_config(record / "config.json")
-            problems = check_configured_inputs(record, summary, config, project)
-            if problems:
-                return problems
+        if record_local and summary.get("schema_version") == shared.LEGACY_SCHEMA_VERSION:
+            return ["a schema 2 record cannot be checked record-local: its output names need the RTL"]
+        problems = (shared.check_record(record, record_local=True) if record_local
+                    else check_replayed(record, summary))
+        if problems:
+            return problems
 
-        if summary.get("catalog") != shared._file_entry(CATALOG, "repo", ROOT, ROOT):
+        # The record's own catalog copy, where it has one, must be the recorded one;
+        # a full check also requires it to still be design/cells.json.
+        kept = record / RECORD_CATALOG
+        catalog = kept if record_local and kept.is_file() else CATALOG
+        recorded = summary.get("catalog")
+        if recorded != {**shared._file_entry(CATALOG, "repo", ROOT, ROOT), "sha256": shared.sha256(catalog)}:
             problems.append("catalog: the path or digest differs from design/cells.json")
+        elif kept.is_file() and shared.sha256(kept) != recorded["sha256"]:
+            problems.append(f"catalog: the record's {RECORD_CATALOG} differs from the recorded digest")
         else:
-            problems += check_leg_relationships(summary)
+            problems += check_leg_relationships(summary, catalog)
         for top, design in summary["designs"].items():
             if design.get("family_deltas_um2") != comparison_deltas(design):
                 problems.append(f"{top}: family area deltas differ from the verified leg areas")
@@ -432,6 +503,7 @@ def build(record: Path, scratch: Path) -> dict:
     if problems := check_leg_relationships(summary):
         raise SystemExit("\n".join(problems))
     summary["catalog"] = shared._file_entry(CATALOG, "repo", ROOT, ROOT)
+    shutil.copyfile(CATALOG, record / RECORD_CATALOG)
     for top, design in summary["designs"].items():
         design["family_deltas_um2"] = comparison_deltas(design)
         for name, leg in design["legs"].items():
@@ -453,12 +525,16 @@ def main(argv=None) -> int:
                     help="parent of this run's private work directory (default flow/build/benchmark)")
     ap.add_argument("--record", type=Path, required=True, help="record directory to write, or to --check")
     ap.add_argument("--check", action="store_true", help="read-only: re-verify a record without running STA")
+    ap.add_argument("--record-local", action="store_true",
+                    help="with --check: verify the record's own files only, without the PDK or other inputs")
     args = ap.parse_args(argv)
+    if args.record_local and not args.check:
+        ap.error("--record-local needs --check")
     record = args.record.resolve()
     if args.check:
         if not record.is_dir():
             ap.error(f"record {str(record)!r} does not exist")
-        problems = check_record(record)
+        problems = check_record(record, args.record_local)
         for problem in problems:
             print(problem, file=sys.stderr)
         print(json.dumps({"record": str(record), "status": "fail" if problems else "pass",
