@@ -1,0 +1,158 @@
+{
+  "label": "layout generator trial; scratch only; DRC and LVS NOT run",
+  "issue": 377,
+  "generator": {
+    "repo": "2AMLogic/sg13g2-stdcells",
+    "commit": "855f7a27d6c939c493e2d318b54e0f9c34732909",
+    "files_sha256": {
+      "layout/vendor/sg13g2-stdcells/layout/gen_layouts.py": "61641563322298a63076b6d55f0934f8ece34b298c743f8a165e15ff09dd3696",
+      "layout/vendor/sg13g2-stdcells/layout/gen_netlists.py": "f5e0801571922bd0fa530fe6528bc32ea241568a5c4dbce775fbf38e36626435",
+      "layout/vendor/sg13g2-stdcells/layout/maze.py": "50d2b1df2585ffdacba7f218fdd85fcf00218ca1c453d089459bea429d08bc89"
+    }
+  },
+  "settings": {
+    "library": {
+      "source": "layout/sg13cmos5l-cells.config.json (process without output_stage_sizing, and layout)",
+      "layout": {
+        "row_height_nm": 3360,
+        "gate_pitch_nm": 420,
+        "n_diff_y0_nm": 350,
+        "p_diff_top_margin_nm": 330
+      }
+    },
+    "upstream": {
+      "source": "upstream_mux4_config.json",
+      "sha256": "bdc19459e222554a0877ec7ad547d89240d812a7d39372e2e180a579c85f5498"
+    }
+  },
+  "output_2x_sizing": {
+    "output_stage": {
+      "cells": {
+        "s5l_mux4_1": {
+          "unit_n_nm": 1480,
+          "unit_p_nm": 2240
+        }
+      }
+    }
+  },
+  "upstream_1x_gds_sha256": "833db6d5d6660b3fba1189604e057a257a6484547080d5c2676b1d269843d851",
+  "trials": [
+    {
+      "settings": "library",
+      "circuit": "1x",
+      "stage_order": true,
+      "netlist_differences": [],
+      "placed": false,
+      "diagnostic": "PlaceError: gate pitch too small to part two stages' diffusion"
+    },
+    {
+      "settings": "library",
+      "circuit": "1x",
+      "stage_order": false,
+      "netlist_differences": [],
+      "placed": false,
+      "diagnostic": "_TrackFitError: nets ['X', 'n1', 'n2', 'n3', 'n4', 'n6', 'n8', 'n9', 'S0_b', 'S1_b', 'X0_i', 'X1_i'] need 12 channel tracks, config allows 1"
+    },
+    {
+      "settings": "library",
+      "circuit": "2x",
+      "stage_order": true,
+      "netlist_differences": [
+        {
+          "device": "nmos drain=S1_b gate=S1 source=VSS",
+          "width_nm": 740,
+          "generator_fingers": 2,
+          "simulated_fingers": 1
+        },
+        {
+          "device": "pmos drain=S1_b gate=S1 source=VDD",
+          "width_nm": 1120,
+          "generator_fingers": 2,
+          "simulated_fingers": 1
+        }
+      ],
+      "placed": false,
+      "diagnostic": "PlaceError: the maze-routed plan draws one finger width per strip"
+    },
+    {
+      "settings": "library",
+      "circuit": "2x",
+      "stage_order": false,
+      "netlist_differences": [
+        {
+          "device": "nmos drain=S1_b gate=S1 source=VSS",
+          "width_nm": 740,
+          "generator_fingers": 2,
+          "simulated_fingers": 1
+        },
+        {
+          "device": "pmos drain=S1_b gate=S1 source=VDD",
+          "width_nm": 1120,
+          "generator_fingers": 2,
+          "simulated_fingers": 1
+        }
+      ],
+      "placed": false,
+      "diagnostic": "_TrackFitError: nets ['X', 'n1', 'n2', 'n3', 'n4', 'n6', 'n7', 'n8', 'n9', 'S0_b', 'S1_b', 'X0_i', 'X1_i'] need 13 channel tracks, config allows 1"
+    },
+    {
+      "settings": "upstream",
+      "circuit": "1x",
+      "stage_order": true,
+      "netlist_differences": [],
+      "placed": true,
+      "width_nm": 16800,
+      "gds_sha256": "833db6d5d6660b3fba1189604e057a257a6484547080d5c2676b1d269843d851"
+    },
+    {
+      "settings": "upstream",
+      "circuit": "1x",
+      "stage_order": false,
+      "netlist_differences": [],
+      "placed": false,
+      "diagnostic": "_TrackFitError: nets ['X', 'n1', 'n2', 'n3', 'n4', 'n6', 'n8', 'n9', 'S0_b', 'S1_b', 'X0_i', 'X1_i'] need 12 channel tracks, config allows 1"
+    },
+    {
+      "settings": "upstream",
+      "circuit": "2x",
+      "stage_order": true,
+      "netlist_differences": [
+        {
+          "device": "nmos drain=S1_b gate=S1 source=VSS",
+          "width_nm": 740,
+          "generator_fingers": 2,
+          "simulated_fingers": 1
+        },
+        {
+          "device": "pmos drain=S1_b gate=S1 source=VDD",
+          "width_nm": 1120,
+          "generator_fingers": 2,
+          "simulated_fingers": 1
+        }
+      ],
+      "placed": false,
+      "diagnostic": "PlaceError: the maze-routed plan draws one finger width per strip"
+    },
+    {
+      "settings": "upstream",
+      "circuit": "2x",
+      "stage_order": false,
+      "netlist_differences": [
+        {
+          "device": "nmos drain=S1_b gate=S1 source=VSS",
+          "width_nm": 740,
+          "generator_fingers": 2,
+          "simulated_fingers": 1
+        },
+        {
+          "device": "pmos drain=S1_b gate=S1 source=VDD",
+          "width_nm": 1120,
+          "generator_fingers": 2,
+          "simulated_fingers": 1
+        }
+      ],
+      "placed": false,
+      "diagnostic": "_TrackFitError: nets ['X', 'n1', 'n2', 'n3', 'n4', 'n6', 'n7', 'n8', 'n9', 'S0_b', 'S1_b', 'X0_i', 'X1_i'] need 13 channel tracks, config allows 1"
+    }
+  ]
+}
