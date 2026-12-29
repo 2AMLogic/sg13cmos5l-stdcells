@@ -235,7 +235,7 @@
         "drawn_tap_area_um2": 201.2556,
         "uncovered_tap_area_um2": 0.0,
         "uncovered_tap_fraction": 0.0,
-        "extent_uncovered_fraction": 0.510778
+        "extent_uncovered_fraction": 0.505849
       }
     ],
     "well_selection_coverage": []
@@ -253,11 +253,11 @@
       "released": true
     },
     "input": {
-      "content_hash": "sha256:dc6e86e55e6814f26e6297999626feb2d3ce43fddd3c916be74e83966b067ab2",
+      "content_hash": "sha256:2efab58faa3174609c96749727629707e8d51e4cac9655b38874f4a1cc80ccb7",
       "role": "layout"
     },
     "spec": {
-      "content_hash": "sha256:f9768d8152329ad470fd9cd4bba536ff66236a9b107466424e72a5d31183720a"
+      "content_hash": "sha256:03542a1b5a6c2d07720a5fa8ade6485dbc9463ac5c4dff0cc4543d502d0d194b"
     },
     "devices": [],
     "net_exclusions": [

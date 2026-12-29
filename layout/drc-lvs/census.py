@@ -1,5 +1,6 @@
-"""Run the curated deck on the working tree. Invoke via layout/drc-lvs/run.sh --current."""
+"""Run the curated deck on the working tree. Invoke via layout/drc-lvs/run.sh (--current, --output-stage)."""
 
+import argparse
 import json
 import subprocess
 import tempfile
@@ -145,20 +146,28 @@ def finger_controls(name, controls):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__.split(".")[0])
+    parser.add_argument("--cells", help="comma-separated cell names for the per-cell DRC and LVS (default: cells.txt and added.txt)")
+    parser.add_argument("--out", type=Path, help="output directory (default: a new .cache/current-*)")
+    parser.add_argument("--no-controls", action="store_true", help="skip the negative, width and finger-count controls")
+    a = parser.parse_args()
     check_toolchain()
     SCRATCH.mkdir(exist_ok=True)
-    output = Path(tempfile.mkdtemp(prefix="current-", dir=SCRATCH))
+    output = a.out or Path(tempfile.mkdtemp(prefix="current-", dir=SCRATCH))
     print(f"Current census output: {output}", flush=True)
     controls = output / "controls"
     for directory in (output / "drc", output / "lvs", controls):
-        directory.mkdir()
+        directory.mkdir(parents=True, exist_ok=True)
     names = (HERE / "cells.txt").read_text().splitlines()
     added = (HERE / "added.txt").read_text().splitlines()
-    for name in names + added:
+    selected = names + added if a.cells is None else a.cells.split(",")
+    for name in selected:
         drc(GDS / f"{name}.gds", name, output / f"drc/{name}.json")
         lvs(name, SPICE / f"{name}.spice", output / f"lvs/{name}.json")
     abut([(name, False) for name in names], controls / "row.gds", controls / "row.json")
     abut(row39(names, added), controls / "row39.gds", controls / "row39.json")
+    if a.no_controls:
+        return
     negative_controls(controls)
     width_control("s5l_mux2_1", controls / "s5l_mux2_1.width.json")
     finger_controls("s5l_inv_1", controls)

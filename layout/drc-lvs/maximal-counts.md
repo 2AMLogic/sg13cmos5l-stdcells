@@ -37,9 +37,9 @@ Each top cell is the filename stem of `layout/gds/<cell>.gds`.
 | s5l_nand2_1 | 39 | 15 | 12 | 0 | 0 | 8 | 4 |
 | s5l_nand2_2 | 72 | 31 | 17 | 0 | 0 | 16 | 8 |
 | s5l_nand2b_1 | 57 | 24 | 17 | 1 | 0 | 10 | 5 |
-| s5l_nand3_1 | 54 | 21 | 15 | 3 | 0 | 6 | 9 |
-| s5l_nand3b_1 | 66 | 28 | 20 | 0 | 0 | 8 | 10 |
-| s5l_nand4_1 | 84 | 36 | 20 | 4 | 0 | 8 | 16 |
+| s5l_nand3_1 | 67 | 27 | 16 | 3 | 0 | 12 | 9 |
+| s5l_nand3b_1 | 79 | 34 | 21 | 0 | 0 | 14 | 10 |
+| s5l_nand4_1 | 97 | 41 | 20 | 4 | 0 | 16 | 16 |
 | s5l_nor2_1 | 41 | 15 | 12 | 2 | 0 | 8 | 4 |
 | s5l_nor2_2 | 74 | 31 | 17 | 2 | 0 | 16 | 8 |
 | s5l_nor2b_1 | 57 | 23 | 17 | 2 | 0 | 10 | 5 |
@@ -54,15 +54,15 @@ Each top cell is the filename stem of `layout/gds/<cell>.gds`.
 | s5l_or4_1 | 111 | 43 | 25 | 4 | 0 | 34 | 5 |
 | s5l_xnor2_1 | 115 | 46 | 32 | 1 | 0 | 24 | 12 |
 | s5l_xor2_1 | 130 | 53 | 37 | 1 | 0 | 26 | 13 |
-| Standalone sum | 2901 | 1209 | 744 | 90 | 0 | 580 | 278 |
+| Standalone sum | 2940 | 1226 | 746 | 90 | 0 | 600 | 278 |
 
 ## Abutted row
 
-Input `layout/drc-lvs/.cache/maximal/row39.gds`, top `row`, `sha256:f313be26eabd548d54b0a00fe9663e6458db9051bd46a5038322dc32bd1a98a0`.
+Input `layout/drc-lvs/.cache/maximal/row39.gds`, top `row`, `sha256:fb1912b04a31c7a0ef6bf116131fc36afa751a7268a7adbbf18c319e972f5e5a`.
 
 | Input | Total | Cnt.f | M1.c1 | M1.d | pSD.b | pSD.i | pSD.j |
 |---|---|---|---|---|---|---|---|
-| row39 | 3549 | 1399 | 879 | 98 | 171 | 676 | 326 |
+| row39 | 3588 | 1416 | 881 | 98 | 171 | 696 | 326 |
 
 ## Broken inverter
 

@@ -17,7 +17,7 @@
       "nmos_model": "design/netlists/s5l_inv_1.spice (sg13_lv_nmos)",
       "pmos_model": "design/netlists/s5l_inv_1.spice (sg13_lv_pmos)",
       "device_params": "design/netlists/s5l_inv_1.spice device line. {w} already expands with a unit suffix (740n), so w={w}n would render the malformed w=740nn.",
-      "output_stage_sizing": "spec/decision-records/0008-item-5-margin-gap.md section 2 (accepted): the output PMOS of these three cells is 1680 nm in two 840 nm fingers, not the 1120 nm unit; SIMULATED feasibility in sim/characterize/probe_item5_sizing/results.md. The NAND3B input inverter keeps the unit sizing. Only design/gen_netlists.py applies this block (as the engine's sizing.output_stage); the layouts stay at 1120 nm until issue #222."
+      "output_stage_sizing": "spec/decision-records/0008-item-5-margin-gap.md section 2 (accepted): the output PMOS of these three cells is 1680 nm in two 840 nm fingers, not the 1120 nm unit; SIMULATED feasibility in sim/characterize/probe_item5_sizing/results.md. The NAND3B input inverter keeps the unit sizing. design/gen_netlists.py and layout/gen_layouts.py both hand this block to their engine as sizing.output_stage (issue #222), so the committed netlists and the committed layouts draw the same devices. keep_fingers (sg13g2-stdcells#530, PR #533) keeps each sized device at the fold of its own width, two 840 nm fingers, instead of folding it to the largest finger count on its gate net; without it the three cells do not place in this row (layout/census.md, 2026-12-29). It changes no netlist: the committed SPICE already keeps each device's own finger count (design/gen_netlists.py, NO_SHARED_FOLD)."
     },
     "supply_v": 1.2,
     "l_nm": 130,
@@ -36,13 +36,16 @@
     "output_stage_sizing": {
       "cells": {
         "s5l_nand3_1": {
-          "unit_p_nm": 1680
+          "unit_p_nm": 1680,
+          "keep_fingers": true
         },
         "s5l_nand3b_1": {
-          "unit_p_nm": 1680
+          "unit_p_nm": 1680,
+          "keep_fingers": true
         },
         "s5l_nand4_1": {
-          "unit_p_nm": 1680
+          "unit_p_nm": 1680,
+          "keep_fingers": true
         }
       }
     }

@@ -220,6 +220,8 @@ class ErcTest(unittest.TestCase):
         # Every Activ shape outside the wells: the 39 substrate taps and the NMOS diffusion.
         self.assertEqual(coverage["drawn_tap_area_um2"], 201.2556)
         self.assertTrue(0 < coverage["extent_uncovered_fraction"] < 1)
+        # The summary quotes the fraction the committed report carries.
+        self.assertIn(f"`extent_uncovered_fraction` `{coverage['extent_uncovered_fraction']}`", self.summary)
         self.assertEqual(self.row["erc_coverage"]["well_assertion_coverage"], [])
 
     def test_bars_are_internal_nets(self):
@@ -279,7 +281,6 @@ class ErcTest(unittest.TestCase):
             "`missing_tie_checked` is `true`",
             "`erc.supply_short.substrate`",
             "label_text_count` `244`",
-            "`extent_uncovered_fraction` `0.510778`",
             "`body_verification` `verified`",
         ):
             self.assertIn(fact, self.summary)

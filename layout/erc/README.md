@@ -1,4 +1,16 @@
-# Supply and body-tie ERC · 2026-12-28
+# Supply and body-tie ERC · 2026-12-28, refreshed 2026-12-29
+
+**Refreshed 2026-12-29 (issue #222).** `s5l_nand3_1`, `s5l_nand3b_1` and
+`s5l_nand4_1` were redrawn with the 1680 nm output PMOS, so their cell
+reports, the row and the three row controls were re-run on the new streams
+with the same spec, tool and deck. Every verdict and every count in the
+table below is unchanged: the three cells are `clean`, the row keeps its
+four `erc.missing_tie` findings. What moved is the inputs: the three GDS
+hashes; the merged well of `s5l_nand3_1` and `s5l_nand4_1`, which now starts
+at y = 1880 nm because it encloses the 840 nm output strip (was 1600 nm);
+the enclosing-substrate control's `extent_uncovered_fraction`, `0.505849`
+(was `0.510778`) for that reason; and the anonymous names `klt extract`
+gives the NAND3B and NAND4 bars, which shift by one.
 
 `klt erc` at klt 0.10.9 gives `erc_status` `clean` on each of the 39
 committed cells: both supplies resolve to one labelled island, every
@@ -189,7 +201,8 @@ minus the wells (20 boxes, derived from the row geometry by the runner),
 which joins each strip to the body around the well ends. On the same
 row stream it reports `erc_status` `clean`: no findings, both ties in
 `checked`, `uncovered_tap_fraction` `0.0` and
-`extent_uncovered_fraction` `0.510778` (the wells). The committed row
+`extent_uncovered_fraction` `0.505849` (the wells; `0.510778` on
+2026-12-28, before the two wells above shrank). The committed row
 report keeps the derived substrate so the verdict of record carries the
 finding and this explanation rather than a caller's boxes.
 

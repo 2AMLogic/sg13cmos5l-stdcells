@@ -1,12 +1,23 @@
 # SG13CMOS5L maximal DRC census · 2026-12-29
 
-All 39 standalone cells at `e3184f9` fail the PDK maximal deck. It reports
-2,901 violations across five rules. The 47-instance abutted row produces
-3,549 markers, including 171 for an additional rule, `pSD.b`. The curated
-`sg13cmos5l` deck reports zero on these same inputs. The generated tables
-give the count for each cell and rule, the separate row and control results,
-the deck hash, tool versions and command. [Counts](maximal-counts.md) ·
-[Curated census](README.md)
+All 39 standalone cells at the streams issue #222 committed fail the PDK
+maximal deck. It reports 2,940 violations across five rules. The
+47-instance abutted row produces 3,588 markers, including 171 for an
+additional rule, `pSD.b`. The curated `sg13cmos5l` deck reports zero on
+these same inputs. The generated tables give the count for each cell and
+rule, the separate row and control results, the deck hash, tool versions
+and command. [Counts](maximal-counts.md) · [Curated census](README.md)
+
+**Re-run after the #222 redraw.** `s5l_nand3_1`, `s5l_nand3b_1` and
+`s5l_nand4_1` were redrawn with the 1680 nm output PMOS in two fingers per
+device. Each carries 13 more markers than at `e3184f9` (54 → 67, 66 → 79,
+84 → 97), and the standalone and row sums moved by the same 39 (2,901 →
+2,940; 3,549 → 3,588). The rules are the same five. Per cell the change is
+`Cnt.f` +6 / +6 / +5, `M1.c1` +1 / +1 / 0 and `pSD.i` +6 / +6 / +8: the
+output strip has 6, 7 and 8 PMOS fingers where it had 3, 4 and 4, and
+`pSD.i` is one marker per finger end. The other 36 cells and the broken
+inverter control reproduce their earlier counts exactly. The wider output
+stage does not change a disposition below.
 
 Upstream 0005-R1 requires each standalone cell to pass both decks when drawn
 for that requirement. The remaining catalog cell, `s5l_mux4_1`, has no GDS
@@ -19,12 +30,12 @@ placements across shared supply rails. [Spec 0005](https://github.com/2AMLogic/s
 KLayout reports markers hierarchically. For example, the two upright
 `s5l_mux2_1` instances share the markers in `s5l_mux2_1:r0`, and the
 mirrored instance has its own set in `s5l_mux2_1:m90`. The five standalone
-rules contribute 3,378 row markers, equal to 2,901 plus one additional set
+rules contribute 3,417 row markers, equal to 2,940 plus one additional set
 for each of the four mirrored cells (477). The remaining 171 are `pSD.b`.
 
 ## Failing rules and generator work for sg13g2-stdcells
 
-The dispositions below refer to the generator code pinned here at `304a877`.
+The dispositions below refer to the generator code pinned here at `855f7a27`.
 Every standalone failure concerns geometry inside a cell. [Generator](../vendor/sg13g2-stdcells/layout/gen_layouts.py) ·
 [SG13CMOS5L settings](../sg13cmos5l-cells.config.json)
 

@@ -7,28 +7,105 @@ reports what placed, why the rest did not, and how the committed streams
 relate to the generator. T1 item 2 remains `unmet` in every section. The
 40-cell scope stays, and nothing here is an item-2 evidence entry. The
 [2026-12-25 DRC and LVS census](drc-lvs/README.md) follows up on the 35
-placed cells and the question about finger counts below.
+placed cells and the question about finger counts below. Where a dated
+section compares the layouts with "the committed SPICE" or names a netlist
+pin, it means the netlists of that date.
 
-## Netlist widths ahead of the layouts (temporary, until #222)
+## 2026-12-29 · upstream `855f7a27` draws the three resized NAND cells
 
-Added 2026-12-29 (issue #219); this note is not a census run. The design
-netlist pin is now `b53b797f7040`, and `design/netlists/` carries
-[decision record 0008](../spec/decision-records/0008-item-5-margin-gap.md)'s
-output PMOS sizing, which the layouts do not draw yet. The layout pin and the
-committed GDS are unchanged. Ten devices differ in width and finger count:
+The layout pin in `reuse.lock.json` moved from `304a877` to
+`855f7a27d6c939c493e2d318b54e0f9c34732909`, the merge of
+[sg13g2-stdcells#533](https://github.com/2AMLogic/sg13g2-stdcells/pull/533)
+(issue #530), so that `s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1` draw
+the output PMOS of [decision record
+0008](../spec/decision-records/0008-item-5-margin-gap.md) that the committed
+SPICE has carried since #219 (issue #222). The engine now imports a maze
+router, `layout/maze.py`, vendored beside it at the same pin; the
+layout-side netlist module at `855f7a27` is byte-identical to the design
+pin's `b53b797f` copy, since `design/gen_netlists.py` did not change between
+the two. `layout/gen_layouts.py` hands `process.output_stage_sizing` to the
+engine as `sizing.output_stage`, as `design/gen_netlists.py` does, and the
+config sets `keep_fingers` on each of the three overrides.
 
-| Cell | Devices | Committed SPICE | Drawn |
-|---|---|---|---|
-| `s5l_nand3_1` | XMP0, XMP1, XMP2 | `w=1680n ng=2` | `w=1120n ng=1` |
-| `s5l_nand3b_1` | XMP1, XMP2, XMP3 | `w=1680n ng=2` | `w=1120n ng=1` |
-| `s5l_nand4_1` | XMP0, XMP1, XMP2, XMP3 | `w=1680n ng=2` | `w=1120n ng=1` |
+**Placement: 39 of 40, as before.** Both the upstream generator at
+`855f7a27` and the vendored pair through `layout/gen_layouts.py` place the
+same 39 cells and refuse `s5l_mux4_1` with the diagnostic of the section
+below. Every placed stream is byte-identical between the two runs and to
+the committed file. The 36 cells the override does not name are byte-identical
+to their streams at `f9394c7`; only the three redrawn cells changed:
 
-The LVS reports of these three cells under [`drc-lvs/`](drc-lvs/README.md)
-were run against the netlists from before the resize, so they say nothing
-about the resized netlists. #222 redraws the cells, re-runs the reports and
-removes this note and the matching test exceptions. Where a dated section
-below compares the layouts with "the committed SPICE" or names `73c8294b`, it
-means the netlists of that date.
+| Cell | GDS sha256 at `f9394c7` → now | Rail | Gate columns | PMOS output strip |
+|---|---|---:|---:|---|
+| `s5l_nand3_1` | `c238688e…` → `8a2fc642…` | 4620 nm | 12 | 1120 → 840 nm, 3 → 6 fingers |
+| `s5l_nand3b_1` | `a89c9d48…` → `6c239a77…` | 6300 nm | 14 | 1120 → 840 nm, 3 → 6 fingers; the input inverter stays 1120 nm, 1 finger |
+| `s5l_nand4_1` | `424bfa3d…` → `67db2f52…` | 11340 nm | 20 | 1120 → 840 nm, 4 → 8 fingers |
+
+### Finger counts at `855f7a27`
+
+The engine draws `gn.build(cell, process, contact_floor_nm(layout),
+output_stage_units(config, cell))`. Across all 39 placed cells the device
+list agrees with the committed SPICE on kind, drain, gate, source and total
+width, and `ng` is the one value that may differ. It differs in the same
+[19 cells as at `304a877`](#finger-counts-at-304a877) (the fifteen tabulated
+on 2026-12-22 and the four additional ones), nowhere else. The three NAND
+cells draw every device with the committed finger count: the ten sized PMOS
+at `w=1680n ng=2`, two 840 nm fingers each, and every other device as
+before. Each sized device takes two gate columns of its gate net's block
+and the stack's remaining column stops below the PMOS strip, so the cells
+keep their width and their gate columns.
+
+### Widths alone do not place
+
+Without `keep_fingers` the engine folds each sized PMOS to the largest
+`ng` on its gate net, the NMOS stack's: three 560 nm fingers on the NAND3
+cells and four 420 nm fingers on the NAND4. That fold needs more channel
+tracks than the row allows, and each cell exits `3`:
+
+```text
+gen_layouts: cannot place: cell 's5l_nand3_1': nets ['Y', 'n1', 'n2'] need 3 channel tracks, config allows 1
+gen_layouts: cannot place: cell 's5l_nand3b_1': nets ['Y', 'n1', 'n2', 'A_N_b'] need 4 channel tracks, config allows 1
+gen_layouts: cannot place: cell 's5l_nand4_1': nets ['Y', 'n1', 'n2', 'n3'] need 4 channel tracks, config allows 1
+```
+
+With the key, each device keeps the fold of its own width and the three
+cells place in the row they had. In the netlists the key changes nothing:
+`design/gen_netlists.py --check` reports 40 netlists fresh.
+
+### What the redrawn streams verify as
+
+The [2026-12-29 DRC and LVS section](drc-lvs/README.md#2026-12-29--three-cells-redrawn-with-the-1680-nm-output-pmos)
+reports the curated deck `clean` on each of the three and on both rows, and
+LVS `match` against the committed netlists. The [maximal deck](drc-lvs/maximal.md)
+still fails them, by 13 more markers each on the same five rules. The
+[ERC](erc/README.md) verdicts are unchanged.
+
+### Reproduce the 39-cell result
+
+From this revision, run the per-cell census command below with
+`855f7a27d6c939c493e2d318b54e0f9c34732909` as the commit in the `git fetch`
+line, with one change to the `upstream` branch: the upstream engine reads
+`sizing.output_stage` at the top of its config, which this repo's config
+carries as `process.output_stage_sizing`, so the `jq` filter also lifts it
+and keeps the one selector that names the cell (an empty `output_stage` is
+refused, so it is dropped when nothing applies):
+
+```bash
+jq --arg cell "$cell" --slurpfile catalog design/cells.json '
+    .cells = [$catalog[0].cells[] | select(.name == $cell)]
+    | .sizing = {output_stage: {cells: (.process.output_stage_sizing.cells | with_entries(select(.key == $cell)))}}
+    | if .sizing.output_stage.cells == {} then del(.sizing) else . end
+' layout/sg13cmos5l-cells.config.json > "$dir/config.json"
+```
+
+The `vendored` branch needs no change: `layout/gen_layouts.py` makes that
+hand-off itself, and its shadow tree selects the one cell. To check the
+committed selection, the mux4 diagnostic, the sized devices and the finger
+counts locally, run
+
+```bash
+python3 -I layout/gen_layouts.py --out layout/gds --check
+python3 -I layout/tests/test_gen_layouts.py
+```
 
 ## 2026-12-27 · upstream `304a877` places 39 of 40
 
