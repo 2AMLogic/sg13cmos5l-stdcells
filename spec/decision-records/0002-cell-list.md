@@ -90,3 +90,34 @@ not a relaxation: the count stays 40.
   baseline cells that this library lacks; that is measured, not hidden.
 - Adding or removing a cell needs a new decision record and a count change in
   the spec. `design/check_catalog.py` enforces exactly 40 distinct entries.
+
+## Addendum, 2026-12-29 — output PMOS sizing of three cells (issue #223)
+
+Decision record [0008](0008-item-5-margin-gap.md) (accepted) §4 reopens this
+record for the definitions of the three cells below. This addendum records that
+their sizing departs from that of their PDK counterparts, on the authority of
+0008 §§2 and 4. The text and table above are unchanged.
+
+| Cell | PDK counterpart | Logic (`design/cells.json`) | Pins (signal) |
+|---|---|---|---|
+| `s5l_nand3_1` | `sg13cmos5l_nand3_1` | `Y = !(A*B*C)` | `A`, `B`, `C`, `Y` |
+| `s5l_nand3b_1` | `sg13cmos5l_nand3b_1` | `Y = !(!A_N*B*C)` (`A_N` is inverted) | `A_N`, `B`, `C`, `Y` |
+| `s5l_nand4_1` | `sg13cmos5l_nand4_1` | `Y = !(A*B*C*D)` | `A`, `B`, `C`, `D`, `Y` |
+
+**Sizing.** Each PMOS of the output stage (the devices driving `Y`) changes
+from 1120 nm in one finger, this library's previous sizing, to 1680 nm total in
+two 840 nm fingers. The NMOS stacks are not resized. The input inverter of
+`s5l_nand3b_1` (the one driving `A_N_b`) is not resized either. The decision is
+this repository's own, taken to close the item-5 timing-margin gap
+([0005](0005-timing-margin-spec-row.md)).
+
+**Unchanged.** The library still has 40 cells. The three cells keep their
+names, logic, pins and `sg13cmos5l_` counterpart entries.
+
+**Evidence: feasibility only, SIMULATED, never measured.** The
+[`v4_pmos_1680` results](../../sim/characterize/probe_item5_sizing/results.md)
+pass all 20 arcs of the three cells at SS, TT and FF. At the failing grid point
+(SS / 1.08 V / 125 C, input slew 2.5074 ns, load 0.3 pF) the worst SS arc is
+the `s5l_nand4_1` D-to-Y rise at 2.09609 ns, a margin of +0.4113 ns against
+2.5074 ns. This probe is not a layout result, a characterization record or a
+signoff. Those remain separate work.
