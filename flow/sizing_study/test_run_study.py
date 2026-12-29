@@ -93,6 +93,43 @@ class StudyRecordTest(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, "expected .*tt_1p20v_25c"):
                     st.restrict(self.copy)
 
+    def test_a_truncated_grid_stops_restriction_mapping_and_replay(self):
+        target = self.copy / "pairs/370x560/tt.lib"
+        text = target.read_text()
+
+        def first_two(m):
+            return m[1] + ", ".join(m[2].split(", ")[:2]) + m[3]
+
+        short = re.sub(r'(index_[12] \(")([^"]*)("\))', first_two, text)
+        short = re.sub(r"values \((.*?)\);", lambda m: "values (" + ", ".join(
+            '"' + ", ".join(r.split(", ")[:2]) + '"' for r in re.findall(r'"([^"]*)"', m[1])[:2]) + ");",
+            short, flags=re.S)
+        start = text.index("        rise_transition (")
+        no_table = text[:start] + text[text.index("        cell_fall (", start):]
+        start = text.index("      timing () {")
+        no_arc = text[:start] + text[text.index("      timing () {", start + 1):]
+        for broken, error in ((short, "not the requested slew x load grid"),
+                              (no_table, "rise_transition: table is missing"),
+                              (no_arc, "timing arc is missing")):
+            with self.subTest(error=error):
+                target.write_text(broken)
+                with mock.patch.object(st, "run_comparison") as run, \
+                        mock.patch.object(st, "replay_physical", return_value=self.stored_claims()), \
+                        mock.patch.object(st, "counterpart_sizes", return_value=self.study["pdk_size_um"]):
+                    for command in (st.restrict, st.benchmark, st.report, st.check):
+                        with self.assertRaisesRegex(SystemExit, error):
+                            command(self.copy)
+                    run.assert_not_called()
+
+    def test_baseline_attribution_does_not_need_the_fresh_cross_check(self):
+        (self.copy / "pairs/740x1120/tt.fresh-partial.lib").unlink()
+        self.assertTrue(st.committed_baseline(self.copy))
+        self.study["cross_check"] = st.cross_check(self.copy)
+        self.assertIsNone(self.study["cross_check"])
+        text = st.render(self.study)
+        self.assertIn(f"uses the committed record `{st.COMMITTED_TT}`", text)
+        self.assertNotIn("tt.fresh-partial.lib", text)
+
     def test_committed_library_exception_requires_exact_baseline_bytes(self):
         target = self.copy / "pairs/740x1120/tt.lib"
         target.write_bytes(target.read_bytes() + b"\n")
@@ -150,14 +187,22 @@ class StudyRecordTest(unittest.TestCase):
             path = self.copy / "pairs" / st.key(pair) / "tt.lib"
             text = path.read_text()
             cells = st.requested_cells(self.study["placement"], pair)
-            groups = [f"""  cell ({cell}) {{
-    pin (Y) {{
-      timing () {{
-        cell_rise (t) {{ index_1 ("1"); index_2 ("1"); values ("1"); }}
-        cell_fall (t) {{ index_1 ("1"); index_2 ("1"); values ("1"); }}
-      }}
-    }}
-  }}""" for cell in cells]
+            request = st.tt_request(pair)
+            slews, loads = (", ".join(map(str, request["grid"][a]))
+                            for a in ("input_transition_ns", "output_load_pf"))
+            row = '"' + ", ".join("1" for _ in loads.split(", ")) + '"'
+            values = ", ".join([row] * len(slews.split(", ")))
+            tables = " ".join(f'{kind} (klt_char_template) {{ index_1 ("{slews}"); index_2 ("{loads}"); '
+                              f'values ({values}); }}'
+                              for kind in ("cell_rise", "cell_fall", "rise_transition", "fall_transition"))
+            pins = {e["name"]: e["pins"] for e in request["cells"]}
+            groups = []
+            for cell in cells:
+                inputs = [p["name"] for p in pins[cell] if p["direction"] == "input"]
+                outputs = [p["name"] for p in pins[cell] if p["direction"] == "output"]
+                groups.append(f"  cell ({cell}) {{ " + " ".join(
+                    f"pin ({o}) {{ " + " ".join(f'timing () {{ related_pin : "{i}"; {tables} }}' for i in inputs)
+                    + " }" for o in outputs) + " }")
             path.write_text(text[:text.index("  cell (")] + "\n".join(groups) + "\n}\n")
         del self.study["not_characterized"]
         del self.study["capacity_refusals"]

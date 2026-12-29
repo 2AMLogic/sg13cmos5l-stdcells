@@ -186,8 +186,8 @@ Each pair's `tt.lib` is a `klt characterize` run on the batch fleet at TT of the
 both from the widths. Those digests were recorded from the record's files after the runs; the fleet's
 own input manifests were not kept.
 **Exception: 740/1120** uses the committed record `sim/characterize/records/s5l_tt_1p20v_25c.lib`. Its netlists are
-byte-identical to this study's at that pair (`prepare` asserts it). The fresh run's
-11 cells are kept in `tt.fresh-partial.lib` and agree with
+byte-identical to this study's at that pair (`prepare` asserts it).
+The fresh run's 11 cells are kept in `tt.fresh-partial.lib` and agree with
 the committed record at 1568 delay points to within 0.0 ns.
 
 ## Netlist against layout finger counts

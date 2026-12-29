@@ -1503,5 +1503,6 @@
         "s5l_nor2b_1": "eb218450434e5461cdf722550bd3e077780b340143340441b937ef58e2eb3236"
       }
     }
-  }
+  },
+  "committed_baseline": true
 }

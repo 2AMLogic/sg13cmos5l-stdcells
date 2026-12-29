@@ -213,8 +213,48 @@ def prepare(record: Path) -> None:
         print(name, len(s["cells"]), " ".join(c[4:] for c in s["cells"]))
 
 
+def grid_problems(lib: margin.Group, request: dict) -> list[str]:
+    """Where a library falls short of the request's grid: every delay and
+    transition table on exactly its slews and loads, and all four tables for
+    every input-to-output arc of each requested cell present."""
+    grid = request["grid"]
+    axes = (grid["input_transition_ns"], grid["output_load_pf"])
+    kinds = ("cell_rise", "cell_fall", "rise_transition", "fall_transition")
+    wanted = {e["name"]: e["pins"] for e in request["cells"]}
+    templates = {g.args[0]: (g.attrs.get("variable_1"), g.attrs.get("variable_2"))
+                 for g in lib.children if g.name == "lu_table_template"}
+    problems = []
+    if lib.attrs.get("time_unit") != "1ns" or lib.attrs.get("capacitive_load_unit") != ["1", "pf"]:
+        problems.append("units are not 1 ns and 1 pF")
+    for cell in (g for g in lib.children if g.name == "cell"):
+        name = cell.args[0]
+        arcs = set()
+        for pin in (g for g in cell.children if g.name == "pin"):
+            for arc in (g for g in pin.children if g.name == "timing"):
+                related = arc.attrs.get("related_pin", "")
+                arcs.add((pin.args[0], related))
+                tables = {t.name: t for t in arc.children}
+                for kind in kinds:
+                    where = f"{name} {pin.args[0]}<-{related} {kind}"
+                    table = tables.get(kind)
+                    if table is None:
+                        problems.append(f"{where}: table is missing")
+                        continue
+                    found = tuple(margin._floats(table.attrs.get(i, "")) for i in ("index_1", "index_2"))
+                    rows = [margin._floats(r) for r in table.attrs.get("values", [])]
+                    if (found != axes or len(rows) != len(axes[0]) or any(len(r) != len(axes[1]) for r in rows)
+                            or templates.get(" ".join(table.args)) != ("input_net_transition",
+                                                                      "total_output_net_capacitance")):
+                        problems.append(f"{where}: not the requested slew x load grid")
+        pins = wanted.get(name, [])
+        expected = {(o["name"], i["name"]) for o in pins if o["direction"] == "output"
+                    for i in pins if i["direction"] == "input"}
+        problems += [f"{name} {o}<-{i}: timing arc is missing" for o, i in sorted(expected - arcs)]
+    return problems
+
+
 def read_library(record: Path, pair, filename: str = "tt.lib") -> margin.Group:
-    """Validate the parsed Liberty header against the generated request before using any timing."""
+    """Validate the parsed Liberty header and table grid against the generated request before using any timing."""
     path = record / "pairs" / key(pair) / filename
     data = path.read_bytes()
     lib = margin.parse_liberty(data.decode())
@@ -239,6 +279,8 @@ def read_library(record: Path, pair, filename: str = "tt.lib") -> margin.Group:
                 actual = None
             if actual != expected:
                 raise SystemExit(f"{path}: expected {attr} = {expected} for {corner['name']}, found {value}")
+    if problems := grid_problems(lib, request):
+        raise SystemExit(f"{path}: {len(problems)} table problem(s), first: {problems[0]}")
     return lib
 
 
@@ -449,6 +491,11 @@ def timing(record: Path, study: dict) -> dict:
     return out
 
 
+def committed_baseline(record: Path) -> bool:
+    """Whether the baseline pair's active Liberty is the committed TT record."""
+    return (record / "pairs" / key(BASE_PAIR) / "tt.lib").read_bytes() == (ROOT / COMMITTED_TT).read_bytes()
+
+
 def cross_check(record: Path) -> dict | None:
     """Where the baseline pair uses the committed TT record (same netlists),
     its agreement with the cells this study did characterize afresh."""
@@ -456,7 +503,7 @@ def cross_check(record: Path) -> dict | None:
     fresh = pdir / "tt.fresh-partial.lib"
     if not fresh.is_file():
         return None
-    if (pdir / "tt.lib").read_bytes() != (ROOT / COMMITTED_TT).read_bytes():
+    if not committed_baseline(record):
         raise SystemExit(f"{pdir / 'tt.lib'} is not {COMMITTED_TT}")
 
     def table(filename):
@@ -522,11 +569,12 @@ def render(study: dict) -> str:
               "`study.json` binds each to the digests of its request and per-cell netlists, and `check` regenerates",
               "both from the widths. Those digests were recorded from the record's files after the runs; the fleet's",
               "own input manifests were not kept."]
-    if c := study["cross_check"]:
+    if study["committed_baseline"]:
         lines += [f"**Exception: {label(BASE_PAIR)}** uses the committed record `{COMMITTED_TT}`. Its netlists are",
-                  "byte-identical to this study's at that pair (`prepare` asserts it). The fresh run's",
-                  f"{c['cells']} cells are kept in `tt.fresh-partial.lib` and agree with",
-                  f"the committed record at {c['points']} delay points to within {c['max_abs_delta_ns']} ns."]
+                  "byte-identical to this study's at that pair (`prepare` asserts it)."]
+        if c := study["cross_check"]:
+            lines += [f"The fresh run's {c['cells']} cells are kept in `tt.fresh-partial.lib` and agree with",
+                      f"the committed record at {c['points']} delay points to within {c['max_abs_delta_ns']} ns."]
     lines += ["", "## Netlist against layout finger counts", "",
               "Characterized netlists come from the design generator, areas from the placed layout, which folds some",
               "parallel devices into more fingers. Total widths agree; only `ng` differs. Listed per pair, subset cells only.", ""]
@@ -646,6 +694,7 @@ def report(record: Path) -> None:
     study["pdk_size_um"] = counterpart_sizes(study)
     study["results"] = results(record, study)
     study["timing"] = timing(record, study)
+    study["committed_baseline"] = committed_baseline(record)
     study["cross_check"] = cross_check(record)
     study.pop("libs_sha256", None)
     if problems := input_problems(record, study):
@@ -680,6 +729,8 @@ def check(record: Path) -> int:
         problems.append("study.json timing differs from the Liberty files")
     if characterization(record, study) != study["characterization"]:
         problems.append("a tt.lib, request or netlist differs from its recorded digest")
+    if committed_baseline(record) != study.get("committed_baseline"):
+        problems.append("study.json committed_baseline differs from the baseline tt.lib")
     if cross_check(record) != study["cross_check"]:
         problems.append("study.json cross-check differs from the Liberty files")
     if (record / "RECORD.md").read_text() != render(study):

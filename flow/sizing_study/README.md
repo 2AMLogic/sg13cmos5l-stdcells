@@ -48,8 +48,9 @@ one saved comparison. `check` regenerates placement, cell widths, finger-count
 differences, LEFs, netlists and requests from the widths, and compares each
 run's configuration with its pair and cell set. Before using timing, the study
 checks the Liberty name, default corner, nominal values and operating conditions
-against the generated TT request. At 740/1120 it also accepts a byte-identical
-copy of the committed TT library.
+against the generated TT request, and that every delay and transition table of
+each requested cell's arcs is present on the requested 7 x 7 slew and load grid.
+At 740/1120 it also accepts a byte-identical copy of the committed TT library.
 
 If the fleet cannot finish every cell, run `restrict $R` before `benchmark`:
 it shrinks each set to the cells characterized at all of its pairs. The
