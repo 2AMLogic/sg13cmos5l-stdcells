@@ -102,6 +102,16 @@ class CommittedRecords(unittest.TestCase):
             expected[routed.CONFIG_PATH] = routed.sha256(routed.CONFIG)
             self.assertEqual(routed.hashes(inputs), expected)
 
+    def test_input_digests_cover_a_snapshot_below_a_nested_inputs_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            nested = root / "inputs/inputs/synthesis"
+            nested.mkdir(parents=True)
+            (nested / "benchmark.json").write_text("{}")
+            (root / "tool.log").write_text("")
+            self.assertEqual(set(routed.hashes(root / "inputs")), {"inputs/synthesis/benchmark.json"})
+            self.assertEqual(set(routed.artifact_hashes(root)), {"tool.log"})
+
     def test_fresh_run_refuses_a_changed_archived_gds(self):
         archive = self.copy()
         gds = archive / "inputs/layout/gds/s5l_nand3_1.gds"

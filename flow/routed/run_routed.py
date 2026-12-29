@@ -591,9 +591,13 @@ write_spef {work}/{design}.spef
 
 
 def hashes(root: Path) -> dict:
+    """Digest every file under `root`."""
+    return {str(p.relative_to(root)): sha256(p) for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+def artifact_hashes(record: Path) -> dict:
     """The input snapshot has its own digest map, separate from tool artifacts."""
-    return {str(p.relative_to(root)): sha256(p) for p in sorted(root.rglob("*"))
-            if p.is_file() and not p.is_relative_to(root / "inputs")}
+    return {path: digest for path, digest in hashes(record).items() if Path(path).parts[0] != "inputs"}
 
 
 def snapshot_inputs(record: Path, config_path: Path = CONFIG) -> None:
@@ -675,7 +679,7 @@ def build(record: Path, work: Path, config_path: Path = CONFIG) -> None:
             config["tech_lef"], config["rcx_rules"], config["legs"]["pdk_restricted"]["liberty"],
             config["legs"]["pdk_restricted"]["cell_lef"]]},
         **derive(staged),
-        "artifacts": hashes(staged),
+        "artifacts": artifact_hashes(staged),
     }
     (staged / "routed.json").write_text(json.dumps(summary, indent=2) + "\n")
     (staged / "RECORD.md").write_text(render(summary))
@@ -702,7 +706,7 @@ def publish(staged: Path, record: Path) -> None:
 def check_record(record: Path) -> list:
     summary = load(record / "routed.json")
     problems = []
-    saved = hashes(record)
+    saved = artifact_hashes(record)
     for path in sorted(saved.keys() - summary["artifacts"].keys() - {"routed.json", "RECORD.md"}):
         problems.append(f"file not in the record: {path}")
     for path, digest in summary["artifacts"].items():

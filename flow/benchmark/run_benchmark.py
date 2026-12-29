@@ -275,6 +275,18 @@ def artifact_digests(summary: dict) -> dict:
             for name, leg in design["legs"].items()}
 
 
+def archived_project_inputs(summary: dict) -> bool:
+    """Whether every repository view the project legs record is the archived one."""
+    try:
+        entries = [entry for design in summary["designs"].values()
+                   for entry in (design["legs"]["project"]["liberty"], *design["legs"]["project"]["lef"])]
+        return bool(entries) and all(
+            entry["in"] == "repo" and shared.sha256(PRE_REDRAW_INPUTS / entry["path"]) == entry["sha256"]
+            for entry in entries)
+    except (KeyError, TypeError, OSError):
+        return False  # not archived; the shared checker reports what is wrong
+
+
 def pre_redraw_record(record: Path, summary: dict) -> bool:
     records = ROOT / "flow/benchmark/records"
     if record.parent == records and record.name in PRE_REDRAW_RECORDS:
@@ -290,7 +302,10 @@ def pre_redraw_record(record: Path, summary: dict) -> bool:
         published = records / name / "benchmark.json"
         if published.is_file() and digests == artifact_digests(json.loads(published.read_text())):
             return True
-    return False
+    # An independent run of the pre-redraw views differs from the published
+    # ones in its logs (run time, memory), so select it by its recorded inputs.
+    # Both checkers then rehash the archived files and the run's artifacts.
+    return archived_project_inputs(summary)
 
 
 @contextmanager

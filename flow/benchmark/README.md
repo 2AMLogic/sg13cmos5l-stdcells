@@ -47,6 +47,8 @@ command reads the project LEF and Liberty from the December 28
 It verifies those files at the paths and SHA-256 digests recorded by
 synthesis. The LEF there carries the NAND pin geometry used for both
 comparisons. New synthesis runs read the working tree's library views.
+Any other record whose project LEF and Liberty digests match that snapshot,
+such as your own run from before the redraw, is checked against it too.
 
 ## What runs, and where it comes from
 

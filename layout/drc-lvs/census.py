@@ -148,16 +148,20 @@ def finger_controls(name, controls):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split(".")[0])
     parser.add_argument("--cells", help="comma-separated cell names for the per-cell DRC and LVS (default: cells.txt and added.txt)")
-    parser.add_argument("--out", type=Path, help="output directory (default: a new .cache/current-*)")
+    parser.add_argument("--out", type=Path, help="new or empty output directory (default: a new .cache/current-*)")
     parser.add_argument("--no-controls", action="store_true", help="skip the negative, width and finger-count controls")
     a = parser.parse_args()
+    # Never mix a run into an earlier census: a selected subset would leave the other reports in place.
+    if a.out and a.out.exists() and (not a.out.is_dir() or any(a.out.iterdir())):
+        parser.error(f"--out {a.out} is not an empty directory")
     check_toolchain()
     SCRATCH.mkdir(exist_ok=True)
     output = a.out or Path(tempfile.mkdtemp(prefix="current-", dir=SCRATCH))
     print(f"Current census output: {output}", flush=True)
     controls = output / "controls"
+    output.mkdir(parents=True, exist_ok=True)
     for directory in (output / "drc", output / "lvs", controls):
-        directory.mkdir(parents=True, exist_ok=True)
+        directory.mkdir()  # fails if another invocation claimed the same empty directory
     names = (HERE / "cells.txt").read_text().splitlines()
     added = (HERE / "added.txt").read_text().splitlines()
     selected = names + added if a.cells is None else a.cells.split(",")

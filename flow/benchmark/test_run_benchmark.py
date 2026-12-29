@@ -343,6 +343,25 @@ class SavedEvidence(unittest.TestCase):
             shutil.copyfile(live_lef, archive / "layout/cells.lef")
             self.assert_rejected("LEF layout/cells.lef changed since the run")
 
+    def test_independent_run_of_the_archived_views_replays_after_a_redraw(self):
+        archive = self.record.parent / "inputs"
+        shutil.copytree(rb.ROOT / "layout", archive / "layout")
+        live_lef = rb.ROOT / "layout/cells.lef"
+        self.addCleanup(live_lef.write_bytes, live_lef.read_bytes())
+        live_lef.write_text(live_lef.read_text() + "# redrawn pins\n")
+        # Another run of the same inputs: only its log, and so its digest, differs.
+        log = self.record / "add16/project/yosys.log"
+        log.write_text(log.read_text() + "End of script. Time spent: another run\n")
+        self.summary["designs"]["add16"]["legs"]["project"]["artifacts"]["yosys.log"] = shared.sha256(log)
+        self.save_summary()
+
+        with mock.patch.object(rb, "PRE_REDRAW_INPUTS", archive):
+            self.assertEqual(rb.check_record(self.record), [])
+            log.write_text(log.read_text() + "edited\n")
+            self.assert_rejected("yosys.log")
+            shutil.copyfile(live_lef, archive / "layout/cells.lef")
+            self.assert_rejected("LEF layout/cells.lef changed since the run")
+
     def test_rejects_swapped_legs_with_valid_artifact_hashes(self):
         design = self.record / "add16"
         general = design / "pdk_general"

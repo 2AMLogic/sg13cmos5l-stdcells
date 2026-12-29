@@ -6,12 +6,16 @@ come from the bytes at 2bcf44d3210eab8cd4dab2e3cf3505882450a7eb
 (pre-resize.sha256). The 2026-12-29 section reports the working tree.
 """
 
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import re
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -229,6 +233,22 @@ class CensusTest(unittest.TestCase):
         self.assertEqual(width["status"], "mismatch")
         self.assertEqual(width["options"], inv["options"])
         self.assertEqual(width["category_error_counts"]["device.property"], 1)
+
+    def test_populated_output_directory_is_refused_and_left_intact(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            report = out / "drc/s5l_nand3_1.json"
+            report.parent.mkdir()
+            report.write_text("earlier evidence\n")
+            argv = ["census.py", "--out", str(out), "--cells", "s5l_nand3_1", "--no-controls"]
+            with mock.patch("sys.argv", argv), mock.patch.object(census, "check_toolchain") as toolchain, \
+                    contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+                census.main()
+            self.assertEqual(error.exception.code, 2)
+            toolchain.assert_not_called()
+            self.assertEqual(sorted(p.relative_to(out).as_posix() for p in out.rglob("*")),
+                             ["drc", "drc/s5l_nand3_1.json"])
+            self.assertEqual(report.read_text(), "earlier evidence\n")
 
 
 if __name__ == "__main__":

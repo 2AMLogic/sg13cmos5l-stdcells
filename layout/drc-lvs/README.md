@@ -311,7 +311,8 @@ layout/drc-lvs/run.sh --output-stage
 ```
 
 It compares the three cell pairs and both row reports byte for byte with
-`output-stage/`. Each invocation uses a private scratch directory. Run
+`output-stage/`. Each invocation uses a private scratch directory (the runner
+refuses a `--out` directory that already holds files). Run
 `python3 -I layout/drc-lvs/test_parallel_replay.py` to exercise two
 simultaneous comparisons.
 
