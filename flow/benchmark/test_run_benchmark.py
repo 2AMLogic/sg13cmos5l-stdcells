@@ -151,6 +151,30 @@ class Report(unittest.TestCase):
         self.assertEqual(rb.family_deltas(a, b), {"nand2": 20.0, "inv": -4.0})
 
 
+class CommittedRecords(unittest.TestCase):
+    RECORDS = rb.ROOT / "flow/benchmark/records"
+
+    def test_energy_record_checks_without_the_pdk_or_any_tool(self):
+        record = self.RECORDS / "20261229-b320b4f"
+        forbidden = AssertionError("record-local checking reached outside the record")
+        with mock.patch.dict(os.environ), \
+                mock.patch.object(shared, "find_pdk", side_effect=forbidden), \
+                mock.patch.object(shared, "run", side_effect=forbidden), \
+                contextlib.redirect_stdout(io.StringIO()):
+            os.environ.pop("PDK_ROOT", None)
+            self.assertEqual(rb.check_record(record, record_local=True), [])
+            self.assertEqual(rb.main(["--record", str(record), "--check", "--record-local"]), 0)
+        for design in json.loads((record / "benchmark.json").read_text())["designs"].values():
+            control = design["ratios"]["pdk_control/pdk_general"]
+            self.assertEqual(control, {"area": 1.0, "delay": 1.0, "energy": 1.0})
+
+    def test_earlier_reports_render_as_published(self):
+        for name in ("20261228-6993baa", "20261228-0770e09"):
+            with self.subTest(record=name):
+                summary = json.loads((self.RECORDS / name / "benchmark.json").read_text())
+                self.assertEqual(rb.render(summary), (self.RECORDS / name / "RECORD.md").read_text())
+
+
 class PublishedViews(unittest.TestCase):
     def test_both_december_28_records_resolve_their_project_views(self):
         for name in ("20261228-6993baa", "20261228-0770e09"):
@@ -169,7 +193,8 @@ class SavedEvidence(unittest.TestCase):
     def setUpClass(cls):
         resources = contextlib.ExitStack()
         cls.addClassCleanup(resources.close)
-        root = pathlib.Path(resources.enter_context(tempfile.TemporaryDirectory()))
+        # Resolved: the runner compares resolved paths, and TMPDIR may be a link.
+        root = pathlib.Path(resources.enter_context(tempfile.TemporaryDirectory())).resolve()
         repo = root / "repo"
         pdk = root / "test-pdk"
         repo.mkdir()
@@ -211,6 +236,7 @@ class SavedEvidence(unittest.TestCase):
         cls.scratch = root / "private-scratch"
         cls.scratch.mkdir()
         with mock.patch.object(shared, "tool_version", return_value="test"), \
+                mock.patch.object(shared, "simulate_activity", cls.stub_activity), \
                 mock.patch.object(shared, "sta_clockless", cls.stub_timing):
             rb.build(cls.original, cls.scratch)
 
@@ -225,11 +251,22 @@ class SavedEvidence(unittest.TestCase):
                                                      for cell in cells))
 
     @staticmethod
-    def stub_timing(liberty, lefs, netlist, top, constraints, work):
-        transcript = timing_json("2.000000000e-09", "3.000000000e-09", "5.000000000e-09")
+    def stub_activity(netlist, work, vectors, top, inputs, vector_count):
+        """In place of Icarus: every instance pin stays low."""
+        (work / f"{shared.testbench_name(top)}.v").write_text(shared.stimulus_testbench(top, inputs, vector_count))
+        pins = shared.netlist_pins(netlist.read_text(), (work / "cells_func.v").read_text())
+        return {pin: {"toggles": 0, "activity": 0.0, "duty": 0.0} for pin in sorted(pins)}
+
+    @staticmethod
+    def stub_timing(liberty, lefs, netlist, top, constraints, work, activity=None):
+        power = {"internal": 1e-6, "switching": 2e-6, "leakage": 1e-9, "total": 3.001e-6}
+        transcript = (timing_json("2.000000000e-09", "3.000000000e-09", "5.000000000e-09")
+                      + f"\ninput {len(activity)}\nunannotated 0\n{shared.POWER_MARKER}\n"
+                      + json.dumps({"Combinational": power, "Total": power}))
         (work / "openroad.log").write_text(transcript)
         lef_names = [f"{i}_{p.name}" for i, p in enumerate(lefs)]
-        return shared.report_json(transcript), shared.sta_script(liberty.name, lef_names, netlist.name, top, constraints)
+        script = shared.sta_script(liberty.name, lef_names, netlist.name, top, constraints, activity)
+        return shared.report_json(transcript), script
 
     def setUp(self):
         holder = tempfile.TemporaryDirectory()
@@ -250,6 +287,7 @@ class SavedEvidence(unittest.TestCase):
     def run_with_config(self, config, rejection=None):
         with (tempfile.TemporaryDirectory(dir=rb.ROOT) as holder,
               mock.patch.object(shared, "tool_version", return_value="test"),
+              mock.patch.object(shared, "simulate_activity", self.stub_activity),
               mock.patch.object(shared, "sta_clockless", self.stub_timing),
               contextlib.redirect_stdout(io.StringIO())):
             work = pathlib.Path(holder)
@@ -373,7 +411,7 @@ class SavedEvidence(unittest.TestCase):
         legs = self.summary["designs"]["add16"]["legs"]
         legs["pdk_general"], legs["pdk_restricted"] = legs["pdk_restricted"], legs["pdk_general"]
         self.save_summary(render=False)
-        self.assert_rejected("add16/pdk_restricted: allowlist differs")
+        self.assert_rejected("add16/pdk_restricted: the recorded allowlist differs")
 
     def test_rejects_wrong_catalog_digest(self):
         self.summary["catalog"]["sha256"] = "0" * 64
@@ -419,6 +457,30 @@ class SavedEvidence(unittest.TestCase):
         self.summary["designs"]["add16"]["family_deltas_um2"]["project/pdk_general"]["inv"] = -1000000.0
         self.save_summary()
         self.assert_rejected("family area deltas differ from the verified leg areas")
+
+    def test_record_local_check_ignores_later_changes_to_the_live_inputs(self):
+        for view in (rb.ROOT / "layout/cells.lef", rb.CATALOG):
+            self.addCleanup(view.write_bytes, view.read_bytes())
+            view.write_text(view.read_text() + "\n")
+        self.assertNotEqual(rb.check_record(self.record), [])
+        self.assertEqual(rb.check_record(self.record, record_local=True), [])
+        (self.record / rb.RECORD_CATALOG).write_text('{"cells": []}')
+        self.assertIn("catalog: the path or digest differs from design/cells.json",
+                      rb.check_record(self.record, record_local=True))
+
+    def test_record_local_check_recomputes_energy(self):
+        leg = self.summary["designs"]["add16"]["legs"]["project"]
+        leg["energy_pj"] *= 0.5
+        self.save_summary()
+        problems = rb.check_record(self.record, record_local=True)
+        self.assertTrue(any("energy differs from the power report" in p for p in problems), problems)
+
+    def test_report_names_the_stale_liberty_only_when_it_was_used(self):
+        note = "predates the 1680 nm resize"
+        self.assertNotIn(note, rb.render(self.summary))
+        digest = self.summary["designs"]["add16"]["legs"]["project"]["liberty"]["sha256"]
+        with mock.patch.object(rb, "PRE_RESIZE_TT_LIBERTY", digest):
+            self.assertIn(note, rb.render(self.summary))
 
     def test_rejects_edited_report(self):
         path = self.record / "RECORD.md"

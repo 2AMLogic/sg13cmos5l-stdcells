@@ -1,0 +1,18 @@
+read_verilog cells_func.v
+read_verilog add16.v
+hierarchy -top add16
+flatten
+proc
+opt_clean
+rename add16 gate
+read_verilog add16_rtl.v
+proc
+techmap
+opt_clean
+rename add16 gold
+miter -equiv -flatten -make_outputs gold gate miter
+select -list miter/o:*
+log === PROOF sum ===
+sat -prove gold_sum gate_sum -show-ports miter
+log === PROOF cout ===
+sat -prove gold_cout gate_cout -show-ports miter

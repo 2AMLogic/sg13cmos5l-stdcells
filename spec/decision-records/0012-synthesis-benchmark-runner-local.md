@@ -48,6 +48,18 @@ its name in the saved configuration. It uses the shared resolver and
 selection check from the pinned runner. This binding can move into the
 shared checker when the origin provides it.
 
+## Pin move for switching energy (2026-12-29, issue #376)
+
+The pin is now `e0c6a0c`, which contains `2AMLogic/sg13g2-stdcells#537`:
+seeded-vector zero-delay Icarus activity, activity-annotated OpenSTA power and
+`--check --record-local`. New records are schema 4; schema 3 and 2 records
+still verify. The runner is still vendored unedited.
+
+Local additions that follow from it: the report states energy, and names the
+project Liberty as older than the NAND redraw while it is that file; a run
+keeps a copy of `design/cells.json` in the record, so that a record-local check
+judges the leg selections against the catalog the run read.
+
 ## Consequences
 
 - A fix to the shared mechanics arrives by moving the pin.

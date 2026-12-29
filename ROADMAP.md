@@ -122,7 +122,8 @@ Direction, each with the question that comes first.
   2026-12-28 in [`flow/benchmark/records/`](flow/benchmark/records/)):
   three purely combinational designs, and on the committed views this
   library is about 2x the PDK's area at 0.63-0.71x its delay, labeled a
-  preliminary result. A first routed comparison (#362, recorded 2026-12-28 in
+  preliminary result. Seeded-vector switching energy was added on 2026-12-29
+  (#376): 1.24-1.37x the PDK's, also preliminary. A first routed comparison (#362, recorded 2026-12-28 in
   [`flow/routed/records/`](flow/routed/records/)) routes all six runs when
   place-and-route is given no clock; with one, this library's three runs fail
   in placement. The open questions are that failure, the graded comparison and

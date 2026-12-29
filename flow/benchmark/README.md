@@ -1,13 +1,20 @@
 # Synthesis-stage benchmark
 
-The first area and delay comparison of this library against the PDK's own
-`sg13cmos5l_stdcell`, made before placement and routing (issue #352). One
-command maps three purely combinational designs onto four library sets with
-the same Yosys + ABC flow, proves every mapped netlist equivalent to its RTL,
-times it with OpenSTA, and writes an append-only record. **Every number is
+An area, delay and switching-energy comparison of this library against the
+PDK's own `sg13cmos5l_stdcell`, made before placement and routing (issues
+#352 and #376). One command maps three purely combinational designs onto four
+library sets with the same Yosys + ABC flow, proves every mapped netlist
+equivalent to its RTL, simulates seeded vectors on it, times it and reports
+its power with OpenSTA, and writes an append-only record. **Every number is
 simulated, and every ratio is a preliminary synthesis result**: the ratified
 benchmark rows (area, energy, clock period) are graded by the routed
 comparison that issue #30 owns.
+
+> **The project TT Liberty predates the NAND redraw.** The Liberty used for
+> delay and energy was characterized before `s5l_nand3_1`, `s5l_nand3b_1` and
+> `s5l_nand4_1` got the 1680 nm (`ng=2`) output PMOS. The LEF, and so the area,
+> is the redrawn one; delay and energy of those three cells are not.
+> Re-characterizing them is issue #220.
 
 ## Run it
 
@@ -15,22 +22,35 @@ comparison that issue #30 owns.
 scripts/setup-env.sh && source .cache/env.sh        # PDK at the pin in sim/pdk.json
 python3 flow/benchmark/run_benchmark.py --record flow/benchmark/records/<date>-<sha>
 python3 flow/benchmark/run_benchmark.py --record flow/benchmark/records/<date>-<sha> --check
+python3 flow/benchmark/run_benchmark.py --record flow/benchmark/records/<date>-<sha> --check --record-local
 ```
 
-It needs `yosys` and `openroad` on PATH (the versions used are recorded). The
+It needs `yosys`, `openroad` and `iverilog` on PATH (the versions used are recorded). The
 record appears only after every leg succeeds, an existing record is never
 overwritten, and each run works in its own directory under `--scratch`,
 removing only that directory. `--check` matches each leg to the saved
 configuration, re-verifies its hashes, figures and per-output proof verdicts,
-and checks the catalog, family area deltas and published report. It needs the
-pinned PDK and runs without OpenROAD (the schema 2 record also needs `yosys`,
-to elaborate its output names). Run the PDK-free tests with
-`npm run check:benchmark`; without `yosys` the proof tests are skipped, except
-under CI, which installs it and runs them in `npm run check:validate`.
+and checks the catalog, family area deltas and published report. It recomputes
+energy from the saved activity and power report. It needs the pinned PDK and
+runs without OpenROAD or Icarus (the schema 2 record also needs `yosys`, to
+elaborate its output names).
+
+`--record-local` needs neither the PDK nor any tool: it reads the record
+directory (with the catalog copy `cells.json` in it), re-hashes its artifacts
+and recomputes the figures from them. It does **not** open the Liberty, LEF or
+RTL inputs, so it does not re-derive cell selection or cell areas, and it keeps
+passing when a live view changes later. It does not apply to schema 2.
+
+Run the PDK-free tests with `npm run check:benchmark`; they include a
+record-local check of the committed energy record. Without `yosys` the proof
+tests are skipped, except under CI, which installs it and runs them in
+`npm run check:validate`.
 
 The committed record to read is
-[`records/20261228-0770e09/`](records/20261228-0770e09/RECORD.md)
+[`records/20261229-b320b4f/`](records/20261229-b320b4f/RECORD.md)
 (`benchmark.json` beside it is the machine-readable copy). The earlier
+[`records/20261228-0770e09/`](records/20261228-0770e09/RECORD.md) holds area
+and delay only, from before the NAND redraw. The first
 [`records/20261228-347caae/`](records/20261228-347caae/RECORD.md) is kept
 unedited as evidence of the first runner. Its counts, areas and delays agree
 with the later record, but **do not rely on its summary wording**: it calls
@@ -38,7 +58,7 @@ delays that are 29-37 % shorter "within 10 %", having applied only an upper
 bound, and its equivalence proof constrained only the first output of a shared
 declaration (later records prove every output).
 [`records/20261228-6993baa/`](records/20261228-6993baa/RECORD.md) is also kept:
-it agrees with the current record and still passes `--check`, but holds one
+it agrees with `20261228-0770e09` and still passes `--check`, but holds one
 proof verdict per leg instead of one per output.
 
 For `20261228-0770e09` and `20261228-6993baa`, the same `--check`
@@ -57,10 +77,11 @@ unedited under [`flow/vendor/`](../vendor/) and pinned in `reuse.lock.json`.
 [`config.json`](config.json) configures it: cell selection, mapping (Yosys
 `synth -noabc`, then ABC against a gate library of each cell's Liberty
 function and LEF area), census, one SAT proof per output, clockless OpenSTA
-timing, design rationales, ratios, the repeated control and `--check`. Its own documentation is
+timing, seeded-vector zero-delay Icarus activity and activity-annotated power,
+design rationales, ratios, the repeated control and `--check`. Its own documentation is
 in that repository's `flow/README.md`, "Configured comparisons".
-[`run_benchmark.py`](run_benchmark.py) adds the catalog checks, the family
-area deltas and the report. It supplies the shared timing check with the
+[`run_benchmark.py`](run_benchmark.py) adds the catalog checks, the catalog
+copy, the family area deltas and the report. It supplies the shared timing check with the
 printed precision of both arrivals and slack from each OpenROAD transcript.
 Generation and replay also allow for single-precision arithmetic at the scale
 of the configured clock, I/O delays, required time, arrival and slack
@@ -88,6 +109,16 @@ project set. The required PDK control uses the same library views and eligible
 cells as the general PDK leg and must reproduce its counts, areas and delays.
 `benchmark.json` lists every excluded cell with its reason.
 
+## How energy is measured
+
+Each design gets 1000 vectors from `random.Random(1)` (the `stimulus` block of
+`config.json`), applied in the same order to every leg in a zero-delay
+gate-level simulation. The toggle rate and duty of every instance pin are
+annotated into OpenSTA, and `report_power` gives internal, switching and
+leakage power. Energy is their total x 1000 vectors x the 10 ns period, so it
+includes leakage over that time. There is no glitching and no wire
+capacitance, so this is not the routed energy that #30 grades.
+
 ## Designs and why
 
 | Design | Shape | Why it is here |
@@ -103,18 +134,19 @@ the SAT proof finishes in seconds.
 ## What the records say
 
 Project over `pdk_general` at tt / 1.20 V / 25 C, from
-[`records/20261228-0770e09`](records/20261228-0770e09/RECORD.md).
+[`records/20261229-b320b4f`](records/20261229-b320b4f/RECORD.md).
 `pdk_restricted` gave the same counts, areas and delays as `pdk_general` on
 every design (see Limits).
 
-| Design | Instances (project / PDK) | Area um2 (project / PDK) | Area ratio | Worst delay ns (project / PDK) | Delay ratio |
-|---|---|---|---|---|---|
-| `add16` | 104 / 82 | 1747.07 / 847.32 | 2.06x | 1.537 / 2.153 | 0.71x |
-| `mult8x8` | 360 / 320 | 7435.61 / 3287.69 | 2.26x | 1.668 / 2.648 | 0.63x |
-| `ctrl` | 45 / 40 | 858.01 / 413.68 | 2.07x | 0.557 / 0.826 | 0.67x |
+| Design | Instances (project / PDK) | Area um2 (project / PDK) | Area ratio | Worst delay ns (project / PDK) | Delay ratio | Energy pJ (project / PDK) | Energy ratio |
+|---|---|---|---|---|---|---|---|
+| `add16` | 104 / 82 | 1747.07 / 847.32 | 2.06x | 1.537 / 2.153 | 0.71x | 601.17 / 457.64 | 1.31x |
+| `mult8x8` | 360 / 320 | 7435.61 / 3287.69 | 2.26x | 1.668 / 2.648 | 0.63x | 1782.78 / 1298.43 | 1.37x |
+| `ctrl` | 45 / 40 | 858.01 / 413.68 | 2.07x | 0.557 / 0.826 | 0.67x | 199.48 / 161.05 | 1.24x |
 
 On these synthesis results the project netlists are about twice the area of
-the PDK's and their pre-route delays are 29-37 % shorter. The ratified rows
+the PDK's, their pre-route delays are 29-37 % shorter and their total
+switching energy is 24-37 % higher. The ratified rows
 are graded by the routed comparison (#30), not here. The project uses 13-27 %
 more instances, and `xnor2`, `nand2` and `nor2` are among the largest count x
 area deltas. `s5l_xnor2_1` is 40.92 um2 against 14.52 for the PDK's,
@@ -142,8 +174,9 @@ with LEF area gives both libraries the same area basis.
   measured delays are those of x1-drive netlists. The STA numbers are still
   like with like, since both sides are mapped the same way.
 - **No wire parasitics and one corner.** Pin capacitance and the fixed load
-  only, at tt / 1.20 V / 25 C; routed parasitics, the other corners and energy
-  belong to #30.
+  only, at tt / 1.20 V / 25 C; routed parasitics, the other corners and routed
+  energy belong to #30.
+- **Stale NAND timing and power.** See the note at the top (#220).
 - **Three small designs.** They sample three shapes, not a workload.
 - **Three-input and larger cells are all x1** on the project side, so the
   comparison is between each library's smallest drive of each function.
@@ -151,5 +184,7 @@ with LEF area gives both libraries the same area basis.
 ## Reproduce from the record
 
 Each leg directory holds the mapped netlist, `selection.json`, `cells.genlib`,
-`cells_func.v`, `synthesize.ys`, `equiv.ys`, `sta.tcl`, `sta.json` and the
-tool logs; `benchmark.json` holds the input and artifact hashes.
+`cells_func.v`, `synthesize.ys`, `equiv.ys`, `sta.tcl`, `sta.json`,
+`activity.json`, `power.json`, the testbench and the tool logs; each design
+directory holds its `vectors.txt`, and `benchmark.json` holds the input and
+artifact hashes. (Records from before #376 have no activity or power files.)
