@@ -54,9 +54,11 @@ routing them may cost width.
 Adopt **370/560 nm** as the target unit widths, conditional on a full-library
 re-measurement.
 
-- The netlist generator widens a two-device series stack to twice the unit. At
-  370/560 that is 740/1120 nm, inside the 1000/1200 nm finger caps, so two-input
-  stacks need no folding. At 500/800 the PMOS stack is 1600 nm and folds.
+- At unit drive, the generator sizes each device in a two-device series stack
+  to twice the unit width. At 370/560 that gives 740/1120 nm, within the
+  1000/1200 nm finger caps. Drive strength also matters. At the same widths,
+  the drive-2 `s5l_nor2_2` uses two 2240 nm series PMOS devices with two
+  fingers each. At 500/800 even a unit-drive stacked PMOS is 1600 nm and folds.
 - It reaches 1.20 on all three sets. 500/800 does too on the two sets that
   include it, but not 1.00.
 - 300/450 nm is slower and buys no area over 370/560 on set B or set C.

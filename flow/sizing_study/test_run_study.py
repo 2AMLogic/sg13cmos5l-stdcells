@@ -50,6 +50,27 @@ class StudyRecordTest(unittest.TestCase):
         problems = st.bench_problems(self.copy, self.study, "C", "370x560")
         self.assertEqual(problems, ["C_370x560: the saved configuration is not that of this pair and cell set"])
 
+    def test_logic_and_pin_directions_must_match_the_characterization_request(self):
+        path = self.copy / "pairs/370x560/tt.lib"
+        before, cell, after = path.read_text().partition("  cell (s5l_nor2_2) {")
+        self.assertTrue(cell)
+        function = 'function : "!(A+B)";'
+        for original, replacement, error in (
+            (function, 'function : "!(A*B)";', "s5l_nor2_2.Y function"),
+            (function, "", "s5l_nor2_2.Y function"),
+            (function, f"/*\n      {function}\n      */\n      " + 'function : "!(A*B)";',
+             "readers disagree on the pins of s5l_nor2_2"),
+            ('direction : "input";', 'direction : "output";', "s5l_nor2_2 pin names or directions"),
+            ("pin (A)", "pin (C)", "s5l_nor2_2 pin names or directions"),
+        ):
+            with self.subTest(replacement=replacement):
+                self.assertIn(original, after)
+                path.write_text(before + cell + after.replace(original, replacement, 1))
+                with self.assertRaisesRegex(SystemExit, error):
+                    st.benchmark(self.copy)
+        path.write_text(before + cell + after.replace(function, 'function : "(!A*!B)";', 1))
+        st.read_library(self.copy, (370, 560))
+
     def test_restrict_twice_keeps_the_missing_cells(self):
         missing = self.study["not_characterized"]
         self.assertTrue(any(missing.values()))
@@ -181,29 +202,15 @@ class StudyRecordTest(unittest.TestCase):
         self.assert_width_and_finger_edits_refused(built)
 
     def test_a_fully_characterized_study_needs_no_restrict(self):
-        # Keep the committed baseline and each resized pair's own header.
-        # Only cell coverage matters for this mocked mapping.
+        # Fill every requested cell with a complete baseline pin/arc fixture.
+        baseline = (st.ROOT / st.COMMITTED_TT).read_text()
+        groups = list(re.finditer(r"^  cell \((\w+)\) \{.*?^  \}", baseline, re.M | re.S))
         for pair in st.PAIRS[1:]:
             path = self.copy / "pairs" / st.key(pair) / "tt.lib"
             text = path.read_text()
             cells = st.requested_cells(self.study["placement"], pair)
-            request = st.tt_request(pair)
-            slews, loads = (", ".join(map(str, request["grid"][a]))
-                            for a in ("input_transition_ns", "output_load_pf"))
-            row = '"' + ", ".join("1" for _ in loads.split(", ")) + '"'
-            values = ", ".join([row] * len(slews.split(", ")))
-            tables = " ".join(f'{kind} (klt_char_template) {{ index_1 ("{slews}"); index_2 ("{loads}"); '
-                              f'values ({values}); }}'
-                              for kind in ("cell_rise", "cell_fall", "rise_transition", "fall_transition"))
-            pins = {e["name"]: e["pins"] for e in request["cells"]}
-            groups = []
-            for cell in cells:
-                inputs = [p["name"] for p in pins[cell] if p["direction"] == "input"]
-                outputs = [p["name"] for p in pins[cell] if p["direction"] == "output"]
-                groups.append(f"  cell ({cell}) {{ " + " ".join(
-                    f"pin ({o}) {{ " + " ".join(f'timing () {{ related_pin : "{i}"; {tables} }}' for i in inputs)
-                    + " }" for o in outputs) + " }")
-            path.write_text(text[:text.index("  cell (")] + "\n".join(groups) + "\n}\n")
+            body = "\n".join(m[0] for m in groups if m[1] in cells)
+            path.write_text(text[:text.index("  cell (")] + body + "\n}\n")
         del self.study["not_characterized"]
         del self.study["capacity_refusals"]
         for s in self.study["sets"].values():
@@ -232,6 +239,55 @@ class StudyRecordTest(unittest.TestCase):
         (self.copy / "bench/C_740x1120").mkdir(parents=True)
         with self.assertRaisesRegex(SystemExit, "C_740x1120: incomplete"):
             st.benchmark(self.copy)
+
+    def test_a_timed_cell_excluded_by_the_mapper_blocks_publication(self):
+        # Timing is complete for set B. Without its LEF macro the real mapper
+        # still drops NOR, which would turn this into a five-vs-six comparison.
+        pair = (370, 560)
+        pdir = self.copy / "pairs" / st.key(pair)
+        config = st.bench_config(self.copy, self.study, "B", st.key(pair))
+        self.assertIn("s5l_nor2_2", {p.cell for p in st.margin.compute(st.read_library(self.copy, pair))[0]})
+        macros = st.rb.shared.lef_macros([pdir / "cells.lef"])
+        del macros["s5l_nor2_2"]
+        eligible, excluded = st.rb.shared.select_cells(st.rb.shared.liberty_cells(pdir / "tt.lib"), macros,
+                                                      allowlist=config["legs"]["project"]["allowlist"])
+        self.assertEqual(excluded["s5l_nor2_2"], "no_lef_macro")
+
+        config_path = self.copy / "bench/B_370x560.config.json"
+        config_path.write_text(json.dumps(config))
+        summary = json.loads((self.copy / "bench/B_370x560/benchmark.json").read_text())
+        summary["designs"]["ctrl"]["legs"]["project"]["eligible_cells"] = eligible
+        out = self.copy / "new-run"
+        with mock.patch.object(st.rb.shared, "build_comparison", return_value=summary):
+            with self.assertRaisesRegex(SystemExit, "ctrl/project: eligible cells differ"):
+                st.run_comparison(out, config_path, self.copy)
+        self.assertFalse(out.exists())
+
+    def test_a_saved_pdk_exclusion_blocks_resume_rerun_report_and_replay(self):
+        run = self.copy / "bench/C_740x1120"
+        config_path = run.with_suffix(".config.json")
+        config = st.bench_config(self.copy, self.study, "C", "740x1120")
+        for target in (config_path, run / "config.json"):
+            target.write_text(json.dumps(config))
+        path = run / "benchmark.json"
+        summary = json.loads(path.read_text())
+        summary["config"]["path"] = config_path.relative_to(st.ROOT).as_posix()
+        summary["designs"]["ctrl"]["legs"]["pdk_restricted"]["eligible_cells"].remove("sg13cmos5l_inv_2")
+        path.write_text(json.dumps(summary))
+
+        error = "ctrl/pdk_restricted: eligible cells differ"
+        with mock.patch.object(st, "run_comparison") as mapping, \
+                mock.patch.object(st, "replay_physical", return_value=self.stored_claims()), \
+                mock.patch.object(st, "counterpart_sizes", return_value=self.study["pdk_size_um"]):
+            for command in (st.benchmark, st.report):
+                with self.assertRaisesRegex(SystemExit, error):
+                    command(self.copy)
+            with self.assertRaisesRegex(SystemExit, error):
+                st.rerun(self.copy, "C_740x1120", str(self.copy / "rerun"))
+            with contextlib.redirect_stderr(io.StringIO()) as errors, contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(st.check(self.copy), 1)
+            self.assertIn(error, errors.getvalue())
+            mapping.assert_not_called()
 
     def test_reports_name_this_studys_commands(self):
         for report in RECORD.glob("bench/*/RECORD.md"):

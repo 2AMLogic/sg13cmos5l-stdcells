@@ -21,6 +21,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import io
+import itertools
 import json
 import math
 import re
@@ -253,8 +254,53 @@ def grid_problems(lib: margin.Group, request: dict) -> list[str]:
     return problems
 
 
+def same_function(actual: str | None, expected: str, inputs: list[str]) -> bool:
+    """Compare truth tables in the catalog's Liberty expression grammar."""
+    if not actual or rb.shared.function_identifiers(actual) != set(inputs):
+        return False
+    try:
+        expression = gn.parse(actual)
+    except ValueError:
+        return False
+    reference = gn.parse(expected)
+    for bits in itertools.product((0, 1), repeat=len(inputs)):
+        state = dict(zip(inputs, bits))
+        if gn.evaluate(expression, state) != gn.evaluate(reference, state):
+            return False
+    return True
+
+
+def check_library_pins(path: Path, lib: margin.Group, request: dict) -> None:
+    """Check the pins and functions as the mapper reads them, before using any timing."""
+    mapped = rb.shared.liberty_cells(path)
+    timed = [cell for cell in lib.children if cell.name == "cell"]
+    if sorted(mapped) != sorted(cell.args[0] for cell in timed):
+        raise SystemExit(f"{path}: the timing and mapping readers disagree on the Liberty cells")
+    requested = {c["name"]: c["pins"] for c in request["cells"]}
+    for cell in timed:
+        name = cell.args[0]
+        if name not in requested:
+            raise SystemExit(f"{path}: {name} is outside the characterization catalog")
+        pins = mapped[name]["pins"]
+        declared = {p.args[0]: (p.attrs.get("direction"), p.attrs.get("function"))
+                    for p in cell.children if p.name == "pin"}
+        if declared != {p: (v["direction"], v["function"]) for p, v in pins.items()}:
+            raise SystemExit(f"{path}: the timing and mapping readers disagree on the pins of {name}")
+        expected = requested[name]
+        directions = {p["name"]: p["direction"] for p in expected}
+        if {p: v["direction"] for p, v in pins.items()} != directions:
+            raise SystemExit(f"{path}: {name} pin names or directions differ from the request")
+        inputs = [p["name"] for p in expected if p["direction"] == "input"]
+        for pin in expected:
+            if pin["direction"] == "output":
+                function = pins[pin["name"]]["function"]
+                if not same_function(function, pin["function"], inputs):
+                    raise SystemExit(f"{path}: {name}.{pin['name']} function {function!r} "
+                                     f"differs from requested {pin['function']!r}")
+
+
 def read_library(record: Path, pair, filename: str = "tt.lib") -> margin.Group:
-    """Validate the parsed Liberty header and table grid against the generated request before using any timing."""
+    """Validate the corner, logic and timing tables against the generated request."""
     path = record / "pairs" / key(pair) / filename
     data = path.read_bytes()
     lib = margin.parse_liberty(data.decode())
@@ -281,6 +327,7 @@ def read_library(record: Path, pair, filename: str = "tt.lib") -> margin.Group:
                 raise SystemExit(f"{path}: expected {attr} = {expected} for {corner['name']}, found {value}")
     if problems := grid_problems(lib, request):
         raise SystemExit(f"{path}: {len(problems)} table problem(s), first: {problems[0]}")
+    check_library_pins(path, lib, request)
     return lib
 
 
@@ -346,6 +393,20 @@ def render_bench(summary: dict, record: Path, name: str) -> str:
         "`flow/sizing_study/README.md` describes the study.", ""])
 
 
+def eligibility_problems(summary: dict, config: dict) -> list[str]:
+    """Each design must actually admit the study cells and their catalog counterparts."""
+    problems = []
+    for spec in config["designs"]:
+        _, top, _ = rb.shared.design_spec(spec)
+        for leg, settings in config["legs"].items():
+            actual = sorted(summary["designs"][top]["legs"][leg]["eligible_cells"])
+            expected = sorted(settings["allowlist"])
+            if actual != expected:
+                problems.append(f"{top}/{leg}: eligible cells differ from the study set "
+                                f"(expected {expected}, found {actual})")
+    return problems
+
+
 def run_comparison(run: Path, config_path: Path, record: Path | None = None) -> dict:
     """One comparison, built beside `run` and renamed to it only once complete
     (with its report, when `record` is given): a failed run leaves nothing."""
@@ -355,7 +416,10 @@ def run_comparison(run: Path, config_path: Path, record: Path | None = None) -> 
     stage = Path(tempfile.mkdtemp(prefix=f".{run.name}.", dir=run.parent))
     try:
         with tempfile.TemporaryDirectory(prefix="run-", dir=ROOT / "flow/build") as work:
-            summary = rb.shared.build_comparison(stage, Path(work), rb.shared.load_config(config_path), config_path)
+            config = rb.shared.load_config(config_path)
+            summary = rb.shared.build_comparison(stage, Path(work), config, config_path)
+            if problems := eligibility_problems(summary, config):
+                raise SystemExit("\n".join(problems))
             for top, design in summary["designs"].items():
                 for leg_name, leg in design["legs"].items():
                     for artifact in leg["artifacts"]:
@@ -388,12 +452,7 @@ def benchmark(record: Path) -> None:
             name = f"{set_name}_{k}"
             run = record / "bench" / name
             if run.exists():
-                try:
-                    problems = bench_problems(record, study, set_name, k)
-                except (OSError, ValueError, KeyError) as error:
-                    problems = [f"{name}: incomplete or unreadable: {error}"]
-                if problems:
-                    raise SystemExit("\n".join(problems + [f"{run}: move it aside to run the comparison again"]))
+                read_comparison(record, study, set_name, k)
                 continue
             run.parent.mkdir(parents=True, exist_ok=True)
             config_path = run.parent / f"{name}.config.json"
@@ -410,11 +469,8 @@ def rerun(record: Path, name: str, out: str) -> int:
         raise SystemExit(f"{name}: unknown comparison")
     study = json.loads((record / "study.json").read_text())
     config = record / "bench" / f"{name}.config.json"
-    if json.loads(config.read_text()) != bench_config(record, study, set_name, k):
-        raise SystemExit(f"{name}: the saved configuration is not that of this pair and cell set")
-    read_library(record, pair)
+    saved = read_comparison(record, study, set_name, k)
     summary = run_comparison(Path(out).resolve(), config)
-    saved = json.loads((record / "bench" / name / "benchmark.json").read_text())
     ratios = {t: d["ratios"] for t, d in summary["designs"].items()}
     print(json.dumps(ratios))
     return 0 if ratios == {t: d["ratios"] for t, d in saved["designs"].items()} else 1
@@ -444,7 +500,7 @@ def results(record: Path, study: dict) -> dict:
     out = {}
     for set_name, s in study["sets"].items():
         for k in s["pairs"]:
-            summary = json.loads((record / "bench" / f"{set_name}_{k}" / "benchmark.json").read_text())
+            summary = read_comparison(record, study, set_name, k)
             for top, design in summary["designs"].items():
                 project, pdk = design["legs"]["project"], design["legs"]["pdk_restricted"]
                 out.setdefault(set_name, {}).setdefault(top, {})[k] = {
@@ -671,17 +727,25 @@ def characterization(record: Path, study: dict) -> dict:
     return out
 
 
-def bench_problems(record: Path, study: dict, set_name: str, k: str) -> list[str]:
+def bench_problems(record: Path, study: dict, set_name: str, k: str, summary: dict | None = None) -> list[str]:
     """One comparison is the experiment its directory names, and is intact."""
     name = f"{set_name}_{k}"
     run = record / "bench" / name
+    pair = next((p for p in SETS.get(set_name, []) if key(p) == k), None)
+    if pair is None:
+        return [f"{name}: unknown comparison"]
+    try:
+        read_library(record, pair)
+    except SystemExit as error:
+        return [f"{name}: {error}"]
     expected = bench_config(record, study, set_name, k)
     config_path = record / "bench" / f"{name}.config.json"
-    summary = json.loads((run / "benchmark.json").read_text())
+    if summary is None:
+        summary = json.loads((run / "benchmark.json").read_text())
     if (json.loads(config_path.read_text()) != expected or json.loads((run / "config.json").read_text()) != expected
             or summary["config"]["path"] != config_path.relative_to(ROOT).as_posix()):
         return [f"{name}: the saved configuration is not that of this pair and cell set"]
-    problems = rb.shared.check_record(run)
+    problems = eligibility_problems(summary, expected) or rb.shared.check_record(run)
     if not problems:
         problems = rb.check_configured_inputs(run, summary, rb.load_saved_config(run))
     if not problems and (run / "RECORD.md").read_text() != render_bench(summary, record, name):
@@ -689,11 +753,24 @@ def bench_problems(record: Path, study: dict, set_name: str, k: str) -> list[str
     return [f"{name}: {p}" for p in problems]
 
 
+def read_comparison(record: Path, study: dict, set_name: str, k: str) -> dict:
+    """Only return a saved comparison after verifying its inputs, selection and results."""
+    name = f"{set_name}_{k}"
+    try:
+        summary = json.loads((record / "bench" / name / "benchmark.json").read_text())
+        problems = bench_problems(record, study, set_name, k, summary)
+    except (OSError, ValueError, KeyError) as error:
+        raise SystemExit(f"{name}: incomplete or unreadable: {error}") from error
+    if problems:
+        raise SystemExit("\n".join(problems))
+    return summary
+
+
 def report(record: Path) -> None:
     study = json.loads((record / "study.json").read_text())
     study["pdk_size_um"] = counterpart_sizes(study)
-    study["results"] = results(record, study)
     study["timing"] = timing(record, study)
+    study["results"] = results(record, study)
     study["committed_baseline"] = committed_baseline(record)
     study["cross_check"] = cross_check(record)
     study.pop("libs_sha256", None)
@@ -720,11 +797,11 @@ def check(record: Path) -> int:
     problems += [f"study.json {field} differs from placement and the Liberty files"
                  for field, value in derived.items() if study.get(field) != value]
     problems += input_problems(record, study)
-    for set_name, s in derived["sets"].items():
-        for k in s["pairs"]:
-            problems += bench_problems(record, study, set_name, k)
-    if results(record, study) != study["results"]:
-        problems.append("study.json results differ from the benchmark records")
+    try:
+        if results(record, study) != study["results"]:
+            problems.append("study.json results differ from the benchmark records")
+    except SystemExit as error:
+        problems.append(str(error))
     if timing(record, study) != study["timing"]:
         problems.append("study.json timing differs from the Liberty files")
     if characterization(record, study) != study["characterization"]:
