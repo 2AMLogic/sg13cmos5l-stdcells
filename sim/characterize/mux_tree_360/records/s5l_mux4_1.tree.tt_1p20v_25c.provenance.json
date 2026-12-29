@@ -1,0 +1,40 @@
+{
+  "label": "SIMULATED (never measured); pre-layout; append-only",
+  "issue": 360,
+  "corner": "tt_1p20v_25c",
+  "cell": "s5l_mux4_1",
+  "circuit": "tree",
+  "netlist": "sim/characterize/mux_tree_360/netlists/s5l_mux4_1.spice",
+  "netlist_file_sha256": "e2bfd1682ffbd4e7c8104182178ede01932870e4ecb2b412dbd2e6b6eb76bc61",
+  "netlist_upstream": {
+    "repo": "2AMLogic/sg13g2-stdcells",
+    "pr": 528,
+    "commit": "7e6c9fe4a7dab818e7073f44d1281017e831a48b",
+    "path": "layout/mux4/lvs/netlists/s5l_mux4_1.spice",
+    "copy": "byte-identical"
+  },
+  "request": "sim/characterize/mux_tree_360/requests/tt.tree.request.json",
+  "request_sha256": "1b3502e297c067d1e59f693462d0212354691c99f75c3f842ac6add15ee29b90",
+  "lib": "sim/characterize/mux_tree_360/records/s5l_mux4_1.tree.tt_1p20v_25c.lib",
+  "lib_sha256": "8ef37c24ecae93927fc4ec8e2e80c2782ae571f2c954876415e510c6f63aa708",
+  "pdk_commit": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+  "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+  "klt": "0.10.15.dev766+gf8010b904faa",
+  "runner_klt": "0.10.0",
+  "ngspice": "ngspice-47",
+  "fleet_job_id": "klt-sim-4e9c8cea6ddd",
+  "command": "klt characterize sim/characterize/mux_tree_360/requests/tt.tree.request.json --backend batch --wait-for-capacity 3600 --timeout-s 3400 --resume --format json -o <scratch> --lib <record>",
+  "grid_legs": {
+    "s5l_mux4_1": {
+      "fleet_job_id": "klt-sim-4e9c8cea6ddd",
+      "instance_type": "c7i.4xlarge",
+      "elapsed_s": 3096,
+      "runner_ngspice": "ngspice-47",
+      "runner_klt": "0.10.0",
+      "testbench_sha256": "891ecef6b6ea9c4e84bb317a67a6a546f989d18b46d697423b9fb5d7346bfde6",
+      "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+      "klt": "0.10.15.dev766+gf8010b904faa",
+      "pdk_commit": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14"
+    }
+  }
+}

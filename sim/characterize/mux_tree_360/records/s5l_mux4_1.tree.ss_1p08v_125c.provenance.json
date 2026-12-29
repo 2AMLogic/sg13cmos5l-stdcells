@@ -1,0 +1,74 @@
+{
+  "label": "SIMULATED (never measured); pre-layout; append-only",
+  "issue": 360,
+  "corner": "ss_1p08v_125c",
+  "cell": "s5l_mux4_1",
+  "circuit": "tree",
+  "netlist": "sim/characterize/mux_tree_360/netlists/s5l_mux4_1.spice",
+  "netlist_file_sha256": "e2bfd1682ffbd4e7c8104182178ede01932870e4ecb2b412dbd2e6b6eb76bc61",
+  "netlist_upstream": {
+    "repo": "2AMLogic/sg13g2-stdcells",
+    "pr": 528,
+    "commit": "7e6c9fe4a7dab818e7073f44d1281017e831a48b",
+    "path": "layout/mux4/lvs/netlists/s5l_mux4_1.spice",
+    "copy": "byte-identical"
+  },
+  "request": "sim/characterize/mux_tree_360/requests/ss.tree.request.json",
+  "request_sha256": "162098e6fc7d6c2950ebd3613e7d5c684bce7e2f7fd57f5f1ad1fb0acece9c96",
+  "lib": "sim/characterize/mux_tree_360/records/s5l_mux4_1.tree.ss_1p08v_125c.lib",
+  "lib_sha256": "889f3216564c3f640d12caafacb81d6ebe45b96db001a843727ed31c34a2c743",
+  "pdk_commit": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+  "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+  "klt": "0.10.15.dev766+gf8010b904faa",
+  "runner_klt": "0.10.0",
+  "ngspice": "ngspice-47",
+  "fleet_job_id": "klt-sim-10f3f4510a3f, klt-sim-9ee27e40ae30, klt-sim-6cee13959d66, klt-sim-eb0d009a4a24",
+  "command": "klt characterize sim/characterize/mux_tree_360/requests/ss.tree.request.json --backend batch --wait-for-capacity 1800 --split-grid 4 (legs submitted by parallel_legs.py) --timeout-s 3000 --resume --format json -o <scratch> --lib <record>",
+  "grid_legs": {
+    "grid-1": {
+      "fleet_job_id": "klt-sim-10f3f4510a3f",
+      "instance_type": "c6i.4xlarge",
+      "elapsed_s": 1035,
+      "runner_ngspice": "ngspice-47",
+      "runner_klt": "0.10.0",
+      "testbench_sha256": "d3a357a1e7fee18470080d05d5ca347b0133453da14947ea5a9d063eb13eddfc",
+      "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+      "klt": "0.10.15.dev766+gf8010b904faa",
+      "pdk_commit": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14"
+    },
+    "grid-2": {
+      "fleet_job_id": "klt-sim-9ee27e40ae30",
+      "instance_type": "c7i.4xlarge",
+      "elapsed_s": 1333,
+      "runner_ngspice": "ngspice-47",
+      "runner_klt": "0.10.0",
+      "testbench_sha256": "11bf067ccd8a83369094b49918d53de6df41aaf09b3c2d871029ce7ff6384415",
+      "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+      "klt": "0.10.15.dev766+gf8010b904faa",
+      "pdk_commit": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14"
+    },
+    "grid-3": {
+      "fleet_job_id": "klt-sim-6cee13959d66",
+      "instance_type": "c7i.4xlarge",
+      "elapsed_s": 1240,
+      "runner_ngspice": "ngspice-47",
+      "runner_klt": "0.10.0",
+      "testbench_sha256": "a92106ebb58c0800eace3efd1816a96aecd76c055ee8c3f29a32495b691b4920",
+      "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+      "klt": "0.10.15.dev766+gf8010b904faa",
+      "pdk_commit": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14"
+    },
+    "grid-4": {
+      "fleet_job_id": "klt-sim-eb0d009a4a24",
+      "instance_type": "c7i.4xlarge",
+      "elapsed_s": 854,
+      "runner_ngspice": "ngspice-47",
+      "runner_klt": "0.10.0",
+      "testbench_sha256": "9cd2f7ea4b2e6dd629fdd2c722dcae44d3899f3fd7312f92d428583f6b81855b",
+      "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+      "klt": "0.10.15.dev766+gf8010b904faa",
+      "pdk_commit": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14"
+    }
+  },
+  "note": "The unsplit SS run (job klt-sim-b5b0926b50b9) hit the 3400 s ngspice timeout and produced no result."
+}
