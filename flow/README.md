@@ -6,5 +6,6 @@ append-only records under `flow/benchmark/records/`. See
 [`benchmark/README.md`](benchmark/README.md). `flow/build/` is scratch and is
 gitignored.
 
-The routed comparison through the PDK's LibreLane configuration (item 8,
-issue #30) will live here too.
+A preliminary routed comparison of the same designs through the pinned
+`klt place-and-route` is in [`routed/`](routed/README.md) (issue #362). The
+graded routed comparison (item 8, issue #30) will live here too.

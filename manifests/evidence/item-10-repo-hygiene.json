@@ -34,7 +34,7 @@
         "role": "hygiene",
         "path": "README.md",
         "passed": true,
-        "content_hash": "sha256:4756ac1834b1843499a1f3bdd19337c8c07d1f4d8babc28699615fdd5768ff7b"
+        "content_hash": "sha256:822a6a2a241989d7312468803184d111212c1b3925c084166610aef79da8ab38"
       },
       {
         "check": "present",
@@ -48,7 +48,7 @@
         "role": "hygiene",
         "path": "package.json",
         "passed": true,
-        "content_hash": "sha256:724c112881ce6a7a63b03ec6c6cecc757e0ca3de9e014d2db41b05796f00838e"
+        "content_hash": "sha256:2d9b8a350d0894c11594333312521aaadfee1f38ed02be33cbd0ca487f3e329e"
       },
       {
         "check": "present",

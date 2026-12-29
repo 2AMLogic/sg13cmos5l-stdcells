@@ -121,7 +121,10 @@ Direction, each with the question that comes first.
   2026-12-28 in [`flow/benchmark/records/`](flow/benchmark/records/)):
   three purely combinational designs, and on the committed views this
   library is about 2x the PDK's area at 0.63-0.71x its delay, labeled a
-  preliminary result. The open questions are the routed comparison and
+  preliminary result. A first routed comparison (#362, recorded 2026-12-28 in
+  [`flow/routed/records/`](flow/routed/records/)) routes all six runs when
+  place-and-route is given no clock; with one, this library's three runs fail
+  in placement. The open questions are that failure, the graded comparison and
   whether the design set should grow before it; the spec leaves the designs
   to the benchmark issue and requires purely combinational designs while
   sequential cells are deferred.
