@@ -62,6 +62,11 @@ which open issue each waits on:
   committed views this library is about 2x the PDK's area at 0.63-0.71x its
   delay. These are **preliminary synthesis results**; the ratified benchmark
   rows are graded by the routed comparison (#30).
+- **Preliminary routed comparison (issue #362):** the same three designs placed,
+  routed and timed with extracted wires, under
+  [`flow/routed/`](flow/routed/README.md). Typical corner, no power grid, and no
+  clock given to place-and-route (with one, this library's runs fail in
+  placement). It grades no spec row.
 
 Nothing has been taped out
 and nothing has been measured; every number from the smoke benches is
@@ -216,6 +221,11 @@ next gate added to `check:ci` needs no second edit.
 
 To reproduce the [35-cell DRC and LVS census](layout/drc-lvs/README.md)
 with Python 3 and `uv`, run `layout/drc-lvs/run.sh`. No PDK checkout is needed.
+
+To re-check the [routed comparison record](flow/routed/README.md) from its saved
+files (no tools needed), run
+`python3 -I flow/routed/run_routed.py --record flow/routed/records/20261228-9e674fe --check`;
+that directory's `RECORD.md` gives the commands for a fresh run.
 
 ## License
 

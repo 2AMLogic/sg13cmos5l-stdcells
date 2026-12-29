@@ -1,0 +1,571 @@
+===== floorplan =====
+OpenROAD 26Q3-1510-g6cb3f2b704 
+Features included (+) or not (-): +GPU +GUI +Python
+This program is licensed under the BSD-3 license. See the LICENSE file for details.
+Components of this program may be licensed under more restrictive licenses which must be honored.
+[INFO ORD-0030] Using 1 thread(s).
+[INFO ODB-0227] LEF file: $SCRATCH/ihp-sg13cmos5l/files/tech.lef, created 15 layers, 52 vias
+[INFO ODB-0227] LEF file: $SCRATCH/ihp-sg13cmos5l/files/project.lef, created 39 library cells
+[WARNING ORD-2056] The following 1 liberty cell(s) do not have LEF masters and will be marked as dont-use:
+  s5l_mux4_1
+[INFO IFP-0107] Defining die area using utilization: 50.00% and aspect ratio: 1.
+[WARNING IFP-0028] Core area lower left (2.000, 2.000) snapped to (2.100, 3.360).
+[INFO IFP-0001] Added 17 rows of 140 site S5LCore.
+[INFO IFP-0100] Die BBox:  (  0.000  0.000 ) ( 63.110 63.110 ) um
+[INFO IFP-0101] Core BBox: (  2.100  3.360 ) ( 60.900 60.480 ) um
+[INFO IFP-0102] Core area:                         3358.656 um^2
+[INFO IFP-0103] Total instances area:              1747.066 um^2
+[INFO IFP-0104] Effective utilization:                0.520
+[INFO IFP-0105] Number of instances:                    104
+
+===== place =====
+OpenROAD 26Q3-1510-g6cb3f2b704 
+Features included (+) or not (-): +GPU +GUI +Python
+This program is licensed under the BSD-3 license. See the LICENSE file for details.
+Components of this program may be licensed under more restrictive licenses which must be honored.
+[INFO ORD-0030] Using 1 thread(s).
+Found 0 macro blocks.
+Using 2 tracks default min distance between IO pins.
+[INFO PPL-0001] Number of available slots 266
+[INFO PPL-0002] Number of I/O             50
+[INFO PPL-0003] Number of I/O w/sink      50
+[INFO PPL-0004] Number of I/O w/o sink    0
+[INFO PPL-0005] Slots per section         200
+[INFO PPL-0008] Successfully assigned pins to sections.
+[INFO PPL-0012] I/O nets HPWL: 2102.75 um.
+[INFO GPL-0001] ---- Initialize GPL Main Data Structures
+[INFO GPL-0002] DBU: 1000
+[INFO GPL-0003] SiteSize: (  0.420  3.360 ) um
+[INFO GPL-0004] CoreBBox: (  2.100  3.360 ) ( 60.900 60.480 ) um
+[INFO GPL-0016] Core area:                    3358.656 um^2
+[INFO GPL-0036] Movable instances area:       1747.066 um^2
+[INFO GPL-0037] Total instances area:         1747.066 um^2
+[INFO GPL-0035] Pin density area adjust:       141.556 um^2
+[INFO GPL-0032] ---- Initialize Region: Top-level
+[INFO GPL-0006] Number of instances:               104
+[INFO GPL-0007] Movable instances:                 104
+[INFO GPL-0008] Fixed instances:                     0
+[INFO GPL-0009] Dummy instances:                     0
+[INFO GPL-0010] Number of nets:                    137
+[INFO GPL-0011] Number of pins:                    370
+[INFO GPL-0012] Die BBox:       (  0.000  0.000 ) ( 63.110 63.110 ) um
+[INFO GPL-0013] Placement BBox: (  2.100  3.360 ) ( 60.900 60.480 ) um
+[INFO GPL-0014] Region name: top-level.
+[INFO GPL-0015] Region area:                  3358.656 um^2
+[INFO GPL-0017] Fixed instances area:            0.000 um^2
+[INFO GPL-0018] Movable instances area:       1888.621 um^2
+[INFO GPL-0019] Utilization:                    56.231 %
+[INFO GPL-0020] Standard cells area:          1888.621 um^2
+[INFO GPL-0021] Large instances area:            0.000 um^2
+[INFO GPL-0005] ---- Execute Conjugate Gradient Initial Placement.
+[INFO GPL-0051] Source of initial instance position counters:
+	Odb location = 0	Core center = 104	Region center = 0
+[InitialPlace]  Iter: 1 conjugate gradient residual: 0.00000006 HPWL: 5682180
+[InitialPlace]  Iter: 2 conjugate gradient residual: 0.00000010 HPWL: 1906906
+[InitialPlace]  Iter: 3 conjugate gradient residual: 0.00000011 HPWL: 1903854
+[InitialPlace]  Iter: 4 conjugate gradient residual: 0.00000008 HPWL: 1900342
+[InitialPlace]  Iter: 5 conjugate gradient residual: 0.00000011 HPWL: 1898514
+[INFO GPL-0033] ---- Initialize Nesterov Region: Top-level
+[INFO GPL-0023] Placement target density:       0.6000
+[INFO GPL-0024] Movable insts average area:     18.160 um^2
+[INFO GPL-0025] Ideal bin area:                 30.266 um^2
+[INFO GPL-0026] Ideal bin count:                   110
+[INFO GPL-0027] Total bin area:               3358.656 um^2
+[INFO GPL-0028] Bin count (X, Y):           8 ,      8
+[INFO GPL-0029] Bin size (W * H):       7.350 *  7.140 um
+[INFO GPL-0030] Number of bins:                     64
+[INFO GPL-0084] ---- Execute Nesterov Global Placement.
+[INFO GPL-0031] HPWL: Half-Perimeter Wirelength
+Iteration | Overflow |     HPWL (um) |  HPWL(%) |   Penalty | Group
+---------------------------------------------------------------
+        0 |   0.8551 |  1.148739e+03 |   +0.00% |  2.66e-14 |      
+       10 |   0.8422 |  1.184967e+03 |   +3.15% |  4.33e-14 |      
+       20 |   0.8435 |  1.183513e+03 |   -0.12% |  7.06e-14 |      
+       30 |   0.8434 |  1.183473e+03 |   -0.00% |  1.15e-13 |      
+       40 |   0.8434 |  1.183450e+03 |   -0.00% |  1.87e-13 |      
+       50 |   0.8434 |  1.183440e+03 |   -0.00% |  3.05e-13 |      
+       60 |   0.8433 |  1.183442e+03 |   +0.00% |  4.97e-13 |      
+       70 |   0.8433 |  1.183497e+03 |   +0.00% |  8.09e-13 |      
+       80 |   0.8431 |  1.183578e+03 |   +0.01% |  1.32e-12 |      
+       90 |   0.8429 |  1.183792e+03 |   +0.02% |  2.15e-12 |      
+      100 |   0.8426 |  1.184114e+03 |   +0.03% |  3.50e-12 |      
+      110 |   0.8420 |  1.184708e+03 |   +0.05% |  5.70e-12 |      
+      120 |   0.8411 |  1.185579e+03 |   +0.07% |  9.28e-12 |      
+      130 |   0.8396 |  1.186960e+03 |   +0.12% |  1.51e-11 |      
+      140 |   0.8372 |  1.188857e+03 |   +0.16% |  2.46e-11 |      
+      150 |   0.8332 |  1.190968e+03 |   +0.18% |  4.01e-11 |      
+      160 |   0.8251 |  1.196700e+03 |   +0.48% |  6.53e-11 |      
+      170 |   0.8133 |  1.205303e+03 |   +0.72% |  1.06e-10 |      
+      180 |   0.8048 |  1.221824e+03 |   +1.37% |  1.73e-10 |      
+      190 |   0.7978 |  1.260505e+03 |   +3.17% |  2.82e-10 |      
+      200 |   0.7876 |  1.344672e+03 |   +6.68% |  4.60e-10 |      
+      210 |   0.7347 |  1.415976e+03 |   +5.30% |  7.49e-10 |      
+      220 |   0.6921 |  1.539360e+03 |   +8.71% |  1.22e-09 |      
+      230 |   0.6418 |  1.635058e+03 |   +6.22% |  1.99e-09 |      
+      240 |   0.5964 |  1.756899e+03 |   +7.45% |  3.24e-09 |      
+[INFO GPL-0038] Routability snapshot saved at iter = 241
+      240 |   0.5964 |  1.756899e+03 |          |           |      
+      250 |   0.5404 |  1.854807e+03 |   +5.57% |  5.27e-09 |      
+      260 |   0.4897 |  1.967403e+03 |   +6.07% |  8.59e-09 |      
+      270 |   0.4285 |  2.076276e+03 |   +5.53% |  1.40e-08 |      
+      280 |   0.3655 |  2.173107e+03 |   +4.66% |  2.28e-08 |      
+      290 |   0.3182 |  2.265677e+03 |   +4.26% |  3.50e-08 |      
+[INFO GPL-0040] Routability iteration: 1
+[INFO GPL-0041] Total routing overflow: 0.0000
+[INFO GPL-0042] Number of overflowed tiles: 0 (0.00%)
+[INFO GPL-0043] Average top 0.5% routing congestion: 0.3849
+[INFO GPL-0044] Average top 1.0% routing congestion: 0.3849
+[INFO GPL-0045] Average top 2.0% routing congestion: 0.3588
+[INFO GPL-0046] Average top 5.0% routing congestion: 0.3351
+[INFO GPL-0047] Routability iteration weighted routing congestion: 0.3849
+[INFO GPL-0050] Weighted routing congestion is lower than target routing congestion(1.0100), end routability optimization.
+[INFO GPL-0090] Routability finished. Target routing congestion achieved succesfully.
+Iteration | Overflow |     HPWL (um) |  HPWL(%) |   Penalty | Group
+---------------------------------------------------------------
+      300 |   0.2666 |  2.315715e+03 |   +2.21% |  5.15e-08 |      
+      310 |   0.2231 |  2.371659e+03 |   +2.42% |  7.59e-08 |      
+      320 |   0.1916 |  2.414968e+03 |   +1.83% |  1.12e-07 |      
+      330 |   0.1622 |  2.452585e+03 |   +1.56% |  1.65e-07 |      
+      340 |   0.1371 |  2.480510e+03 |   +1.14% |  2.43e-07 |      
+      350 |   0.1134 |  2.505865e+03 |   +1.02% |  3.57e-07 |      
+      355 |   0.0967 |  2.510842e+03 |          |  4.51e-07 |      
+---------------------------------------------------------------
+[INFO GPL-1001] Global placement finished at iteration 355
+[INFO GPL-1017] Routability mode iteration count: 53
+[INFO GPL-1005] Routability final weighted congestion: 0.3994
+[INFO GPL-1002] Placed Cell Area             1888.6213
+[INFO GPL-1003] Available Free Area          3358.6560
+[INFO GPL-1004] Minimum Feasible Density        0.5700 (cell_area / free_area)
+[INFO GPL-1006]   Suggested Target Densities:
+[INFO GPL-1007]     - For 90% usage of free space: 0.6248
+[INFO GPL-1008]     - For 80% usage of free space: 0.7029
+[INFO GPL-1011] Original area (um^2): 1888.62
+[INFO GPL-1012] Total routability artificial inflation: 0.00 (+0.00%)
+[INFO GPL-1014] Final placement area: 1888.62 (+0.00%)
+[INFO DPL-0006] Core area: 3358.66 um^2
+[INFO DPL-0007] Movable instances area: 1747.07 um^2
+[INFO DPL-0008] Fixed instances area within core: 0.00 um^2
+[INFO DPL-0009] Utilization: 52.0%
+[INFO DPL-0005] Diamond search max displacement: +/- 500 sites horizontally, +/- 100 rows vertically.
+[INFO DPL-1102] Legalizing using negotiation legalizer.
+[INFO DPL-1103] Negotiation base search window: +/-20 sites horizontally, +/-5 rows vertically 
+	Automatic search window extension enabled.
+	Search window extendable up to the max displacement cap of +/-500 sites, +/-100 rows near walls.
+[INFO DPL-1104] NegotiationLegalizer DRC penalty: 5.
+[INFO DPL-0392] Negotiation cell height distribution (1 unique row-count(s)):
+[INFO DPL-0393]   height 1 row(s): 104 cells
+          |      Total |  Illegal |  Illegal
+Iteration | Violations |    Cells |    Sites
+---------------------------------------------
+        0 |          0 |         0 |         0
+Negotiation phase 1 converged at iteration 0.
+[INFO DPL-0500] Runtime: 0.00s
+Placement Analysis
+---------------------------------
+total displacement        441.4 u
+average displacement        4.2 u
+max displacement           16.0 u
+original HPWL            2517.4 u
+legalized HPWL           3164.5 u
+delta HPWL                   26 %
+
+===KLT_SETUP_VIOLATIONS_BEGIN===
+No paths found.
+
+===KLT_SETUP_VIOLATIONS_END===
+===KLT_HOLD_VIOLATIONS_BEGIN===
+No paths found.
+
+===KLT_HOLD_VIOLATIONS_END===
+
+===== cts =====
+OpenROAD 26Q3-1510-g6cb3f2b704 
+Features included (+) or not (-): +GPU +GUI +Python
+This program is licensed under the BSD-3 license. See the LICENSE file for details.
+Components of this program may be licensed under more restrictive licenses which must be honored.
+[INFO ORD-0030] Using 1 thread(s).
+klt place-and-route: no clock constraint (request.constraints.clock_period_ns omitted) -- skipping clock_tree_synthesis and repair_timing -hold
+[INFO DPL-0006] Core area: 3358.66 um^2
+[INFO DPL-0007] Movable instances area: 1747.07 um^2
+[INFO DPL-0008] Fixed instances area within core: 0.00 um^2
+[INFO DPL-0009] Utilization: 52.0%
+[INFO DPL-0005] Diamond search max displacement: +/- 500 sites horizontally, +/- 100 rows vertically.
+[INFO DPL-1102] Legalizing using negotiation legalizer.
+[INFO DPL-1103] Negotiation base search window: +/-20 sites horizontally, +/-5 rows vertically 
+	Automatic search window extension enabled.
+	Search window extendable up to the max displacement cap of +/-500 sites, +/-100 rows near walls.
+[INFO DPL-1104] NegotiationLegalizer DRC penalty: 5.
+[INFO DPL-0392] Negotiation cell height distribution (1 unique row-count(s)):
+[INFO DPL-0393]   height 1 row(s): 104 cells
+[INFO DPL-0500] Runtime: 0.00s
+Placement Analysis
+---------------------------------
+total displacement          0.0 u
+average displacement        0.0 u
+max displacement            0.0 u
+original HPWL            3164.5 u
+legalized HPWL           3164.5 u
+delta HPWL                    0 %
+
+===KLT_SETUP_VIOLATIONS_BEGIN===
+No paths found.
+
+===KLT_SETUP_VIOLATIONS_END===
+===KLT_HOLD_VIOLATIONS_BEGIN===
+No paths found.
+
+===KLT_HOLD_VIOLATIONS_END===
+
+===== route =====
+OpenROAD 26Q3-1510-g6cb3f2b704 
+Features included (+) or not (-): +GPU +GUI +Python
+This program is licensed under the BSD-3 license. See the LICENSE file for details.
+Components of this program may be licensed under more restrictive licenses which must be honored.
+[INFO ORD-0030] Using 1 thread(s).
+[INFO GRT-0020] Min routing layer: Metal2
+[INFO GRT-0021] Max routing layer: TopMetal1
+[INFO GRT-0022] Global adjustment: 0%
+[INFO GRT-0023] Grid origin: (0, 0)
+[INFO GRT-0088] Layer Metal1  Track-Pitch = 0.4200  line-2-Via Pitch: 0.3650
+[INFO GRT-0088] Layer Metal2  Track-Pitch = 0.4800  line-2-Via Pitch: 0.4150
+[INFO GRT-0088] Layer Metal3  Track-Pitch = 0.4200  line-2-Via Pitch: 0.4150
+[INFO GRT-0088] Layer Metal4  Track-Pitch = 0.4800  line-2-Via Pitch: 0.6200
+[INFO GRT-0088] Layer TopMetal1 Track-Pitch = 3.2800  line-2-Via Pitch: 3.2100
+[INFO GRT-0003] Macros: 0
+[INFO GRT-0004] Blockages: 0
+[INFO GRT-0019] Found 0 clock nets.
+[INFO GRT-0001] Minimum degree: 2
+[INFO GRT-0002] Maximum degree: 4
+
+[INFO GRT-0053] Routing resources analysis:
+          Routing      Original      Derated      Resource
+Layer     Direction    Resources     Resources    Reduction (%)
+---------------------------------------------------------------
+Metal1     Horizontal          0             0          0.00%
+Metal2     Vertical          917           917          0.00%
+Metal3     Horizontal       1050          1050          0.00%
+Metal4     Vertical          917           917          0.00%
+TopMetal1    Horizontal        133           133          0.00%
+---------------------------------------------------------------
+
+[INFO GRT-0197] Via related to pin nodes: 518
+[INFO GRT-0198] Via related Steiner nodes: 2
+[INFO GRT-0199] Via filling finished.
+[INFO GRT-0111] Final number of vias: 603
+[INFO GRT-0112] Final usage 3D: 2179
+
+[INFO GRT-0096] Final congestion report:
+Layer         Resource        Demand        Usage (%)    Max H / Max V / Total Congestion
+---------------------------------------------------------------------------------------
+Metal1               0             0            0.00%             0 /  0 /  0
+Metal2             917           189           20.61%             0 /  0 /  0
+Metal3            1050           181           17.24%             0 /  0 /  0
+Metal4             917             0            0.00%             0 /  0 /  0
+TopMetal1            133             0            0.00%             0 /  0 /  0
+---------------------------------------------------------------------------------------
+Total             3017           370           12.26%             0 /  0 /  0
+
+[INFO GRT-0018] Total wirelength: 4298 um
+[INFO GRT-0014] Routed nets: 137
+[INFO GRT-0303] Global routing runtime = 00:00:00
+[INFO DRT-0149] Reading tech and libs.
+[WARNING DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is not supported. Skipping for layer Cont
+[WARNING DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is not supported. Skipping for layer Via1
+[WARNING DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is not supported. Skipping for layer Via1
+[WARNING DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is not supported. Skipping for layer Via2
+[WARNING DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is not supported. Skipping for layer Via3
+[WARNING DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is not supported. Skipping for layer TopVia1
+[WARNING DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is not supported. Skipping for layer TopVia1
+
+Units:                1000
+Number of layers:     11
+Number of macros:     39
+Number of vias:       52
+Number of viarulegen: 4
+
+[INFO DRT-0150] Reading design.
+
+Design:                   add16
+Die area:                 ( 0 0 ) ( 63110 63110 )
+Number of track patterns: 10
+Number of DEF vias:       0
+Number of components:     104
+Number of terminals:      50
+Number of snets:          0
+Number of nets:           137
+
+[INFO DRT-0167] List of default vias:
+  Layer Via2
+    default via: Via2_YX
+  Layer Via3
+    default via: Via3_XY
+  Layer TopVia1
+    default via: TopVia1EWNS
+[INFO DRT-0162] Library cell analysis.
+[INFO DRT-0163] Instance analysis.
+[INFO DRT-0164] Number of unique instances = 70.
+[INFO DRT-0168] Init region query.
+[INFO DRT-0024]   Complete GatPoly.
+[INFO DRT-0024]   Complete Cont.
+[INFO DRT-0024]   Complete Metal1.
+[INFO DRT-0024]   Complete Via1.
+[INFO DRT-0024]   Complete Metal2.
+[INFO DRT-0024]   Complete Via2.
+[INFO DRT-0024]   Complete Metal3.
+[INFO DRT-0024]   Complete Via3.
+[INFO DRT-0024]   Complete Metal4.
+[INFO DRT-0024]   Complete TopVia1.
+[INFO DRT-0024]   Complete TopMetal1.
+[INFO DRT-0033] GatPoly shape region query size = 0.
+[INFO DRT-0033] Cont shape region query size = 0.
+[INFO DRT-0033] Metal1 shape region query size = 1842.
+[INFO DRT-0033] Via1 shape region query size = 0.
+[INFO DRT-0033] Metal2 shape region query size = 0.
+[INFO DRT-0033] Via2 shape region query size = 0.
+[INFO DRT-0033] Metal3 shape region query size = 50.
+[INFO DRT-0033] Via3 shape region query size = 0.
+[INFO DRT-0033] Metal4 shape region query size = 0.
+[INFO DRT-0033] TopVia1 shape region query size = 0.
+[INFO DRT-0033] TopMetal1 shape region query size = 0.
+[INFO DRT-0165] Start pin access.
+[INFO DRT-0078]   Complete 360 pins.
+[INFO DRT-0081]   Complete 70 unique inst patterns.
+[INFO DRT-0084]   Complete 82 groups.
+#scanned instances     = 104
+#unique  instances     = 70
+#stdCellGenAp          = 1630
+#stdCellValidPlanarAp  = 0
+#stdCellValidViaAp     = 1298
+#stdCellPinNoAp        = 0
+#stdCellPinCnt         = 320
+#instTermValidViaApCnt = 0
+#macroGenAp            = 0
+#macroValidPlanarAp    = 0
+#macroValidViaAp       = 0
+#macroNoAp             = 0
+[INFO DRT-0166] Complete pin access.
+[INFO DRT-0267] cpu time = 00:00:05, elapsed time = 00:00:05, memory = 176.90 (MB), peak = 187.94 (MB)
+
+[INFO DRT-0157] Number of guides:     710
+
+[INFO DRT-0169] Post process guides.
+[INFO DRT-0176] GCELLGRID X 0 DO 8 STEP 7200 ;
+[INFO DRT-0177] GCELLGRID Y 0 DO 8 STEP 7200 ;
+[INFO DRT-0028]   Complete GatPoly.
+[INFO DRT-0028]   Complete Cont.
+[INFO DRT-0028]   Complete Metal1.
+[INFO DRT-0028]   Complete Via1.
+[INFO DRT-0028]   Complete Metal2.
+[INFO DRT-0028]   Complete Via2.
+[INFO DRT-0028]   Complete Metal3.
+[INFO DRT-0028]   Complete Via3.
+[INFO DRT-0028]   Complete Metal4.
+[INFO DRT-0028]   Complete TopVia1.
+[INFO DRT-0028]   Complete TopMetal1.
+[INFO DRT-0178] Init guide query.
+[INFO DRT-0035]   Complete GatPoly (guide).
+[INFO DRT-0035]   Complete Cont (guide).
+[INFO DRT-0035]   Complete Metal1 (guide).
+[INFO DRT-0035]   Complete Via1 (guide).
+[INFO DRT-0035]   Complete Metal2 (guide).
+[INFO DRT-0035]   Complete Via2 (guide).
+[INFO DRT-0035]   Complete Metal3 (guide).
+[INFO DRT-0035]   Complete Via3 (guide).
+[INFO DRT-0035]   Complete Metal4 (guide).
+[INFO DRT-0035]   Complete TopVia1 (guide).
+[INFO DRT-0035]   Complete TopMetal1 (guide).
+[INFO DRT-0036] GatPoly guide region query size = 0.
+[INFO DRT-0036] Cont guide region query size = 0.
+[INFO DRT-0036] Metal1 guide region query size = 275.
+[INFO DRT-0036] Via1 guide region query size = 0.
+[INFO DRT-0036] Metal2 guide region query size = 211.
+[INFO DRT-0036] Via2 guide region query size = 0.
+[INFO DRT-0036] Metal3 guide region query size = 105.
+[INFO DRT-0036] Via3 guide region query size = 0.
+[INFO DRT-0036] Metal4 guide region query size = 0.
+[INFO DRT-0036] TopVia1 guide region query size = 0.
+[INFO DRT-0036] TopMetal1 guide region query size = 0.
+[INFO DRT-0179] Init gr pin query.
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 177.20 (MB), peak = 187.94 (MB)
+[INFO DRT-0245] skipped writing guide updates to database.
+[INFO DRT-0181] Start track assignment.
+[INFO DRT-0184] Done with 211 vertical wires in 1 frboxes and 380 horizontal wires in 1 frboxes.
+[INFO DRT-0186] Done with 30 vertical wires in 1 frboxes and 24 horizontal wires in 1 frboxes.
+[INFO DRT-0182] Complete track assignment.
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 178.04 (MB), peak = 187.94 (MB)
+[INFO DRT-0187] Start routing data preparation.
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 178.04 (MB), peak = 187.94 (MB)
+[INFO DRT-0194] Start detail routing.
+[INFO DRT-0195] Start 0th optimization iteration.
+    Completing 20% with 0 violations.
+    elapsed time = 00:00:00, memory = 188.30 (MB).
+    Completing 50% with 50 violations.
+    elapsed time = 00:00:00, memory = 188.30 (MB).
+    Completing 70% with 57 violations.
+    elapsed time = 00:00:01, memory = 188.30 (MB).
+    Completing 100% with 76 violations.
+    elapsed time = 00:00:01, memory = 188.30 (MB).
+[INFO DRT-0199]   Number of violations = 82.
+Viol/Layer      Metal2 Metal3
+Metal Spacing       69      0
+Recheck              5      1
+Short                4      3
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:01, memory = 493.55 (MB), peak = 493.05 (MB)
+Total wire length = 3226 um.
+Total wire length on LAYER Metal1 = 0 um.
+Total wire length on LAYER Metal2 = 1566 um.
+Total wire length on LAYER Metal3 = 1659 um.
+Total wire length on LAYER Metal4 = 0 um.
+Total wire length on LAYER TopMetal1 = 0 um.
+Total number of vias = 571.
+Up-via summary (total 571):
+
+---------------
+ GatPoly      0
+  Metal1    321
+  Metal2    250
+  Metal3      0
+  Metal4      0
+---------------
+        571
+
+
+[INFO DRT-0195] Start 1st optimization iteration.
+    Completing 20% with 82 violations.
+    elapsed time = 00:00:00, memory = 493.55 (MB).
+    Completing 50% with 66 violations.
+    elapsed time = 00:00:00, memory = 493.55 (MB).
+    Completing 70% with 50 violations.
+    elapsed time = 00:00:01, memory = 493.55 (MB).
+    Completing 100% with 25 violations.
+    elapsed time = 00:00:01, memory = 493.55 (MB).
+[INFO DRT-0199]   Number of violations = 25.
+Viol/Layer      Metal1 Metal2
+Metal Spacing        1     24
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:01, memory = 493.56 (MB), peak = 493.05 (MB)
+Total wire length = 3218 um.
+Total wire length on LAYER Metal1 = 0 um.
+Total wire length on LAYER Metal2 = 1560 um.
+Total wire length on LAYER Metal3 = 1648 um.
+Total wire length on LAYER Metal4 = 10 um.
+Total wire length on LAYER TopMetal1 = 0 um.
+Total number of vias = 564.
+Up-via summary (total 564):
+
+---------------
+ GatPoly      0
+  Metal1    322
+  Metal2    234
+  Metal3      8
+  Metal4      0
+---------------
+        564
+
+
+[INFO DRT-0195] Start 2nd optimization iteration.
+    Completing 20% with 25 violations.
+    elapsed time = 00:00:00, memory = 493.56 (MB).
+    Completing 50% with 25 violations.
+    elapsed time = 00:00:00, memory = 493.56 (MB).
+    Completing 70% with 27 violations.
+    elapsed time = 00:00:00, memory = 493.56 (MB).
+    Completing 100% with 31 violations.
+    elapsed time = 00:00:02, memory = 493.56 (MB).
+[INFO DRT-0199]   Number of violations = 31.
+Viol/Layer      Metal2 Metal3
+Metal Spacing       28      0
+Short                2      1
+[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:02, memory = 493.56 (MB), peak = 493.05 (MB)
+Total wire length = 3192 um.
+Total wire length on LAYER Metal1 = 0 um.
+Total wire length on LAYER Metal2 = 1548 um.
+Total wire length on LAYER Metal3 = 1643 um.
+Total wire length on LAYER Metal4 = 0 um.
+Total wire length on LAYER TopMetal1 = 0 um.
+Total number of vias = 547.
+Up-via summary (total 547):
+
+---------------
+ GatPoly      0
+  Metal1    322
+  Metal2    225
+  Metal3      0
+  Metal4      0
+---------------
+        547
+
+
+[INFO DRT-0195] Start 3rd guides tiles iteration.
+    Completing 10% with 31 violations.
+    elapsed time = 00:00:04, memory = 493.56 (MB).
+    Completing 30% with 0 violations.
+    elapsed time = 00:00:04, memory = 493.56 (MB).
+    Completing 50% with 0 violations.
+    elapsed time = 00:00:04, memory = 493.56 (MB).
+    Completing 60% with 0 violations.
+    elapsed time = 00:00:04, memory = 493.56 (MB).
+    Completing 80% with 0 violations.
+    elapsed time = 00:00:04, memory = 493.56 (MB).
+    Completing 100% with 0 violations.
+    elapsed time = 00:00:04, memory = 493.56 (MB).
+[INFO DRT-0199]   Number of violations = 0.
+[INFO DRT-0267] cpu time = 00:00:04, elapsed time = 00:00:04, memory = 493.56 (MB), peak = 493.05 (MB)
+Total wire length = 3174 um.
+Total wire length on LAYER Metal1 = 0 um.
+Total wire length on LAYER Metal2 = 1498 um.
+Total wire length on LAYER Metal3 = 1641 um.
+Total wire length on LAYER Metal4 = 33 um.
+Total wire length on LAYER TopMetal1 = 0 um.
+Total number of vias = 560.
+Up-via summary (total 560):
+
+---------------
+ GatPoly      0
+  Metal1    322
+  Metal2    230
+  Metal3      8
+  Metal4      0
+---------------
+        560
+
+
+[INFO DRT-0198] Complete detail routing.
+Total wire length = 3174 um.
+Total wire length on LAYER Metal1 = 0 um.
+Total wire length on LAYER Metal2 = 1498 um.
+Total wire length on LAYER Metal3 = 1641 um.
+Total wire length on LAYER Metal4 = 33 um.
+Total wire length on LAYER TopMetal1 = 0 um.
+Total number of vias = 560.
+Up-via summary (total 560):
+
+---------------
+ GatPoly      0
+  Metal1    322
+  Metal2    230
+  Metal3      8
+  Metal4      0
+---------------
+        560
+
+
+[INFO DRT-0267] cpu time = 00:00:10, elapsed time = 00:00:10, memory = 493.66 (MB), peak = 493.05 (MB)
+
+[INFO DRT-0180] Post processing.
+[INFO DRT-0501] Runtime: 15.64s
+===KLT_ANTENNA_VIOLATIONS_BEGIN===
+[INFO ANT-0002] Found 0 net violations.
+[INFO ANT-0001] Found 0 pin violations.
+===KLT_ANTENNA_VIOLATIONS_END===
+===KLT_ROUTING_COMPLETENESS_BEGIN===
+KLT_ROUTING_COMPLETENESS signal_nets=137 unrouted=0
+===KLT_ROUTING_COMPLETENESS_END===
+===KLT_SETUP_VIOLATIONS_BEGIN===
+No paths found.
+
+===KLT_SETUP_VIOLATIONS_END===
+===KLT_HOLD_VIOLATIONS_BEGIN===
+No paths found.
+
+===KLT_HOLD_VIOLATIONS_END===
+

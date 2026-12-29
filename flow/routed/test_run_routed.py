@@ -1,0 +1,217 @@
+"""PDK-free tests of the routed comparison (issue #362)."""
+
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+SPEC = importlib.util.spec_from_file_location("run_routed", HERE / "run_routed.py")
+routed = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(routed)
+RECORDS = sorted((HERE / "records").iterdir())
+BASELINE = HERE / "records/20261228-9e674fe"
+
+
+class Derivation(unittest.TestCase):
+    def test_census_counts_cells_and_ignores_declarations(self):
+        netlist = """module top (a, \\y[0] );
+ input a;
+ output \\y[0] ;
+ wire n1;
+ assign n2 = n1;
+ s5l_inv_1 _1_ (.A(a),
+    .Y(n1));
+ s5l_inv_1 \\u.x[0]  (.A(n1), .Y(\\y[0] ));
+ buf_9 extra (.A(a));
+endmodule
+"""
+        self.assertEqual(routed.instances(netlist), {"s5l_inv_1": 2, "buf_9": 1})
+
+    def test_missing_figure_is_not_a_zero_ratio(self):
+        runs = {"d": {"project": {"delay_ns": None}, "pdk_restricted": {"delay_ns": 1.0}}}
+        table = routed.ratios(runs, {"d": {"area": 2.0, "delay": 0.5}})["d"]
+        self.assertIsNone(table["delay"])
+        self.assertIsNone(table["core_area"])
+        self.assertEqual(routed.cell(table["delay"], "x"), "missing")
+
+    def test_signal_net_census_ignores_single_pins_and_power(self):
+        definition = """
+NETS 4 ;
+ - a ( PIN a ) ( u A ) + USE SIGNAL
+   + ROUTED Metal2 ( 1 2 ) ( 3 4 ) ;
+ - b ( u Y ) ( v A ) + USE SIGNAL ;
+ - c ( v Y ) + USE SIGNAL ;
+ - vdd ( u VDD ) ( v VDD ) + USE POWER ;
+END NETS
+"""
+        self.assertEqual(routed.signal_nets(definition), (2, ["b"], False))
+
+    def test_only_one_writer_can_publish(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            destination = root / "published"
+            stages = [root / name / "record" for name in ("first", "second")]
+            for stage in stages:
+                stage.mkdir(parents=True)
+                (stage / "evidence").write_text(stage.parent.name)
+            # Force both writers past the existence check before either rename.
+            barrier = threading.Barrier(2, timeout=5)
+            rename = Path.rename
+
+            def simultaneous_rename(stage, target):
+                barrier.wait()
+                return rename(stage, target)
+
+            with patch.object(Path, "rename", simultaneous_rename), ThreadPoolExecutor(2) as pool:
+                futures = [pool.submit(routed.publish, stage, destination) for stage in stages]
+                winners = [stage for stage, future in zip(stages, futures) if future.exception() is None]
+            self.assertEqual(len(winners), 1)
+            self.assertEqual(list(destination.iterdir()), [destination / "evidence"])
+            self.assertEqual((destination / "evidence").read_text(), winners[0].parent.name)
+
+
+class CommittedRecords(unittest.TestCase):
+    def test_every_record_checks(self):
+        self.assertTrue(RECORDS)
+        for record in RECORDS:
+            self.assertEqual(routed.check_record(record), [], record.name)
+
+    def copy(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        record = Path(scratch.name) / "record"
+        shutil.copytree(BASELINE, record)
+        return record
+
+    def test_edited_artifact_is_rejected(self):
+        record = self.copy()
+        netlist = record / "add16/project/add16.v"
+        netlist.write_text(netlist.read_text() + "\n")
+        self.assertIn("artifact missing or changed: add16/project/add16.v", routed.check_record(record))
+
+    def test_edited_figure_is_rejected(self):
+        record = self.copy()
+        summary = json.loads((record / "routed.json").read_text())
+        summary["runs"]["add16"]["project"]["drc_violations"] = 7
+        (record / "routed.json").write_text(json.dumps(summary))
+        self.assertIn("routed.json: runs differs from the saved files", routed.check_record(record))
+
+    def test_summary_cannot_supply_its_own_inputs(self):
+        record = self.copy()
+        summary = routed.load(record / "routed.json")
+        summary["config"]["seed"] = 93
+        summary["synthesis_ratios"]["add16"]["area"] = 100
+        summary["ratios"]["add16"]["synthesis_area"] = 100
+        summary["allowed_cells"]["add16"]["project"].append("extra_cell")
+        (record / "routed.json").write_text(json.dumps(summary))
+        (record / "RECORD.md").write_text(routed.render(summary))
+        problems = routed.check_record(record)
+        for key in ("config", "synthesis_ratios", "ratios", "allowed_cells"):
+            self.assertIn(f"routed.json: {key} differs from the saved files", problems)
+
+    def test_later_config_change_does_not_invalidate_history(self):
+        record = self.copy()
+        config = routed.load(routed.CONFIG)
+        config["seed"] += 1
+        later = record.parent / "config.json"
+        later.write_text(json.dumps(config))
+        with patch.object(routed, "CONFIG", later), patch.object(routed, "ROOT", record.parent):
+            self.assertEqual(routed.check_record(record), [])
+
+    def test_rehashed_request_must_match_archived_config(self):
+        record = self.copy()
+        path = "add16/project/clocked_attempt/request.json"
+        request = routed.load(record / path)
+        request["seed"] = 93
+        (record / path).write_text(json.dumps(request))
+        summary = routed.load(record / "routed.json")
+        summary["artifacts"][path] = routed.sha256(record / path)
+        (record / "routed.json").write_text(json.dumps(summary))
+        self.assertIn("request.json differs from the archived inputs", routed.check_record(record)[0])
+
+    def test_rehashed_sta_script_must_match_archived_constraints(self):
+        record = self.copy()
+        path = "add16/project/sta.tcl"
+        script = (record / path).read_text().replace("set_load 0.0234", "set_load 0.9")
+        (record / path).write_text(script)
+        summary = routed.load(record / "routed.json")
+        summary["artifacts"][path] = routed.sha256(record / path)
+        (record / "routed.json").write_text(json.dumps(summary))
+        self.assertIn("sta.tcl differs from the archived settings", routed.check_record(record)[0])
+
+    def test_edited_archived_input_is_rejected(self):
+        record = self.copy()
+        config = record / "inputs" / routed.CONFIG_PATH
+        config.write_text(config.read_text() + "\n")
+        self.assertIn("routed.json: inputs differs from the saved files", routed.check_record(record))
+
+    def test_effective_density_and_connectivity(self):
+        summary = routed.load(BASELINE / "routed.json")
+        self.assertEqual(summary["config"]["placement_density"], 0.60)
+        self.assertEqual(summary["runs"]["add16"]["pdk_restricted"]["effective_placement_density"], 0.61)
+        self.assertEqual(summary["runs"]["ctrl"]["project"]["effective_placement_density"], 0.64)
+        for legs in summary["runs"].values():
+            for run in legs.values():
+                self.assertEqual(run["pin_connectivity"], "unchecked")
+        self.assertIn("A zero count establishes wire presence only", routed.render(summary))
+
+    def test_failed_timing_preserves_routed_metrics(self):
+        for stage in ("extract", "sta"):
+            with self.subTest(stage=stage):
+                record = self.copy()
+                save = record / "add16/project"
+                work = record.parent / "add16-project"
+                shutil.copytree(save, work / "out")
+                for name in ("extract.log", "extract.tcl", "sta.log", "sta.tcl", "add16.spef"):
+                    (save / name).unlink()
+                summary = routed.load(record / "routed.json")
+                with patch.dict(os.environ, PDK_ROOT=str(work)):
+                    runner = routed.Runner(summary["config"], record.parent)
+                diagnostic = f"Error: {stage} failed on net a[0]\n  missing input file"
+
+                def openroad(args, **kwargs):
+                    if args[-1] == "extract.tcl" and stage == "sta":
+                        shutil.copyfile(work / "out/add16.spef", work / "add16.spef")
+                        return subprocess.CompletedProcess(args, 0, "", "")
+                    return subprocess.CompletedProcess(args, 7, "", diagnostic)
+
+                with patch.object(subprocess, "run", openroad):
+                    runner.extract_and_time(work, save, "add16", "project")
+                self.assertEqual((save / "sta.log").exists(), stage == "sta")
+                summary.update(routed.derive(record))
+                run = summary["runs"]["add16"]["project"]
+                self.assertEqual(run["signal_nets"], 137)
+                self.assertEqual(run["unrouted_nets"], 0)
+                self.assertEqual(run["wirelength_um"], 3174)
+                self.assertIsNone(run["delay_ns"])
+                self.assertIsNone(summary["ratios"]["add16"]["delay"])
+                self.assertIn("exited 7", run["delay_missing"])
+                self.assertIn(diagnostic, run["delay_missing"])
+                self.assertIn(diagnostic, routed.render(summary))
+
+    def test_nonzero_exit_invalidates_even_a_complete_sta_report(self):
+        record = self.copy()
+        log = record / "add16/project/sta.log"
+        log.write_text(log.read_text() + "\nError: late failure\nKLT_EXIT 1\n")
+        run = routed.derive(record)["runs"]["add16"]["project"]
+        self.assertIsNone(run["delay_ns"])
+        self.assertIn("Error: late failure", run["delay_missing"])
+
+    def test_cell_outside_the_allowed_set_is_reported(self):
+        record = BASELINE
+        summary = json.loads((record / "routed.json").read_text())
+        run = routed.derive_run(record / "add16/project", "add16", [], summary["cell_areas_um2"]["project"],
+                                summary["config"]["constraints"])
+        self.assertEqual(run["cells_outside_allowed_set"], sorted(run["instance_counts_by_type"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
