@@ -6,7 +6,7 @@ Question: can a resized `_1` stack cell clear the ratified grid-validity bound
 125 C, ramp 4.179 ns rail-to-rail, load 0.3 pF (decision record 0005 section
 2) -- so item 5 can reach `met` without touching the grid row?
 
-This script derives, from the committed design/netlists (never edits them),
+This script derives, from the pre-resize netlists in baseline/,
 per-variant copies of the three failing cells (`s5l_nand3_1`, `s5l_nand3b_1`,
 `s5l_nand4_1`) with generator-style width overrides, plus one testbench and one
 single-corner `klt sim` request per variant. The testbench instantiates the
@@ -22,7 +22,7 @@ Device selection, mirroring the generator's families:
 
 Variants (all applied to all three cells; widths in the `w=` field, ng kept
 unless said):
-  v0_baseline      committed sizing (740n/finger NMOS stack, 1120n PMOS);
+  v0_baseline      pre-resize sizing (740n/finger NMOS stack, 1120n PMOS);
                    reproduces the recorded failing numbers and so validates
                    the probe against the record
   v1_pmos_2240     output PMOS ng 1 -> 2 (w 1120n -> 2240n, per finger 1120n)
@@ -45,8 +45,7 @@ import pathlib
 import re
 
 HERE = pathlib.Path(__file__).resolve().parent  # .../sim/characterize/probe_item5_sizing
-REPO = HERE.parent.parent.parent                # repo root
-NETLISTS = REPO / "design" / "netlists"
+BASELINE = HERE / "baseline"  # design/netlists at the probe commit 4a40835
 
 CELLS = ["s5l_nand3_1", "s5l_nand3b_1", "s5l_nand4_1"]
 LIMIT_A = 2.5074e-9                        # ratified grid-validity bound (0005)
@@ -132,6 +131,7 @@ def override_netlist(text: str, cell: str, spec: dict, variant: str) -> str:
                 out.append(f"* {variant}: {stripped.split()[0]} resized\n" + new)
                 continue
         out.append(line)
+    # Preserve the original probe header, including the path at the probe revision.
     header = (
         f"* issue #129 sizing probe, variant {variant}: derived from "
         f"design/netlists/{cell}.spice by sim/characterize/probe_item5_sizing/gen_probe.py.\n"
@@ -157,7 +157,7 @@ def testbench(variant_dir: pathlib.Path, variant: str) -> str:
     ]
     idx = 0
     for cell in CELLS:
-        src = (NETLISTS / f"{cell}.spice").read_text()
+        src = (BASELINE / f"{cell}.spice").read_text()
         overridden = override_netlist(src, cell, VARIANTS[variant], variant)
         rel = variant_dir / f"{cell}.spice"
         rel.write_text(overridden)

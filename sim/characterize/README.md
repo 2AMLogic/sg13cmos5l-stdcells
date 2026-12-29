@@ -96,7 +96,7 @@ either a ratified delay budget or a grid change, both decision records.
 The operator ruling of 2026-11-18 (#129) chose closing the five-arc gap by
 drive strengths; the feasibility probe lived in
 [`probe_item5_sizing/`](probe_item5_sizing/) — variant netlists derived from
-`design/netlists` (never edited), one single-corner local `klt sim` run per
+the [pre-resize inputs](probe_item5_sizing/baseline/), one single-corner local `klt sim` run per
 variant, outcome **(i): a resized `_1` clears the bound** — output PMOS
 1120n → 1680n ng=2 on the three failing cells passes all their arcs at all
 three corners, worst margin +0.4113 ns at the failing point, with the

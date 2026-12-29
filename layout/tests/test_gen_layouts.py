@@ -169,12 +169,10 @@ class EngineTest(unittest.TestCase):
     def test_engine_holds_the_layout_side_netlist_module_under_its_own_name(self):
         """The engine imports its netlist generator as `gen_netlists`, the name
         this repo's design/gen_netlists.py adapter has too, and finds it by
-        putting `../design` on sys.path -- the directory of the older design
-        pin, which lacks what the engine calls. The engine must hold the
-        layout-side copy, and must leave neither it under the shared name nor
-        a vendored directory on sys.path: otherwise whichever of the two
-        adapters a process imports first decides which netlist module the
-        other one's later `import gen_netlists` returns."""
+        putting `../design` on sys.path, which points at the separate design
+        pin. The engine must hold the layout-side copy and restore the shared
+        module name and sys.path so both adapters can run in either import
+        order."""
         self.assertEqual(pathlib.Path(gl.engine.gn.__file__).resolve(), VENDORED_NETLIST.resolve())
         self.assertIs(gl.sync_outputs, gl.engine.gn.sync_outputs)
         self.assertTrue(callable(gl.engine.gn.contact_floor_nm))

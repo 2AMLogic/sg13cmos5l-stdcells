@@ -5,6 +5,7 @@ import importlib.util
 import json
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -34,10 +35,30 @@ def names(file):
 
 # Output PMOS devices resized in the netlists but not yet in the layouts.
 RESIZED = {"s5l_nand3_1": 3, "s5l_nand3b_1": 3, "s5l_nand4_1": 4}
-NEW_SIZE, OLD_SIZE = "w=1680n l=130n ng=2", "w=1120n l=130n ng=1"
+NEW_SIZE, OLD_SIZE = b"w=1680n l=130n ng=2", b"w=1120n l=130n ng=1"
 
 
 class CensusTest(unittest.TestCase):
+    def check_reference(self, path, expected_hash):
+        reference = path.read_bytes()
+        if path.stem in RESIZED:
+            # Until #222, only undo the ten output PMOS changes since the census.
+            self.assertEqual(reference.count(NEW_SIZE), RESIZED[path.stem])
+            reference = reference.replace(NEW_SIZE, OLD_SIZE)
+        self.assertEqual(hashlib.sha256(reference).hexdigest(), expected_hash, path.name)
+        return reference
+
+    def test_reference_hash_detects_changed_line_endings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("s5l_buf_1", *RESIZED):
+                with self.subTest(cell=name):
+                    original = ROOT / f"design/netlists/{name}.spice"
+                    changed = Path(tmp) / original.name
+                    changed.write_bytes(original.read_bytes().replace(b"\n", b"\r\n"))
+                    expected = read(f"lvs/{name}.json")["environment"]["reference_sha256"]
+                    with self.assertRaisesRegex(AssertionError, expected):
+                        self.check_reference(changed, expected)
+
     def check_cells(self, cells, section):
         config = gen_layouts.build_config()
         pin = read("../toolchain.json")["klt"]
@@ -57,19 +78,13 @@ class CensusTest(unittest.TestCase):
                     self.assertEqual(report["provenance"]["klt_version"], pin["version_reported"])
                     self.assertEqual(report["provenance"]["deck"], deck)
                 self.assertEqual(drc["coverage"], coverage)
-                text = spice.read_text()
-                if name in RESIZED:
-                    # Until issue #222: the report ran against the netlist from
-                    # before decision record 0008 widened the output PMOS.
-                    self.assertEqual(text.count(NEW_SIZE), RESIZED[name])
-                    text = text.replace(NEW_SIZE, OLD_SIZE)
-                self.assertEqual(lvs["environment"]["reference_sha256"], hashlib.sha256(text.encode()).hexdigest())
+                reference = self.check_reference(spice, lvs["environment"]["reference_sha256"])
                 self.assertEqual(lvs["options"], options)
                 self.assertEqual(lvs["category_counts"], {"device.body_unverified": 2})
                 self.assertEqual(lvs["power_connectivity"]["status"], "unchecked")
 
                 drawn = gn.build(cell, config["process"], floor).devices
-                committed = [int(n) for n in re.findall(r" ng=(\d+)", text)]
+                committed = [int(n) for n in re.findall(rb" ng=(\d+)", reference)]
                 self.assertEqual(len(committed), len(drawn))
                 differs = "yes" if committed != [d[-1] for d in drawn] else "no"
                 rules = ", ".join(drc["rule_counts"]) or "—"

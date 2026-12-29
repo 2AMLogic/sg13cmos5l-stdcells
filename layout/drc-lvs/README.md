@@ -215,23 +215,39 @@ width as `mismatch`.
 
 ## Reproduce
 
-Run these commands from the root of a clean checkout of this revision
-with Python 3 and `uv` installed.
+From the repository root, run the published census with Git, Python 3 and `uv`.
+No PDK checkout is needed.
 
 ```bash
 layout/drc-lvs/run.sh
-git diff --exit-code -- layout/drc-lvs
 ```
 
-The [runner](run.sh) reads the [35 cell names](cells.txt) in their original
-abutment order and the [four added names](added.txt) in filename order, so a
-cell added later changes neither the first census's reports nor its row. It
-takes klt 0.10.9 from [the repository pin](../toolchain.json)
-and uses the KLayout 0.30.14 wheel. No PDK checkout is needed.
-[`census.py`](census.py) writes the unedited JSON output of `klt drc` and
-`klt lvs`. It keeps reports from exit 3 (`violations` or `mismatch`) and
-continues to the next case. Tool errors stop the run.
-The rows, spacing GDS and width references are recreated in this
-directory's ignored `.cache/`. Their reports record external inputs by hash.
-To check the committed reports, both tables, the row placements and the
-controlled pairs offline, run `python3 -I layout/drc-lvs/test_census.py`.
+The [runner](run.sh) creates a temporary detached worktree at
+`2bcf44d3210eab8cd4dab2e3cf3505882450a7eb`, which contains the 39 GDS
+files, pre-resize SPICE references and original census runner. This keeps the
+input paths in the klt reports reproducible. It compares the regenerated
+`drc/`, `lvs/` and `controls/` directories byte for byte with the published
+files in this checkout. A shallow clone needs the pinned commit locally
+(`git fetch origin 2bcf44d3210eab8cd4dab2e3cf3505882450a7eb`).
+
+Run the following command to compare the **current** GDS and SPICE.
+
+```bash
+layout/drc-lvs/run.sh --current
+```
+
+Each run prints its own output directory under `layout/drc-lvs/.cache/current-*/`,
+including the row streams and control references. Until #222 redraws the
+three resized NAND cells, their current LVS comparisons give `mismatch`.
+The published reports above describe the pre-resize references.
+
+Both runs use the [35 cell names](cells.txt) in their original abutment
+order and the [four added names](added.txt) in filename order. They use klt
+0.10.9 from [the repository pin](../toolchain.json) and KLayout 0.30.14.
+Exit 3 from klt records a `violations` or `mismatch` verdict and the census
+continues. Tool errors stop the run.
+
+To check the published reports, both tables, row placements and controlled
+pairs offline, run `python3 -I layout/drc-lvs/test_census.py`. It hashes the
+reference bytes, reversing only the ten documented output PMOS changes for
+the three pre-resize LVS reports.
