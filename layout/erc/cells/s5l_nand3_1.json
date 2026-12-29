@@ -120,7 +120,7 @@
       "released": true
     },
     "input": {
-      "content_hash": "sha256:8a2fc6428c87c66e555de8077004a6d980da24619001d4ec2c7f19391826d5a2",
+      "content_hash": "sha256:c238688e4a660bb22bd1b1dedda22c47a819d6869987c5d92361da766ed04093",
       "role": "layout"
     },
     "spec": {
@@ -172,7 +172,7 @@
       },
       {
         "kind": "well",
-        "id": "-40,1880,4660,3820",
+        "id": "-40,1600,4660,3820",
         "ties": [
           "nwell_tie"
         ]

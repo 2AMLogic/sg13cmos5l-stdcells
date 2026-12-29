@@ -310,8 +310,10 @@ alone, on the working tree's streams, run
 layout/drc-lvs/run.sh --output-stage
 ```
 
-It runs the three cells and both rows, without the controls, and compares
-`output-stage/` byte for byte with the result.
+It compares the three cell pairs and both row reports byte for byte with
+`output-stage/`. Each invocation uses a private scratch directory. Run
+`python3 -I layout/drc-lvs/test_parallel_replay.py` to exercise two
+simultaneous comparisons.
 
 All runs use the [35 cell names](cells.txt) in their original abutment
 order and the [four added names](added.txt) in filename order. They use klt
@@ -321,5 +323,7 @@ continues. Tool errors stop the run.
 
 To check the published reports, both tables, row placements and controlled
 pairs offline, run `python3 -I layout/drc-lvs/test_census.py`. The first two
-sections' inputs are the pinned engines' output with the output-stage
-override removed; the 2026-12-29 section's are the committed files.
+sections use the GDS and SPICE checksums from the historical revision in
+[`pre-resize.sha256`](pre-resize.sha256). The historical replay also compares
+that file with the original inputs and the two generated width controls.
+The 2026-12-29 checks use the committed GDS and netlists.

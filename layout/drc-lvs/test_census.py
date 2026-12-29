@@ -1,28 +1,20 @@
 """Offline checks on the DRC and LVS census, at its recorded input revisions.
 
 The 2026-12-25 and 2026-12-28 sections report the streams as drawn before
-issue #222 resized the output PMOS of three NAND cells. Their inputs are
-reproduced here from the pinned engines with the output-stage override
-removed, and every report hash is checked against that. The 2026-12-29
-section reports the working tree.
+issue #222 resized the output PMOS of three NAND cells. Their input digests
+come from the bytes at 2bcf44d3210eab8cd4dab2e3cf3505882450a7eb
+(pre-resize.sha256). The 2026-12-29 section reports the working tree.
 """
 
 import hashlib
 import importlib.util
 import json
 import re
-import sys
 import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path.insert(0, str(ROOT / "layout"))
-import gen_layouts
-
-sys.path.insert(0, str(ROOT / "design"))
-import gen_netlists as design
-
 spec = importlib.util.spec_from_file_location("census", HERE / "census.py")
 census = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(census)
@@ -37,7 +29,7 @@ FIRST_REPORTS, RESIZED_REPORTS = "", "output-stage"
 
 def report_path(reports, *parts):
     """A report's path relative to this directory, as the README links it."""
-    return "/".join((reports, *parts)) if reports else "/".join(parts)
+    return Path(reports, *parts).as_posix()
 
 
 def read(reports, *parts):
@@ -52,93 +44,68 @@ def names(file):
     return (HERE / file).read_text().splitlines()
 
 
-def generated(config):
-    """The GDS the pinned layout engine draws for the config."""
-    return gen_layouts.engine.generate(config)
-
-
-def without_sizing(config):
-    config.pop("sizing", None)
-    return config
+# sha256sum --check also verifies these paths in the detached historical replay.
+PRE_RESIZE = {path: checksum for checksum, path in
+              (line.split() for line in (HERE / "pre-resize.sha256").read_text().splitlines())}
 
 
 class CensusTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        config = design.build_config()
-        del config["process"]["output_stage_sizing"], config["sizing"]
-        cls.pre_resize_netlists = design.engine.generate(config, config_name=design.CONFIG_NAME)
-
-    def pre_resize(self, name):
-        """The inputs of the first two sections: what the pinned engines draw
-        for `name` without the output-stage override (GDS bytes, SPICE bytes)."""
-        config = without_sizing(gen_layouts.build_config([name]))
-        return generated(config)[f"{name}.gds"], self.pre_resize_netlists[f"{name}.spice"].encode()
-
     def current(self, name):
         """The inputs of the 2026-12-29 section: the committed streams."""
         return (ROOT / f"layout/gds/{name}.gds").read_bytes(), (ROOT / f"design/netlists/{name}.spice").read_bytes()
 
-    def drawn_ng(self, name, sized):
-        """The finger counts the engine draws for `name`, with or without the override."""
-        config = gen_layouts.build_config([name]) if sized else without_sizing(gen_layouts.build_config([name]))
-        cell = config["cells"][0]
-        gn = gen_layouts.engine.gn
-        return [d[-1] for d in gn.build(cell, config["process"], gn.contact_floor_nm(config["layout"]), gn.output_stage_units(config, cell)).devices]
-
-    def check_cells(self, cells, section, reports, inputs, sized):
-        config = gen_layouts.build_config()
-        pin = read(FIRST_REPORTS, "../toolchain.json")["klt"]
+    def check_cells(self, cells, section, reports):
         coverage = read(FIRST_REPORTS, "controls", "row.json")["coverage"]
         options = read(FIRST_REPORTS, "lvs", "s5l_inv_1.json")["options"]
-        deck = read(FIRST_REPORTS, "drc", "s5l_inv_1.json")["provenance"]["deck"]
+        provenance = read(FIRST_REPORTS, "drc", "s5l_inv_1.json")["provenance"]
         for name in cells:
             with self.subTest(cell=name):
                 drc, lvs = read(reports, "drc", f"{name}.json"), read(reports, "lvs", f"{name}.json")
-                gds, spice = inputs(name)
+                if reports == FIRST_REPORTS:
+                    layout_hash = PRE_RESIZE[f"layout/gds/{name}.gds"]
+                    reference_hash = PRE_RESIZE[f"design/netlists/{name}.spice"]
+                else:
+                    gds, spice = self.current(name)
+                    layout_hash, reference_hash = digest(gds), digest(spice)
                 for report in (drc, lvs):
                     self.assertEqual(report["top"], name)
-                    self.assertEqual(report["provenance"]["input"]["content_hash"], f"sha256:{digest(gds)}")
-                    self.assertEqual(report["provenance"]["klt_version"], pin["version_reported"])
-                    self.assertEqual(report["provenance"]["deck"], deck)
+                    self.assertEqual(report["provenance"]["input"]["content_hash"], f"sha256:{layout_hash}")
+                    for key in ("klt_version", "klayout_version", "deck"):
+                        self.assertEqual(report["provenance"][key], provenance[key])
                 self.assertEqual(drc["coverage"], coverage)
-                self.assertEqual(lvs["environment"]["reference_sha256"], digest(spice))
+                self.assertEqual(lvs["environment"]["reference_sha256"], reference_hash)
+                self.assertEqual(lvs["environment"]["layout_sha256"], layout_hash)
                 self.assertEqual(lvs["options"], options)
                 self.assertEqual(lvs["category_counts"], {"device.body_unverified": 2})
                 self.assertEqual(lvs["power_connectivity"]["status"], "unchecked")
 
-                committed = [int(n) for n in re.findall(rb" ng=(\d+)", spice)]
-                drawn = self.drawn_ng(name, sized)
-                self.assertEqual(len(committed), len(drawn))
-                differs = "yes" if committed != drawn else "no"
                 rules = ", ".join(drc["rule_counts"]) or "—"
                 findings = ", ".join(lvs["category_counts"]) or "—"
-                self.assertIn(
-                    f"| `{name}` | {differs} | [{drc['status']}]({report_path(reports, 'drc', f'{name}.json')}) | {rules} | "
-                    f"[{lvs['status']}]({report_path(reports, 'lvs', f'{name}.json')}) | {findings} |",
-                    section,
-                )
+                row = (f"[{drc['status']}]({report_path(reports, 'drc', f'{name}.json')}) | {rules} | "
+                       f"[{lvs['status']}]({report_path(reports, 'lvs', f'{name}.json')}) | {findings} |")
+                self.assertRegex(section, rf"(?m)^\| `{name}` \| (yes|no) \| {re.escape(row)}$")
 
     def section(self, start, end):
         return (HERE / "README.md").read_text().split(start, 1)[1].split(end, 1)[0]
 
-    def test_pre_resize_streams_are_the_engines_without_the_override(self):
-        """The three resized cells differ from their pre-resize streams in GDS
-        and SPICE alike; every other cell's pre-resize stream is its committed one."""
+    def test_pre_resize_sections(self):
+        # Both dated sections, including the finger counts verified by the original
+        # census at 2bcf44d3. Later generator changes cannot change their meaning.
+        self.assertEqual(digest(self.section(FIRST, RESIZED).encode()),
+                         "929d74e0a6561aa802577c4ddcb66fa44ff3b1fbe887b1797330ae2e4e07f383")
+
+    def test_redraw_changes_only_the_three_named_streams(self):
         for name in names("cells.txt") + names("added.txt"):
             with self.subTest(cell=name):
-                old_gds, old_spice = self.pre_resize(name)
                 gds, spice = self.current(name)
-                self.assertEqual((old_gds == gds, old_spice == spice), (name not in SIZED, name not in SIZED))
+                self.assertEqual(digest(gds) == PRE_RESIZE[f"layout/gds/{name}.gds"], name not in SIZED)
+                self.assertEqual(digest(spice) == PRE_RESIZE[f"design/netlists/{name}.spice"], name not in SIZED)
 
     def test_cell_reports_and_summary(self):
         first, added = names("cells.txt"), names("added.txt")
         self.assertEqual(len(first), 35)
         self.assertEqual(len(added), 4)
         self.assertFalse(set(first) & set(added))
-        selected = {c["name"]: c for c in gen_layouts.build_config()["cells"]}
-        self.assertEqual({p.stem for p in (ROOT / "layout/gds").glob("*.gds")}, selected.keys())
-        self.assertEqual(selected.keys(), set(first) | set(added))
         for directory in (HERE / "drc", HERE / "lvs"):
             self.assertEqual({p.stem for p in directory.glob("*.json")}, set(first) | set(added))
 
@@ -148,7 +115,7 @@ class CensusTest(unittest.TestCase):
         for key in ("layers_in_stream_without_rules", "rules_skipped", "deck_scope"):
             self.assertIn(f"`coverage.{key}` `{json.dumps(coverage[key])}`", section)
         self.assertIs(read(FIRST_REPORTS, "lvs", "s5l_inv_1.json")["options"]["combine_devices"], True)
-        self.check_cells(first, section, FIRST_REPORTS, self.pre_resize, sized=False)
+        self.check_cells(first, section, FIRST_REPORTS)
 
     def test_added_cells_and_39_cell_row(self):
         first, added = names("cells.txt"), names("added.txt")
@@ -156,7 +123,7 @@ class CensusTest(unittest.TestCase):
             self.assertEqual(group, sorted(set(group)))
         section = self.section(ADDED, RESIZED)
         self.assertEqual(section.count("| `s5l_"), len(added))
-        self.check_cells(added, section, FIRST_REPORTS, self.pre_resize, sized=False)
+        self.check_cells(added, section, FIRST_REPORTS)
         self.assertIn("[DRC coverage](#drc-coverage)", section)
 
         row = read(FIRST_REPORTS, "controls", "row39.json")
@@ -183,10 +150,7 @@ class CensusTest(unittest.TestCase):
                 self.assertEqual([placements[i] for i in at], [(name, False)])
 
         baseline, width = read(FIRST_REPORTS, "lvs", "s5l_mux2_1.json"), read(FIRST_REPORTS, "controls", "s5l_mux2_1.width.json")
-        original = (ROOT / "design/netlists/s5l_mux2_1.spice").read_bytes()
-        self.assertEqual(original.count(b"w=740n"), 2)
-        changed = original.replace(b"w=740n", b"w=940n", 1)
-        self.assertEqual(width["environment"]["reference_sha256"], hashlib.sha256(changed).hexdigest())
+        self.assertEqual(width["environment"]["reference_sha256"], PRE_RESIZE["layout/drc-lvs/.cache/s5l_mux2_1.width.spice"])
         self.assertEqual(width["provenance"], baseline["provenance"])
         self.assertEqual(width["options"], baseline["options"])
         self.assertEqual(width["status"], "mismatch")
@@ -195,23 +159,18 @@ class CensusTest(unittest.TestCase):
     def test_resized_cells_and_both_rows(self):
         """The 2026-12-29 section: the three cells redrawn at the resized output
         PMOS, against the committed netlists, and both rows over the committed
-        streams. The committed streams are the pinned engines' output with the
-        override."""
+        streams."""
         for directory in ("drc", "lvs"):
             self.assertEqual({p.stem for p in (HERE / RESIZED_REPORTS / directory).glob("*.json")}, set(SIZED))
         section = self.section(RESIZED, "## Reproduce")
         self.assertEqual(section.count("| `s5l_"), len(SIZED))
-        self.check_cells(SIZED, section, RESIZED_REPORTS, self.current, sized=True)
+        self.check_cells(SIZED, section, RESIZED_REPORTS)
         self.assertIn("[DRC coverage](#drc-coverage)", section)
         self.assertIn("[LVS requests and limits](#lvs-requests-and-limits)", section)
-        netlists = design.engine.generate(design.build_config(), config_name=design.CONFIG_NAME)
+        # The layout generator tests check the drawn fingers against SPICE. Here
+        # the dated table and the reports describe the committed input bytes.
         for name in SIZED:
-            with self.subTest(cell=name):
-                gds, spice = self.current(name)
-                self.assertEqual(generated(gen_layouts.build_config([name]))[f"{name}.gds"], gds)
-                self.assertEqual(netlists[f"{name}.spice"].encode(), spice)
-                # Drawn as committed, finger count included: the section's `no`.
-                self.assertEqual(self.drawn_ng(name, sized=True), [int(n) for n in re.findall(rb" ng=(\d+)", spice)])
+            self.assertIn(f"| `{name}` | no |", section)
 
         first_row = read(FIRST_REPORTS, "controls", "row.json")
         for name in ("row", "row39"):
@@ -231,12 +190,11 @@ class CensusTest(unittest.TestCase):
 
     def test_ng_is_the_only_change(self):
         for name, count in [("s5l_inv_1", 1), ("s5l_nand2_1", 2)]:
-            original = (ROOT / f"design/netlists/{name}.spice").read_bytes()
-            variant = HERE / f"controls/{name}.ng2.spice"
-            self.assertEqual(original.count(b"w=1120n l=130n ng=1"), count)
-            self.assertEqual(
-                variant.read_bytes(), original.replace(b"w=1120n l=130n ng=1", b"w=1120n l=130n ng=2")
-            )
+            variant = (HERE / f"controls/{name}.ng2.spice").read_bytes()
+            folded = b"w=1120n l=130n ng=2"
+            self.assertEqual(variant.count(folded), count)
+            original = variant.replace(folded, b"w=1120n l=130n ng=1")
+            self.assertEqual(digest(original), PRE_RESIZE[f"design/netlists/{name}.spice"])
             for combine in (True, False):
                 base = read(FIRST_REPORTS, *(("lvs", f"{name}.json") if combine else ("controls", f"{name}.uncombined.json")))
                 suffix = "" if combine else ".uncombined"
@@ -245,7 +203,7 @@ class CensusTest(unittest.TestCase):
                 self.assertEqual(
                     base["environment"]["reference_sha256"], hashlib.sha256(original).hexdigest()
                 )
-                self.assertEqual(changed["environment"]["reference_sha256"], digest(variant.read_bytes()))
+                self.assertEqual(changed["environment"]["reference_sha256"], digest(variant))
                 # Only reference paths and digests may differ between reports.
                 for report in (base, changed):
                     del report["reference"]
@@ -266,9 +224,7 @@ class CensusTest(unittest.TestCase):
         inv = read(FIRST_REPORTS, "lvs", "s5l_inv_1.json")
         self.assertEqual(inv["status"], "match")
         width = read(FIRST_REPORTS, "controls", "width.json")
-        original = (ROOT / "design/netlists/s5l_inv_1.spice").read_bytes()
-        changed = original.replace(b"w=740n", b"w=940n", 1)
-        self.assertEqual(width["environment"]["reference_sha256"], hashlib.sha256(changed).hexdigest())
+        self.assertEqual(width["environment"]["reference_sha256"], PRE_RESIZE["layout/drc-lvs/.cache/s5l_inv_1.width.spice"])
         self.assertEqual(width["provenance"], inv["provenance"])
         self.assertEqual(width["status"], "mismatch")
         self.assertEqual(width["options"], inv["options"])

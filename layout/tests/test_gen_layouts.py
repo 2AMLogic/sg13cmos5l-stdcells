@@ -322,41 +322,6 @@ class ConfigTest(unittest.TestCase):
                 )
 
 
-class ResolveSizingTest(unittest.TestCase):
-    """The sizing hand-off as an exercised rule: selectors in, the selected ones out."""
-
-    CELLS = [
-        {"name": "c_a", "family": "f_a"},
-        {"name": "c_b", "family": "f_b"},
-    ]
-
-    def test_only_the_selectors_naming_a_selected_cell_survive(self):
-        stage = {"cells": {"c_a": {"unit_p_nm": 2}, "c_gone": {"unit_p_nm": 3}}}
-        self.assertEqual(gl.resolve_sizing(stage, self.CELLS), {"output_stage": {"cells": {"c_a": {"unit_p_nm": 2}}}})
-
-    def test_families_follow_the_selected_families(self):
-        stage = {"families": {"f_a": {"unit_n_nm": 2}, "f_b": {"unit_n_nm": 3}}}
-        self.assertEqual(
-            gl.resolve_sizing(stage, self.CELLS[:1]), {"output_stage": {"families": {"f_a": {"unit_n_nm": 2}}}}
-        )
-
-    def test_nothing_selected_by_name_means_no_sizing(self):
-        """The engine refuses an empty `output_stage`, so there is no `sizing` key."""
-        for stage in ({}, {"cells": {"c_gone": {"unit_p_nm": 2}}}, {"cells": {}, "families": {}}):
-            with self.subTest(stage=stage):
-                self.assertIsNone(gl.resolve_sizing(stage, self.CELLS))
-        self.assertIsNone(gl.resolve_sizing({"cells": {"c_a": {"unit_p_nm": 2}}}, []))
-
-    def test_a_key_the_engine_does_not_accept_is_left_for_it_to_refuse(self):
-        stage = {"cell": {"c_a": {"unit_p_nm": 2}}, "cells": {"c_a": {"unit_p_nm": 2}}}
-        self.assertEqual(
-            gl.resolve_sizing(stage, self.CELLS[:1]),
-            {"output_stage": {"cell": {"c_a": {"unit_p_nm": 2}}, "cells": {"c_a": {"unit_p_nm": 2}}}},
-        )
-        with self.assertRaises(ValueError):
-            gl.engine.generate(dict(gl.build_config(["s5l_inv_1"]), sizing=gl.resolve_sizing(stage, self.CELLS[:1])))
-
-
 # Decision record 0008 (issue #222): the three cells whose output PMOS the
 # config's `process.output_stage_sizing` widens, and the ten devices it
 # names. The committed SPICE and the committed GDS draw them alike, and the
@@ -620,6 +585,38 @@ class ScratchTreeTest(unittest.TestCase):
         self.assertEqual(r.returncode, 3, r.stderr)
         self.assertIn(f"gen_layouts: cannot place: cell 's5l_mux4_1': {REFUSED['s5l_mux4_1']}", r.stderr)
         self.assertEqual(r.stdout, "")
+
+    def test_unknown_sizing_selectors_fail_before_selection(self):
+        for form, selector in (("cells", "s5l_nand3_typo"), ("families", "missing_family")):
+            with self.subTest(form=form):
+                config = json.loads(json.dumps(CONFIG))
+                stage = config["process"]["output_stage_sizing"]
+                stage.setdefault(form, {})[selector] = {"unit_p_nm": 1680}
+                r = self.check(self.tree(config=config))
+                self.assertEqual(r.returncode, 2, r.stderr)
+                self.assertIn(f"sizing.output_stage.{form}[{selector!r}]", r.stderr)
+                self.assertEqual(r.stdout, "")
+
+    def test_family_sizing_with_valid_rules_outside_the_selection(self):
+        selected = ["s5l_inv_1", "s5l_nand3_1"]
+        config = dict(CONFIG, cells=selected, process=dict(CONFIG["process"]))
+        config["process"]["output_stage_sizing"] = {
+            "families": {
+                "nand3": {"unit_p_nm": 1680, "keep_fingers": True},
+                "nor3": {"unit_p_nm": 1680},
+            },
+            "cells": {"s5l_mux4_1": {"unit_p_nm": 1680}},
+        }
+        root = self.tree(config=config)
+        out = root / "layout/gds"
+        proc = subprocess.run(
+            [sys.executable, "-I", str(root / "layout/gen_layouts.py"), "--out", str(out)],
+            capture_output=True, text=True, cwd=root, timeout=300,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual({path.stem for path in out.glob("*.gds")}, set(selected))
+        for name in selected:
+            self.assertEqual((out / f"{name}.gds").read_bytes(), (GDS / f"{name}.gds").read_bytes())
 
     def test_a_one_cell_shadow_tree_places_sized_and_unsized_alike(self):
         """The per-cell census path (layout/census.md, "Reproduce"): a shadow tree

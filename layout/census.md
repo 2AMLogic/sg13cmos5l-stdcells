@@ -75,9 +75,9 @@ cells place in the row they had. In the netlists the key changes nothing:
 
 The [2026-12-29 DRC and LVS section](drc-lvs/README.md#2026-12-29--three-cells-redrawn-with-the-1680-nm-output-pmos)
 reports the curated deck `clean` on each of the three and on both rows, and
-LVS `match` against the committed netlists. The [maximal deck](drc-lvs/maximal.md)
+LVS `match` against the committed netlists. The [maximal deck](drc-lvs/maximal.md#output-stage-redraw)
 still fails them, by 13 more markers each on the same five rules. The
-[ERC](erc/README.md) verdicts are unchanged.
+[ERC](erc/README.md#output-stage-redraw) verdicts are unchanged.
 
 ### Reproduce the 39-cell result
 

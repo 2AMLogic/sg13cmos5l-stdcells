@@ -1,0 +1,1846 @@
+{
+  "schema_version": 2,
+  "file": {
+    "path": null,
+    "scope": "external"
+  },
+  "top": "row",
+  "spec": "layout/erc/.cache/row.ungated.json",
+  "pdk": null,
+  "findings_only": true,
+  "gate_role": "gatpoly",
+  "gate_count": 127,
+  "antenna_tables_omitted": true,
+  "gates": [],
+  "nets": [
+    {
+      "name": "VDD",
+      "matched_islands": 1,
+      "expected_islands": 1,
+      "roles": [
+        "metal1"
+      ],
+      "unlabelled_islands": 67,
+      "unlabelled_area_um2": 39.7504,
+      "unlabelled_bbox": {
+        "left": 2440,
+        "bottom": 470,
+        "right": 269300,
+        "top": 2890
+      },
+      "unlabelled_allowed_islands": 0
+    },
+    {
+      "name": "VSS",
+      "matched_islands": 1,
+      "expected_islands": 1,
+      "roles": [
+        "metal1"
+      ],
+      "unlabelled_islands": 67,
+      "unlabelled_area_um2": 39.7504,
+      "unlabelled_bbox": {
+        "left": 2440,
+        "bottom": 470,
+        "right": 269300,
+        "top": 2890
+      },
+      "unlabelled_allowed_islands": 0
+    }
+  ],
+  "erc_findings": [
+    {
+      "rule": "erc.missing_tie",
+      "description": "well/tub region has no 'substrate_tie' tap contact drawn inside it",
+      "net": "VSS",
+      "other_net": null,
+      "gate_id": null,
+      "layer": "substrate_tie",
+      "bbox": {
+        "left": -40,
+        "bottom": 3820,
+        "right": 29780,
+        "top": 3840
+      },
+      "islands": null
+    },
+    {
+      "rule": "erc.missing_tie",
+      "description": "well/tub region has no 'substrate_tie' tap contact drawn inside it",
+      "net": "VSS",
+      "other_net": null,
+      "gate_id": null,
+      "layer": "substrate_tie",
+      "bbox": {
+        "left": 39520,
+        "bottom": 3820,
+        "right": 175520,
+        "top": 3840
+      },
+      "islands": null
+    },
+    {
+      "rule": "erc.missing_tie",
+      "description": "well/tub region has no 'substrate_tie' tap contact drawn inside it",
+      "net": "VSS",
+      "other_net": null,
+      "gate_id": null,
+      "layer": "substrate_tie",
+      "bbox": {
+        "left": 202480,
+        "bottom": 3820,
+        "right": 219620,
+        "top": 3840
+      },
+      "islands": null
+    },
+    {
+      "rule": "erc.missing_tie",
+      "description": "well/tub region has no 'substrate_tie' tap contact drawn inside it",
+      "net": "VSS",
+      "other_net": null,
+      "gate_id": null,
+      "layer": "substrate_tie",
+      "bbox": {
+        "left": 245740,
+        "bottom": 3820,
+        "right": 271780,
+        "top": 3840
+      },
+      "islands": null
+    },
+    {
+      "rule": "erc.unlabelled_conductor",
+      "description": "declared net 'VDD' owns role metal1, carrying 67 unlabelled conductor islands (39.7504 um^2) reachable from no label",
+      "net": "VDD",
+      "other_net": null,
+      "gate_id": null,
+      "layer": "metal1",
+      "bbox": {
+        "left": 2440,
+        "bottom": 470,
+        "right": 269300,
+        "top": 2890
+      },
+      "islands": [
+        {
+          "bbox": {
+            "left": 2440,
+            "bottom": 810,
+            "right": 5120,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 10420,
+            "bottom": 810,
+            "right": 13100,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 16300,
+            "bottom": 810,
+            "right": 18980,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 22180,
+            "bottom": 810,
+            "right": 26540,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 31840,
+            "bottom": 810,
+            "right": 34520,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 35620,
+            "bottom": 810,
+            "right": 38300,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 40240,
+            "bottom": 810,
+            "right": 42920,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 44440,
+            "bottom": 810,
+            "right": 47120,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 49900,
+            "bottom": 810,
+            "right": 52580,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 55780,
+            "bottom": 810,
+            "right": 58460,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 61240,
+            "bottom": 470,
+            "right": 63080,
+            "top": 630
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 62500,
+            "bottom": 810,
+            "right": 64340,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 67960,
+            "bottom": 470,
+            "right": 69800,
+            "top": 630
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 69220,
+            "bottom": 810,
+            "right": 71060,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 74260,
+            "bottom": 810,
+            "right": 78620,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 77200,
+            "bottom": 470,
+            "right": 81560,
+            "top": 630
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 80140,
+            "bottom": 810,
+            "right": 84500,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 101980,
+            "bottom": 810,
+            "right": 104660,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 108700,
+            "bottom": 810,
+            "right": 111380,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 114160,
+            "bottom": 810,
+            "right": 116840,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 120880,
+            "bottom": 810,
+            "right": 123560,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 124660,
+            "bottom": 810,
+            "right": 127340,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 128440,
+            "bottom": 810,
+            "right": 132800,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 135580,
+            "bottom": 810,
+            "right": 138260,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 139360,
+            "bottom": 470,
+            "right": 141200,
+            "top": 630
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 140620,
+            "bottom": 810,
+            "right": 142460,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 145660,
+            "bottom": 470,
+            "right": 147500,
+            "top": 630
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 146920,
+            "bottom": 810,
+            "right": 148760,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 150280,
+            "bottom": 810,
+            "right": 154640,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 153220,
+            "bottom": 470,
+            "right": 157580,
+            "top": 630
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 156160,
+            "bottom": 810,
+            "right": 160520,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 203200,
+            "bottom": 810,
+            "right": 207980,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 246040,
+            "bottom": 810,
+            "right": 248720,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 252760,
+            "bottom": 810,
+            "right": 255440,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 259900,
+            "bottom": 810,
+            "right": 262580,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 266620,
+            "bottom": 810,
+            "right": 269300,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 2440,
+            "bottom": 2050,
+            "right": 7220,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 10420,
+            "bottom": 2050,
+            "right": 15200,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 16300,
+            "bottom": 2050,
+            "right": 21080,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 22180,
+            "bottom": 2050,
+            "right": 29480,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 30580,
+            "bottom": 2050,
+            "right": 34940,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 31840,
+            "bottom": 2730,
+            "right": 39140,
+            "top": 2890
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 40240,
+            "bottom": 2050,
+            "right": 47120,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 101980,
+            "bottom": 2050,
+            "right": 110960,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 114160,
+            "bottom": 2050,
+            "right": 123140,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 161620,
+            "bottom": 2050,
+            "right": 164300,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 165400,
+            "bottom": 2050,
+            "right": 169760,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 170860,
+            "bottom": 2050,
+            "right": 173540,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 176320,
+            "bottom": 2730,
+            "right": 178160,
+            "top": 2890
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 177580,
+            "bottom": 2050,
+            "right": 179420,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 180940,
+            "bottom": 2730,
+            "right": 186980,
+            "top": 2890
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 184720,
+            "bottom": 2050,
+            "right": 190760,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 191860,
+            "bottom": 2050,
+            "right": 196220,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 194800,
+            "bottom": 2730,
+            "right": 199160,
+            "top": 2890
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 197740,
+            "bottom": 2050,
+            "right": 202100,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 203200,
+            "bottom": 2050,
+            "right": 205880,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 210760,
+            "bottom": 2050,
+            "right": 213440,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 216640,
+            "bottom": 2050,
+            "right": 219320,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 222100,
+            "bottom": 2730,
+            "right": 223940,
+            "top": 2890
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 223360,
+            "bottom": 2050,
+            "right": 225200,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 228820,
+            "bottom": 2730,
+            "right": 230660,
+            "top": 2890
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 230080,
+            "bottom": 2050,
+            "right": 231920,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 235120,
+            "bottom": 2050,
+            "right": 239480,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 238060,
+            "bottom": 2730,
+            "right": 242420,
+            "top": 2890
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 241000,
+            "bottom": 2050,
+            "right": 245360,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 246460,
+            "bottom": 2050,
+            "right": 255440,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 260320,
+            "bottom": 2050,
+            "right": 269300,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        }
+      ]
+    },
+    {
+      "rule": "erc.unlabelled_conductor",
+      "description": "declared net 'VSS' owns role metal1, carrying 67 unlabelled conductor islands (39.7504 um^2) reachable from no label",
+      "net": "VSS",
+      "other_net": null,
+      "gate_id": null,
+      "layer": "metal1",
+      "bbox": {
+        "left": 2440,
+        "bottom": 470,
+        "right": 269300,
+        "top": 2890
+      },
+      "islands": [
+        {
+          "bbox": {
+            "left": 2440,
+            "bottom": 810,
+            "right": 5120,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 10420,
+            "bottom": 810,
+            "right": 13100,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 16300,
+            "bottom": 810,
+            "right": 18980,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 22180,
+            "bottom": 810,
+            "right": 26540,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 31840,
+            "bottom": 810,
+            "right": 34520,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 35620,
+            "bottom": 810,
+            "right": 38300,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 40240,
+            "bottom": 810,
+            "right": 42920,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 44440,
+            "bottom": 810,
+            "right": 47120,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 49900,
+            "bottom": 810,
+            "right": 52580,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 55780,
+            "bottom": 810,
+            "right": 58460,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 61240,
+            "bottom": 470,
+            "right": 63080,
+            "top": 630
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 62500,
+            "bottom": 810,
+            "right": 64340,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 67960,
+            "bottom": 470,
+            "right": 69800,
+            "top": 630
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 69220,
+            "bottom": 810,
+            "right": 71060,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 74260,
+            "bottom": 810,
+            "right": 78620,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 77200,
+            "bottom": 470,
+            "right": 81560,
+            "top": 630
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 80140,
+            "bottom": 810,
+            "right": 84500,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 101980,
+            "bottom": 810,
+            "right": 104660,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 108700,
+            "bottom": 810,
+            "right": 111380,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 114160,
+            "bottom": 810,
+            "right": 116840,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 120880,
+            "bottom": 810,
+            "right": 123560,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 124660,
+            "bottom": 810,
+            "right": 127340,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 128440,
+            "bottom": 810,
+            "right": 132800,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 135580,
+            "bottom": 810,
+            "right": 138260,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 139360,
+            "bottom": 470,
+            "right": 141200,
+            "top": 630
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 140620,
+            "bottom": 810,
+            "right": 142460,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 145660,
+            "bottom": 470,
+            "right": 147500,
+            "top": 630
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 146920,
+            "bottom": 810,
+            "right": 148760,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 150280,
+            "bottom": 810,
+            "right": 154640,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 153220,
+            "bottom": 470,
+            "right": 157580,
+            "top": 630
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 156160,
+            "bottom": 810,
+            "right": 160520,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 203200,
+            "bottom": 810,
+            "right": 207980,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 246040,
+            "bottom": 810,
+            "right": 248720,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 252760,
+            "bottom": 810,
+            "right": 255440,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 259900,
+            "bottom": 810,
+            "right": 262580,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 266620,
+            "bottom": 810,
+            "right": 269300,
+            "top": 970
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 2440,
+            "bottom": 2050,
+            "right": 7220,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 10420,
+            "bottom": 2050,
+            "right": 15200,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 16300,
+            "bottom": 2050,
+            "right": 21080,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 22180,
+            "bottom": 2050,
+            "right": 29480,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 30580,
+            "bottom": 2050,
+            "right": 34940,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 31840,
+            "bottom": 2730,
+            "right": 39140,
+            "top": 2890
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 40240,
+            "bottom": 2050,
+            "right": 47120,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 101980,
+            "bottom": 2050,
+            "right": 110960,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 114160,
+            "bottom": 2050,
+            "right": 123140,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 161620,
+            "bottom": 2050,
+            "right": 164300,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 165400,
+            "bottom": 2050,
+            "right": 169760,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 170860,
+            "bottom": 2050,
+            "right": 173540,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 176320,
+            "bottom": 2730,
+            "right": 178160,
+            "top": 2890
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 177580,
+            "bottom": 2050,
+            "right": 179420,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 180940,
+            "bottom": 2730,
+            "right": 186980,
+            "top": 2890
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 184720,
+            "bottom": 2050,
+            "right": 190760,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 191860,
+            "bottom": 2050,
+            "right": 196220,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 194800,
+            "bottom": 2730,
+            "right": 199160,
+            "top": 2890
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 197740,
+            "bottom": 2050,
+            "right": 202100,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 203200,
+            "bottom": 2050,
+            "right": 205880,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 210760,
+            "bottom": 2050,
+            "right": 213440,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 216640,
+            "bottom": 2050,
+            "right": 219320,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 222100,
+            "bottom": 2730,
+            "right": 223940,
+            "top": 2890
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 223360,
+            "bottom": 2050,
+            "right": 225200,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 228820,
+            "bottom": 2730,
+            "right": 230660,
+            "top": 2890
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 230080,
+            "bottom": 2050,
+            "right": 231920,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 235120,
+            "bottom": 2050,
+            "right": 239480,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 238060,
+            "bottom": 2730,
+            "right": 242420,
+            "top": 2890
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 241000,
+            "bottom": 2050,
+            "right": 245360,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 246460,
+            "bottom": 2050,
+            "right": 255440,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        },
+        {
+          "bbox": {
+            "left": 260320,
+            "bottom": 2050,
+            "right": 269300,
+            "top": 2210
+          },
+          "layer": "metal1",
+          "shape_count": 1,
+          "kind": "floating"
+        }
+      ]
+    }
+  ],
+  "erc_finding_count": 6,
+  "erc_status": "violations",
+  "status": "violations",
+  "coverage": {
+    "scope": "antenna",
+    "schema_version": 1,
+    "known": true,
+    "checked": [],
+    "skipped": [
+      {
+        "id": "antenna:[]",
+        "reason": "findings_only",
+        "count": 127
+      }
+    ],
+    "inapplicable": [
+      {
+        "id": "antenna:[\"gate_reference_level\"]",
+        "reason": "gate_reference_level",
+        "count": 127
+      }
+    ],
+    "unknown": [],
+    "nothing_checked": true,
+    "nothing_checked_reasons": [
+      "findings_only",
+      "gate_reference_level"
+    ]
+  },
+  "erc_coverage": {
+    "scope": "connectivity",
+    "schema_version": 1,
+    "known": true,
+    "checked": [
+      "erc.floating_gate:[\"gate0\"]",
+      "erc.floating_gate:[\"gate1\"]",
+      "erc.floating_gate:[\"gate10\"]",
+      "erc.floating_gate:[\"gate100\"]",
+      "erc.floating_gate:[\"gate101\"]",
+      "erc.floating_gate:[\"gate102\"]",
+      "erc.floating_gate:[\"gate103\"]",
+      "erc.floating_gate:[\"gate104\"]",
+      "erc.floating_gate:[\"gate105\"]",
+      "erc.floating_gate:[\"gate106\"]",
+      "erc.floating_gate:[\"gate107\"]",
+      "erc.floating_gate:[\"gate108\"]",
+      "erc.floating_gate:[\"gate109\"]",
+      "erc.floating_gate:[\"gate11\"]",
+      "erc.floating_gate:[\"gate110\"]",
+      "erc.floating_gate:[\"gate111\"]",
+      "erc.floating_gate:[\"gate112\"]",
+      "erc.floating_gate:[\"gate113\"]",
+      "erc.floating_gate:[\"gate114\"]",
+      "erc.floating_gate:[\"gate115\"]",
+      "erc.floating_gate:[\"gate116\"]",
+      "erc.floating_gate:[\"gate117\"]",
+      "erc.floating_gate:[\"gate118\"]",
+      "erc.floating_gate:[\"gate119\"]",
+      "erc.floating_gate:[\"gate12\"]",
+      "erc.floating_gate:[\"gate120\"]",
+      "erc.floating_gate:[\"gate121\"]",
+      "erc.floating_gate:[\"gate122\"]",
+      "erc.floating_gate:[\"gate123\"]",
+      "erc.floating_gate:[\"gate124\"]",
+      "erc.floating_gate:[\"gate125\"]",
+      "erc.floating_gate:[\"gate126\"]",
+      "erc.floating_gate:[\"gate13\"]",
+      "erc.floating_gate:[\"gate14\"]",
+      "erc.floating_gate:[\"gate15\"]",
+      "erc.floating_gate:[\"gate16\"]",
+      "erc.floating_gate:[\"gate17\"]",
+      "erc.floating_gate:[\"gate18\"]",
+      "erc.floating_gate:[\"gate19\"]",
+      "erc.floating_gate:[\"gate2\"]",
+      "erc.floating_gate:[\"gate20\"]",
+      "erc.floating_gate:[\"gate21\"]",
+      "erc.floating_gate:[\"gate22\"]",
+      "erc.floating_gate:[\"gate23\"]",
+      "erc.floating_gate:[\"gate24\"]",
+      "erc.floating_gate:[\"gate25\"]",
+      "erc.floating_gate:[\"gate26\"]",
+      "erc.floating_gate:[\"gate27\"]",
+      "erc.floating_gate:[\"gate28\"]",
+      "erc.floating_gate:[\"gate29\"]",
+      "erc.floating_gate:[\"gate3\"]",
+      "erc.floating_gate:[\"gate30\"]",
+      "erc.floating_gate:[\"gate31\"]",
+      "erc.floating_gate:[\"gate32\"]",
+      "erc.floating_gate:[\"gate33\"]",
+      "erc.floating_gate:[\"gate34\"]",
+      "erc.floating_gate:[\"gate35\"]",
+      "erc.floating_gate:[\"gate36\"]",
+      "erc.floating_gate:[\"gate37\"]",
+      "erc.floating_gate:[\"gate38\"]",
+      "erc.floating_gate:[\"gate39\"]",
+      "erc.floating_gate:[\"gate4\"]",
+      "erc.floating_gate:[\"gate40\"]",
+      "erc.floating_gate:[\"gate41\"]",
+      "erc.floating_gate:[\"gate42\"]",
+      "erc.floating_gate:[\"gate43\"]",
+      "erc.floating_gate:[\"gate44\"]",
+      "erc.floating_gate:[\"gate45\"]",
+      "erc.floating_gate:[\"gate46\"]",
+      "erc.floating_gate:[\"gate47\"]",
+      "erc.floating_gate:[\"gate48\"]",
+      "erc.floating_gate:[\"gate49\"]",
+      "erc.floating_gate:[\"gate5\"]",
+      "erc.floating_gate:[\"gate50\"]",
+      "erc.floating_gate:[\"gate51\"]",
+      "erc.floating_gate:[\"gate52\"]",
+      "erc.floating_gate:[\"gate53\"]",
+      "erc.floating_gate:[\"gate54\"]",
+      "erc.floating_gate:[\"gate55\"]",
+      "erc.floating_gate:[\"gate56\"]",
+      "erc.floating_gate:[\"gate57\"]",
+      "erc.floating_gate:[\"gate58\"]",
+      "erc.floating_gate:[\"gate59\"]",
+      "erc.floating_gate:[\"gate6\"]",
+      "erc.floating_gate:[\"gate60\"]",
+      "erc.floating_gate:[\"gate61\"]",
+      "erc.floating_gate:[\"gate62\"]",
+      "erc.floating_gate:[\"gate63\"]",
+      "erc.floating_gate:[\"gate64\"]",
+      "erc.floating_gate:[\"gate65\"]",
+      "erc.floating_gate:[\"gate66\"]",
+      "erc.floating_gate:[\"gate67\"]",
+      "erc.floating_gate:[\"gate68\"]",
+      "erc.floating_gate:[\"gate69\"]",
+      "erc.floating_gate:[\"gate7\"]",
+      "erc.floating_gate:[\"gate70\"]",
+      "erc.floating_gate:[\"gate71\"]",
+      "erc.floating_gate:[\"gate72\"]",
+      "erc.floating_gate:[\"gate73\"]",
+      "erc.floating_gate:[\"gate74\"]",
+      "erc.floating_gate:[\"gate75\"]",
+      "erc.floating_gate:[\"gate76\"]",
+      "erc.floating_gate:[\"gate77\"]",
+      "erc.floating_gate:[\"gate78\"]",
+      "erc.floating_gate:[\"gate79\"]",
+      "erc.floating_gate:[\"gate8\"]",
+      "erc.floating_gate:[\"gate80\"]",
+      "erc.floating_gate:[\"gate81\"]",
+      "erc.floating_gate:[\"gate82\"]",
+      "erc.floating_gate:[\"gate83\"]",
+      "erc.floating_gate:[\"gate84\"]",
+      "erc.floating_gate:[\"gate85\"]",
+      "erc.floating_gate:[\"gate86\"]",
+      "erc.floating_gate:[\"gate87\"]",
+      "erc.floating_gate:[\"gate88\"]",
+      "erc.floating_gate:[\"gate89\"]",
+      "erc.floating_gate:[\"gate9\"]",
+      "erc.floating_gate:[\"gate90\"]",
+      "erc.floating_gate:[\"gate91\"]",
+      "erc.floating_gate:[\"gate92\"]",
+      "erc.floating_gate:[\"gate93\"]",
+      "erc.floating_gate:[\"gate94\"]",
+      "erc.floating_gate:[\"gate95\"]",
+      "erc.floating_gate:[\"gate96\"]",
+      "erc.floating_gate:[\"gate97\"]",
+      "erc.floating_gate:[\"gate98\"]",
+      "erc.floating_gate:[\"gate99\"]",
+      "erc.missing_tie:[\"nwell_tie\"]",
+      "erc.missing_tie:[\"substrate_tie\"]",
+      "erc.net_connectivity:[\"VDD\"]",
+      "erc.net_connectivity:[\"VSS\"]",
+      "erc.supply_short",
+      "erc.supply_short.substrate"
+    ],
+    "skipped": [],
+    "inapplicable": [],
+    "unknown": [],
+    "nothing_checked": false,
+    "nothing_checked_reasons": [],
+    "missing_tie_checked": true,
+    "checked_by_assertion": [],
+    "checked_by_well_assertion": [
+      "erc.missing_tie:[\"substrate_tie\"]"
+    ],
+    "layers_in_stream_without_declaration": [],
+    "well_assertion_coverage": [],
+    "well_selection_coverage": []
+  },
+  "ties_disclosure": null,
+  "provenance": {
+    "klt_version": "0.10.9",
+    "klt_git_commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
+    "klt_reinstall_spec": "klayout-tools==0.10.9",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": {
+      "name": "sg13cmos5l",
+      "content_hash": "sha256:fabcfa5293acf50dcf62c6212dc74ad5af1a0830143e93a93615b0a19a63690d",
+      "released": true
+    },
+    "input": {
+      "content_hash": "sha256:2efab58faa3174609c96749727629707e8d51e4cac9655b38874f4a1cc80ccb7",
+      "role": "layout"
+    },
+    "spec": {
+      "content_hash": "sha256:aaf8dd8fa11251b51fd34e007ebee209aa755e927aa4d0e92d8452e9c91f78be"
+    },
+    "devices": [],
+    "net_exclusions": [],
+    "label_layers": [
+      {
+        "name": "metal1",
+        "label_layer": "8/25",
+        "label_text_count": 244
+      }
+    ],
+    "substrate_bodies": [
+      {
+        "kind": "substrate",
+        "id": "vsubs",
+        "ties": [
+          "substrate_tie"
+        ]
+      },
+      {
+        "kind": "well",
+        "id": "-40,1600,271780,3840",
+        "ties": [
+          "nwell_tie"
+        ]
+      }
+    ]
+  }
+}

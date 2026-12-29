@@ -26,7 +26,8 @@ The `process` block goes to the engine as it is, `output_stage_sizing`
 included: design/gen_netlists.py hands that block to its engine as
 `sizing.output_stage`, and build_config does the same, so the layouts draw
 the same device widths as the committed netlists (decision record 0008;
-issue #222). Only the selectors naming a selected cell are handed over,
+issue #222). The netlist engine validates the sizing rules against the full
+catalog. Only the selectors naming a selected cell are handed over,
 because the engine refuses a selector for a cell the config does not hold;
 so one cell per run (the census) still places every cell. The engine also
 imports its maze router (`maze.py`, the opt-in maze-routed plan), vendored
@@ -150,25 +151,15 @@ def resolve_cells(selected, catalog):
     return rows
 
 
-def resolve_sizing(stage, cells):
-    """The `sizing` object the pinned engine takes for the selected cells.
-
-    `stage` is the config's `process.output_stage_sizing`, shaped as the
-    engine's `sizing.output_stage`. The engine refuses a selector that names
-    a cell or family the config does not hold, and an empty `output_stage`
-    too, so only the selectors naming a selected cell survive; when none
-    does there is no `sizing` at all. A per-cell run (one selected cell, the
-    same config: the census) therefore places every cell, and a selector for
-    a cell that is not selected, or does not place, sizes nothing until it
-    is. A key the engine does not accept is passed through for it to refuse.
-    """
-    keep = {form: rule for form, rule in stage.items() if form not in ("cells", "families")}
+def selected_sizing(stage, cells):
+    """Keep the previously validated rules that apply to this layout selection."""
+    selected = {}
     for form, key in (("cells", "name"), ("families", "family")):
-        named = {cell[key] for cell in cells if key in cell}
-        rules = {name: rule for name, rule in stage.get(form, {}).items() if name in named}
+        names = {cell[key] for cell in cells}
+        rules = {name: rule for name, rule in stage.get(form, {}).items() if name in names}
         if rules:
-            keep[form] = rules
-    return {"output_stage": keep} if keep else None
+            selected[form] = rules
+    return selected
 
 
 def build_config(selected=None):
@@ -181,9 +172,14 @@ def build_config(selected=None):
     config = json.loads(CONFIG.read_text())
     catalog = json.loads(CATALOG.read_text()).get("cells")
     config["cells"] = resolve_cells(config.get("cells") if selected is None else selected, catalog)
-    sizing = resolve_sizing(config["process"].get("output_stage_sizing", {}), config["cells"])
-    if sizing is not None:
-        config["sizing"] = sizing
+    if "output_stage_sizing" in config["process"]:
+        stage = config["process"]["output_stage_sizing"]
+        # The netlist engine owns selector, conflict and width validation. Give
+        # it the whole catalog before excluding valid rules for unselected cells.
+        engine.gn.validate(dict(config, cells=catalog, sizing={"output_stage": stage}))
+        rules = selected_sizing(stage, config["cells"])
+        if rules:
+            config["sizing"] = {"output_stage": rules}
     return config
 
 

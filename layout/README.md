@@ -14,7 +14,7 @@ standalone cells and the 47-instance test row; the three NAND cells that
 redrew with the 1680 nm output PMOS have their own dated section. **All 39
 cells fail the PDK maximal deck**, with 2,940 violations across five rules.
 The row reports 3,588 violations, including 171 implant-spacing markers
-(`pSD.b`) seen only in abutment. [Maximal-deck counts and rule analysis](drc-lvs/maximal.md)
+(`pSD.b`) seen only in abutment. [Maximal-deck counts and rule analysis](drc-lvs/maximal.md#output-stage-redraw)
 
 The [first supply and body-tie ERC](erc/README.md) covers all 39 streams and
 an abutted row with one instance of each cell.
@@ -184,10 +184,9 @@ either order, and checks exactly that.
 netlist module by putting its own `../design` on `sys.path`, and in this tree
 that directory holds the *design* pin. Only the adapter binds the engine to
 the matching layout-side module. Run `python3 -I layout/gen_layouts.py`.
-It reads the repo's config and catalog, hands `process.output_stage_sizing`
-to the engine as `sizing.output_stage` with only the selectors that name a
-selected cell, and the per-cell census drives a copy of it from a shadow
-tree ([`census.md`](census.md), "Reproduce the census").
+It validates `process.output_stage_sizing` against the full catalog, then
+passes the applicable cell and family rules to the engine as `sizing.output_stage`.
+The per-cell census drives a copy of the adapter from a shadow tree ([`census.md`](census.md), "Reproduce the census").
 
 ## What the retarget probe established (issue #151, one cell)
 
@@ -273,4 +272,4 @@ Each of the probe's 15 rule values carries its citation in the config's
 implementation in the default deck's rule files. The config uses the documented
 values. The maximal deck reported zero for all four on the 39 standalone
 cells and the test row. Its failing rules are listed in the
-[maximal-deck census](drc-lvs/maximal.md).
+[maximal-deck census](drc-lvs/maximal.md#output-stage-redraw).

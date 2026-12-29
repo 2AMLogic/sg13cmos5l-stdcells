@@ -1,20 +1,18 @@
 """Run the supply and body-tie ERC on the committed cells and one abutted row.
 
-Invoke via layout/erc/run.sh. Writes the unedited JSON output of `klt erc` (and,
-for the body-net comparison, `klt lvs`) beside this script, plus a summary of
-the `klt extract` nets under the unlabelled bars.
+Invoke via layout/erc/run.sh --output-stage. Compare the fresh ERC, LVS and
+extraction reports to the published records for the redrawn streams.
 """
 
 import hashlib
 import json
 import subprocess
+import tempfile
 from pathlib import Path
 
 from klayout import db
 
 HERE = Path("layout/erc")
-CONTROLS = HERE / "controls"
-SCRATCH = HERE / ".cache"
 GDS = Path("layout/gds")
 SPEC = HERE / "sg13cmos5l-supply.json"
 LAYERS = json.loads(Path("layout/sg13cmos5l-cells.config.json").read_text())["layout"]["layers"]
@@ -41,9 +39,9 @@ def check_toolchain():
             raise SystemExit(f"Missing klt {command}, install {pin['install_spec']} via run.sh")
 
 
-def run(command, *args):
+def run(command, *args, cwd=None):
     """Exit 3 (violations, mismatch) and 4 (findings-only erc) are evidence only if status agrees."""
-    proc = subprocess.run(["klt", command, *args, "--format", "json"], check=False, stdout=subprocess.PIPE)
+    proc = subprocess.run(["klt", command, *args, "--format", "json"], check=False, stdout=subprocess.PIPE, cwd=cwd)
     if proc.returncode not in (0, 3, 4):
         proc.check_returncode()
     report = json.loads(proc.stdout)
@@ -53,14 +51,14 @@ def run(command, *args):
     return proc.stdout, report
 
 
-def record(command, path, *args):
-    output, report = run(command, *args)
+def record(command, path, *args, cwd=None):
+    output, report = run(command, *args, cwd=cwd)
     path.write_bytes(output)
     print(path, report["erc_status"] if command == "erc" else report["status"], flush=True)
 
 
-def erc(layout, top, spec, output):
-    record("erc", output, str(layout), str(spec), "--top", top, *ERC_FLAGS)
+def erc(layout, top, spec, output, cwd=None):
+    record("erc", output, str(layout), str(spec), "--top", top, *ERC_FLAGS, cwd=cwd)
 
 
 def write_gds(layout, path):
@@ -83,7 +81,7 @@ def read_cell(name):
     return layout, layout.top_cell()
 
 
-def build_row(names):
+def build_row(names, scratch):
     layout = db.Layout()
     row = layout.create_cell("row")
     x = 0
@@ -96,12 +94,12 @@ def build_row(names):
         row.insert(db.CellInstArray(cell.cell_index(), db.Trans(x, 0)))
         offsets[name] = (x, x + rails.width())
         x += rails.width()
-    path = SCRATCH / "row.gds"
+    path = scratch / "row.gds"
     write_gds(layout, path)
     return path, offsets
 
 
-def no_well_tap():
+def no_well_tap(scratch, controls):
     layout, top = read_cell("s5l_inv_1")
     contacts = top.shapes(layout.layer(*LAYERS["cont"]))
     # Both well-tap contacts sit above y = 3300 nm; nothing else does.
@@ -109,20 +107,20 @@ def no_well_tap():
     assert len(removed) == 2, removed
     for shape in removed:
         contacts.erase(shape)
-    path = SCRATCH / "no-well-tap.gds"
+    path = scratch / "no-well-tap.gds"
     write_gds(layout, path)
-    erc(path, "s5l_inv_1", SPEC, CONTROLS / "s5l_inv_1.no-well-tap.json")
+    erc(path, "s5l_inv_1", SPEC, controls / "s5l_inv_1.no-well-tap.json")
 
 
-def cut_vdd():
+def cut_vdd(scratch, controls):
     layout, top = read_cell("s5l_inv_1")
     metal = layout.layer(*LAYERS["metal1"])
     severed = db.Region(top.shapes(metal)) - db.Region(db.Box(1050, 3100, 1150, 3600))
     top.shapes(metal).clear()
     top.shapes(metal).insert(severed)
-    path = SCRATCH / "cut-vdd.gds"
+    path = scratch / "cut-vdd.gds"
     write_gds(layout, path)
-    erc(path, "s5l_inv_1", SPEC, CONTROLS / "s5l_inv_1.cut-vdd.json")
+    erc(path, "s5l_inv_1", SPEC, controls / "s5l_inv_1.cut-vdd.json")
 
 
 def ungated(spec):
@@ -153,28 +151,32 @@ def enclosing_substrate_boxes(row_path):
     return boxes
 
 
-def row_controls(row_path):
-    ungated_spec = SCRATCH / "row.ungated.json"
-    write_spec(ungated_spec, "Control: the committed spec without the routing-channel carve-out.", ungated)
-    erc(row_path, "row", ungated_spec, CONTROLS / "row.ungated.json")
+def row_controls(row_path, replay_root, controls):
+    # klt includes the literal spec argument in its JSON. Recreate the original
+    # relative names inside this invocation's private directory.
+    scratch = HERE / ".cache"
+    (replay_root / scratch).mkdir(parents=True)
+    ungated_spec = scratch / "row.ungated.json"
+    write_spec(replay_root / ungated_spec, "Control: the committed spec without the routing-channel carve-out.", ungated)
+    erc(row_path, "row", ungated_spec, controls / "row.ungated.json", cwd=replay_root)
 
     def assert_substrate(spec):
         substrate_tie = next(tie for tie in spec["ties"] if tie["name"] == "substrate_tie")
         del substrate_tie["well_complement_of"]
         substrate_tie["well_boxes"] = enclosing_substrate_boxes(row_path)
 
-    enclosing_spec = SCRATCH / "row.enclosing-substrate.json"
+    enclosing_spec = scratch / "row.enclosing-substrate.json"
     write_spec(
-        enclosing_spec,
+        replay_root / enclosing_spec,
         "Control: the substrate is asserted to continue 1 um beyond the row (klt erc docs, 'A row boundary that clips the substrate complement').",
         assert_substrate,
     )
-    erc(row_path, "row", enclosing_spec, CONTROLS / "row.enclosing-substrate.json")
+    erc(row_path, "row", enclosing_spec, controls / "row.enclosing-substrate.json", cwd=replay_root)
 
 
-def bar_nets(offsets):
+def bar_nets(offsets, controls):
     """Extract the net under the centre of each bar the ungated row control lists."""
-    ungated_report = json.loads((CONTROLS / "row.ungated.json").read_text())
+    ungated_report = json.loads((controls / "row.ungated.json").read_text())
     # VDD and VSS both claim metal1, so each lists the same islands: take VDD's.
     finding = next(f for f in ungated_report["erc_findings"] if f["rule"] == "erc.unlabelled_conductor" and f["net"] == "VDD")
     probes = {}
@@ -195,7 +197,7 @@ def bar_nets(offsets):
             assert probe["found"], (name, probe)
             net = nets[probe["net"]]
             bars.append({"cell": name, "cell_bbox_nm": box, "probe_um": [x, y], "net": probe["net"], "pin": net["pin"], "device_count": net["device_count"], "label_count": len(net["label_positions_um"])})
-    path = CONTROLS / "row.bar-nets.json"
+    path = controls / "row.bar-nets.json"
     provenance = {key: report["provenance"][key] for key in ("klt_version", "klayout_version", "deck")}
     inputs = {name: hashlib.sha256((GDS / f"{name}.gds").read_bytes()).hexdigest() for name in sorted(probes)}
     lines = ",\n".join(f"    {json.dumps(bar)}" for bar in bars)
@@ -204,30 +206,48 @@ def bar_nets(offsets):
     print(path, len(bars), flush=True)
 
 
-def lvs_controls():
+def lvs_controls(controls):
     # The deck names Metal1's label role metal0; metal1 is Metal2.
     name = "s5l_inv_1"
     for role in ("metal0", "metal1"):
         request = json.loads(json.dumps(LVS_REQUEST))
         request["layout"].update(file=str(GDS / f"{name}.gds"), top=name, label_layers={role: LAYERS["metal1_label"]})
         request["reference"]["netlist"] = f"design/netlists/{name}.spice"
-        record("lvs", CONTROLS / "lvs" / f"{role}.json", json.dumps(request))
+        record("lvs", controls / "lvs" / f"{role}.json", json.dumps(request))
+
+
+def generate(output, scratch):
+    controls = output / "controls"
+    for directory in (output / "cells", controls / "lvs", scratch):
+        directory.mkdir(parents=True, exist_ok=True)
+    names = (HERE / "cells.txt").read_text().splitlines()
+    for name in names:
+        erc(GDS / f"{name}.gds", name, SPEC, output / f"cells/{name}.json")
+    row_path, offsets = build_row(names, scratch)
+    erc(row_path, "row", SPEC, output / "row.json")
+    no_well_tap(scratch, controls)
+    cut_vdd(scratch, controls)
+    row_controls(row_path, scratch, controls)
+    bar_nets(offsets, controls)
+    lvs_controls(controls)
 
 
 def main():
     check_toolchain()
-    for directory in (HERE / "cells", CONTROLS / "lvs", SCRATCH):
-        directory.mkdir(parents=True, exist_ok=True)
-    names = (HERE / "cells.txt").read_text().splitlines()
-    for name in names:
-        erc(GDS / f"{name}.gds", name, SPEC, HERE / f"cells/{name}.json")
-    row_path, offsets = build_row(names)
-    erc(row_path, "row", SPEC, HERE / "row.json")
-    no_well_tap()
-    cut_vdd()
-    row_controls(row_path)
-    bar_nets(offsets)
-    lvs_controls()
+    baseline = [HERE / "row.json", *(HERE / "cells").glob("*.json"), *(HERE / "controls").rglob("*.json")]
+    expected = {path.relative_to(HERE): path for path in baseline}
+    redraw = HERE / "output-stage"
+    expected.update((path.relative_to(redraw), path) for path in redraw.rglob("*.json"))
+    with tempfile.TemporaryDirectory() as tmp:
+        output = Path(tmp) / "reports"
+        generate(output, Path(tmp) / "scratch")
+        actual = {path.relative_to(output) for path in output.rglob("*.json")}
+        if actual != expected.keys():
+            raise SystemExit(f"ERC report set differs: {sorted(actual ^ expected.keys())}")
+        for name, published in expected.items():
+            if (output / name).read_bytes() != published.read_bytes():
+                raise SystemExit(f"ERC replay differs from {published}")
+    print(f"Reproduced {len(expected)} ERC census reports")
 
 
 if __name__ == "__main__":
