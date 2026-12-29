@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import re
 import shutil
 import sys
@@ -50,6 +51,8 @@ RECORD_CATALOG = "cells.json"
 #: The TT Liberty characterized before the NAND output PMOS was resized to
 #: 1680 nm; a report made from it says so (re-characterizing is issue #220).
 PRE_RESIZE_TT_LIBERTY = "5b80e2acda6e43356fdbe0fc8ae7ed9f95c26a77363d429bb45f95642acc6843"
+#: The project LEF redrawn with that resize.
+REDRAWN_LEF = "eea21acaa91c882cd0312432c71c0705260aec2d0f5a2ee653173ea951269304"
 #: The proof description of the committed schema 2 record, written before the
 #: shared runner recorded a verdict per output (schema 3 uses its own).
 LEGACY_PROOF = ("Yosys miter of each mapped netlist against the elaborated RTL; the whole miter is "
@@ -229,10 +232,14 @@ def energy_setup(b: dict) -> list[str]:
     ]
     liberties = {d["legs"]["project"]["liberty"]["sha256"] for d in b["designs"].values()}
     if PRE_RESIZE_TT_LIBERTY in liberties:
+        lefs = {e["sha256"] for d in b["designs"].values() for e in d["legs"]["project"]["lef"]}
+        area = (("The LEF (and so", "the area) is the redrawn one; delay and energy of those three cells are not (#220).")
+                if lefs == {REDRAWN_LEF} else
+                ("Area comes from", "the recorded LEF; delay and energy of those three cells predate the resize (#220)."))
         lines += [
             "- **Stale project timing and power data:** the project TT Liberty used for delay and energy",
-            "  predates the 1680 nm resize of `s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1`. The LEF (and so",
-            "  the area) is the redrawn one; delay and energy of those three cells are not (#220).",
+            f"  predates the 1680 nm resize of `s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1`. {area[0]}",
+            f"  {area[1]}",
         ]
     return lines
 
@@ -440,6 +447,25 @@ def check_legacy_additions(summary: dict) -> list[str]:
     return problems
 
 
+def check_saved_config(path: Path) -> list[str]:
+    """The runner's configuration rules that need no file but `path` itself.
+
+    The runner also opens each design's RTL. Every RTL path is made to resolve to
+    a non-file here, and the resulting complaint is the one dropped.
+    """
+    read = shared._read
+    shared._read = lambda configured, project: Path(os.devnull)
+    try:
+        shared.load_config(path)
+    except SystemExit as error:
+        header, *found = str(error).split("\n  ")
+        kept = [p for p in found if not (p.startswith("design ") and p.endswith(" is not a file"))]
+        return [f"config.json: {p}" for p in kept] if found else [header]
+    finally:
+        shared._read = read
+    return []
+
+
 def check_replayed(record: Path, summary: dict) -> list[str]:
     """The shared checks against the recorded inputs, which need the PDK."""
     with replay_project(record.resolve(), summary) as project:
@@ -457,6 +483,9 @@ def check_record(record: Path, record_local: bool = False) -> list[str]:
     checker), so later changes to the library views do not fail an old record.
     """
     try:
+        # Before the first read: nothing under the record may lead outside it.
+        if links := shared.record_links(record):
+            return links
         summary = json.loads((record / "benchmark.json").read_text())
         if record_local and summary.get("schema_version") == shared.LEGACY_SCHEMA_VERSION:
             return ["a schema 2 record cannot be checked record-local: its output names need the RTL"]
@@ -469,12 +498,11 @@ def check_record(record: Path, record_local: bool = False) -> list[str]:
             return [f"catalog: the record's {RECORD_CATALOG} is missing{hint}"]
         problems = (shared.check_record(record, record_local=True) if record_local
                     else check_replayed(record, summary))
+        # A full check loads the configuration, and so validates it; record-local must ask.
+        if not problems and record_local:
+            problems = check_saved_config(record / "config.json")
         if problems:
             return problems
-
-        # The shared checker matched the designs to config.json. Both can be empty in local mode.
-        if not summary["designs"]:
-            return ["benchmark.json: a comparison must contain at least one design"]
 
         # A full check also requires the recorded digest to still be that of design/cells.json.
         catalog = kept if record_local else CATALOG

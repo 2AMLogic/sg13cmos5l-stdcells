@@ -154,13 +154,55 @@ class Report(unittest.TestCase):
 class CommittedRecords(unittest.TestCase):
     RECORDS = rb.ROOT / "flow/benchmark/records"
 
-    def test_energy_record_checks_without_the_pdk_or_any_tool(self):
-        record = self.RECORDS / "20261229-b320b4f"
+    def assert_publication(self, record):
+        """What `20261229-b320b4f` publishes, beyond being a self-consistent record."""
+        self.assertEqual(shared.record_links(record), [])
         designs = json.loads((record / "benchmark.json").read_text())["designs"]
         self.assertEqual(set(designs), {"add16", "mult8x8", "ctrl"})
-        expected_legs = {"project", "pdk_general", "pdk_restricted", "pdk_control"}
+        pairs = {"project/pdk_general", "project/pdk_restricted", "pdk_general/pdk_restricted",
+                 "pdk_control/pdk_general"}
         for top, design in designs.items():
-            self.assertEqual(set(design["legs"]), expected_legs, top)
+            self.assertEqual(set(design["legs"]), {"project", "pdk_general", "pdk_restricted", "pdk_control"}, top)
+            self.assertEqual(set(design["ratios"]), pairs, top)
+            for pair, ratios in design["ratios"].items():
+                self.assertEqual(set(ratios), {"area", "delay", "energy"}, f"{top} {pair}")
+            self.assertEqual(design["ratios"]["pdk_control/pdk_general"],
+                             {"area": 1.0, "delay": 1.0, "energy": 1.0}, top)
+
+    def test_publication_requires_every_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = pathlib.Path(tmp) / "record"
+            shutil.copytree(self.RECORDS / "20261229-b320b4f", record)
+            config = json.loads((record / "config.json").read_text())
+            config["comparisons"] = [["pdk_control", "pdk_general"]]
+            (record / "config.json").write_text(json.dumps(config))
+            summary = json.loads((record / "benchmark.json").read_text())
+            summary["settings"]["comparisons"] = config["comparisons"]
+            summary["config"]["sha256"] = shared.sha256(record / "config.json")
+            for design in summary["designs"].values():
+                for key in ("ratios", "family_deltas_um2"):
+                    design[key] = {"pdk_control/pdk_general": design[key]["pdk_control/pdk_general"]}
+            (record / "benchmark.json").write_text(json.dumps(summary, sort_keys=True))
+            (record / "RECORD.md").write_text(rb.render(json.loads((record / "benchmark.json").read_text())))
+            self.assertEqual(rb.check_record(record, record_local=True), [])
+            with self.assertRaisesRegex(AssertionError, "project/pdk_general"):
+                self.assert_publication(record)
+
+    def test_a_linked_summary_is_rejected_before_it_is_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = pathlib.Path(tmp) / "record"
+            record.mkdir()
+            outside = pathlib.Path(tmp) / "outside.json"
+            outside.write_text("not JSON")
+            (record / "benchmark.json").symlink_to(outside)
+            for local in (True, False):
+                with self.subTest(record_local=local):
+                    self.assertEqual(rb.check_record(record, record_local=local),
+                                     ["benchmark.json is a symbolic link; a record holds its own files"])
+
+    def test_energy_record_checks_without_the_pdk_or_any_tool(self):
+        record = self.RECORDS / "20261229-b320b4f"
+        self.assert_publication(record)
         forbidden = AssertionError("record-local checking reached outside the record")
         with mock.patch.dict(os.environ), \
                 mock.patch.object(shared, "find_pdk", side_effect=forbidden), \
@@ -169,9 +211,6 @@ class CommittedRecords(unittest.TestCase):
             os.environ.pop("PDK_ROOT", None)
             self.assertEqual(rb.check_record(record, record_local=True), [])
             self.assertEqual(rb.main(["--record", str(record), "--check", "--record-local"]), 0)
-        for design in designs.values():
-            control = design["ratios"]["pdk_control/pdk_general"]
-            self.assertEqual(control, {"area": 1.0, "delay": 1.0, "energy": 1.0})
 
     def test_record_local_requires_at_least_one_design(self):
         published = self.RECORDS / "20261229-b320b4f"
@@ -191,8 +230,10 @@ class CommittedRecords(unittest.TestCase):
                     shutil.copytree(published / top, record / top)
 
                 problems = rb.check_record(record, record_local=True)
-                expected = [] if tops else ["benchmark.json: a comparison must contain at least one design"]
-                self.assertEqual(problems, expected)
+                if tops:
+                    self.assertEqual(problems, [])
+                else:
+                    self.assertIn("designs must be a non-empty list", "\n".join(problems))
 
     def test_earlier_reports_render_as_published(self):
         for name in ("20261228-6993baa", "20261228-0770e09"):
@@ -523,6 +564,36 @@ class SavedEvidence(unittest.TestCase):
             self.assertEqual(rb.main(args), 1)
         self.assertIn("run --check without --record-local", errors.getvalue())
 
+    def test_both_modes_refuse_configurations_the_runner_would_not_run(self):
+        config_path = self.record / "config.json"
+        original, summary = config_path.read_text(), json.dumps(self.summary)
+
+        def no_comparisons(config, b):
+            config["comparisons"] = b["settings"]["comparisons"] = []
+            for design in b["designs"].values():
+                design["ratios"] = design["family_deltas_um2"] = {}
+
+        def duplicate_design(config, b):
+            config["designs"] *= 2
+
+        def negative_seed(config, b):
+            config.setdefault("stimulus", {})["seed"] = -1
+            b["settings"]["stimulus"]["seed"] = -1
+            for design in b["designs"].values():
+                design["stimulus"]["seed"] = -1
+
+        for mutate, message in ((no_comparisons, "comparisons must name at least one"),
+                                (duplicate_design, "two designs share the top name add16"),
+                                (negative_seed, "stimulus may only set seed")):
+            config, self.summary = json.loads(original), json.loads(summary)
+            mutate(config, self.summary)
+            config_path.write_text(json.dumps(config))
+            self.summary["config"]["sha256"] = shared.sha256(config_path)
+            self.save_summary()
+            for local in (True, False):
+                with self.subTest(mutate.__name__, record_local=local):
+                    self.assertIn(message, "\n".join(rb.check_record(self.record, record_local=local)))
+
     def test_rejects_an_energy_definition_other_than_the_runners(self):
         self.summary["settings"]["energy"] = dict(
             self.summary["settings"]["energy"], derivation="energy excludes internal and leakage power")
@@ -543,6 +614,10 @@ class SavedEvidence(unittest.TestCase):
         digest = self.summary["designs"]["add16"]["legs"]["project"]["liberty"]["sha256"]
         with mock.patch.object(rb, "PRE_RESIZE_TT_LIBERTY", digest):
             self.assertIn(note, rb.render(self.summary))
+            self.assertNotIn("redrawn", rb.render(self.summary))
+            lef = self.summary["designs"]["add16"]["legs"]["project"]["lef"][0]["sha256"]
+            with mock.patch.object(rb, "REDRAWN_LEF", lef):
+                self.assertIn("is the redrawn one", rb.render(self.summary))
 
     def test_rejects_edited_report(self):
         path = self.record / "RECORD.md"

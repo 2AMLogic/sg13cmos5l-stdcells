@@ -39,7 +39,8 @@ elaborate its output names).
 directory (with the catalog copy `cells.json` in it), re-hashes its artifacts
 and recomputes the figures from them. It does **not** open the Liberty, LEF or
 RTL inputs, so it does not re-derive cell selection or cell areas, and it keeps
-passing when a live view changes later. It does not apply to schema 2, or to
+passing when a live view changes later. The saved `config.json` must still
+meet the runner's own configuration rules. It does not apply to schema 2, or to
 a schema 3 record without the `cells.json` copy (the `20261228-*` records):
 check those with the full `--check`.
 
