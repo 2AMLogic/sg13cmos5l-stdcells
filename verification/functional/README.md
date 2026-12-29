@@ -149,7 +149,37 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
 - `records/functional.tt.json` — per-cell, per-vector pass/fail (356 checks, 40/40 pass).
 - `records/archive/` — the netlists the three `records/*.report.json` sweeps simulated, each report's complete `environment.netlist_closure` at its recorded path under `archive/<snapshot>/`, listed in `archive/index.json` with the report's own sha256. `scripts/check_signoff.sh` verifies every report against it before grading, then against the live netlists; a new report is committed with `python3 -I scripts/archive_sim_report.py <report>`. The procedure, and what a netlist change does to the old reports, is in [`manifests/README.md`](../../manifests/README.md#functional-reports-and-their-archived-netlists).
 
-Reproduce: `source .cache/env.sh; klt sim verification/functional/tt.request.json --backend local -o <out> --report-out verification/functional/records/tt.report.json; python3 verification/functional/compare.py --report verification/functional/records/tt.report.json --out verification/functional/records/functional.tt.json; verification/functional/test_functional.sh`
+### Which revision to run
+
+The committed `klt sim` reports predate the output-PMOS resize of
+`s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1`
+([decision record 0008](../../spec/decision-records/0008-item-5-margin-gap.md)),
+and the decks include the live netlists. **Run the "Reproduce" commands in this
+file only in a pre-resize checkout**; in this tree they would put results for a
+different circuit in the historical reports' files. From the repo root:
+
+```
+source .cache/env.sh    # absolute paths, so it stays valid after the cd
+git worktree add --detach .cache/pre-resize 2bcf44d3210eab8cd4dab2e3cf3505882450a7eb
+cd .cache/pre-resize
+```
+
+For the **current design**, stay in this tree and write to fresh paths (the
+other two multi-corner requests are run like `corners`):
+
+```
+source .cache/env.sh
+mkdir -p .cache/current
+klt sim verification/functional/corners.request.json --backend batch \
+    --wait-for-capacity 600 -o "$PWD/.cache/current/corners" \
+    --report-out .cache/current/corners.report.json
+klt sim verification/functional/tt.request.json --backend local \
+    -o "$PWD/.cache/current/tt" --report-out .cache/current/tt.report.json
+python3 verification/functional/compare.py --report .cache/current/tt.report.json \
+    --out .cache/current/functional.tt.json
+```
+
+Reproduce (pre-resize checkout): `klt sim verification/functional/tt.request.json --backend local -o <out> --report-out verification/functional/records/tt.report.json; python3 verification/functional/compare.py --report verification/functional/records/tt.report.json --out verification/functional/records/functional.tt.json; verification/functional/test_functional.sh`
 — the `compare.py` call is the regeneration step for the new report, and
 `test_functional.sh` then verifies what it wrote. To check the committed
 records without a new sim, run `test_functional.sh` alone.
@@ -254,10 +284,10 @@ Two things #87 will need, found while grading:
   report. Narrowing the gap needs either a ratified delay budget or a grid
   change — both decision records, and neither is this issue's to make.
 
-Reproduce (multi-corner ⇒ batch fleet, never a hand-launched local grid):
+Reproduce in the [pre-resize checkout](#which-revision-to-run) (multi-corner ⇒
+batch fleet, never a hand-launched local grid):
 
 ```
-source .cache/env.sh
 klt sim verification/functional/corners.request.json --backend batch \
     --wait-for-capacity 600 \
     --report-out verification/functional/records/corners.report.json
@@ -425,10 +455,10 @@ The 76 single-state arcs are unchanged by construction and are not listed;
 their values are `corners.report.json`'s, inside the ≤ 0.2 ps numerical
 spread above.
 
-Reproduce (multi-corner ⇒ batch fleet, never a hand-launched local grid):
+Reproduce in the [pre-resize checkout](#which-revision-to-run) (multi-corner ⇒
+batch fleet, never a hand-launched local grid):
 
 ```
-source .cache/env.sh
 klt sim verification/functional/corner_states.request.json --backend batch \
     --wait-for-capacity 600 \
     --report-out verification/functional/records/corner_states.report.json

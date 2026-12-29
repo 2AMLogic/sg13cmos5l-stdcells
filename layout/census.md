@@ -9,6 +9,27 @@ relate to the generator. T1 item 2 remains `unmet` in every section. The
 [2026-12-25 DRC and LVS census](drc-lvs/README.md) follows up on the 35
 placed cells and the question about finger counts below.
 
+## Netlist widths ahead of the layouts (temporary, until #222)
+
+Added 2026-12-29 (issue #219); this note is not a census run. The design
+netlist pin is now `b53b797f7040`, and `design/netlists/` carries
+[decision record 0008](../spec/decision-records/0008-item-5-margin-gap.md)'s
+output PMOS sizing, which the layouts do not draw yet. The layout pin and the
+committed GDS are unchanged. Ten devices differ in width and finger count:
+
+| Cell | Devices | Committed SPICE | Drawn |
+|---|---|---|---|
+| `s5l_nand3_1` | XMP0, XMP1, XMP2 | `w=1680n ng=2` | `w=1120n ng=1` |
+| `s5l_nand3b_1` | XMP1, XMP2, XMP3 | `w=1680n ng=2` | `w=1120n ng=1` |
+| `s5l_nand4_1` | XMP0, XMP1, XMP2, XMP3 | `w=1680n ng=2` | `w=1120n ng=1` |
+
+The LVS reports of these three cells under [`drc-lvs/`](drc-lvs/README.md)
+were run against the netlists from before the resize, so they say nothing
+about the resized netlists. #222 redraws the cells, re-runs the reports and
+removes this note and the matching test exceptions. Where a dated section
+below compares the layouts with "the committed SPICE" or names `73c8294b`, it
+means the netlists of that date.
+
 ## 2026-12-27 · upstream `304a877` places 39 of 40
 
 The upstream layout and netlist generators at

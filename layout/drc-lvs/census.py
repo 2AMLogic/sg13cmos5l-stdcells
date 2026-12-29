@@ -1,7 +1,8 @@
-"""Run the curated deck on committed cells. Invoke via layout/drc-lvs/run.sh."""
+"""Run the curated deck on the working tree. Invoke via layout/drc-lvs/run.sh --current."""
 
 import json
 import subprocess
+import tempfile
 from pathlib import Path
 
 try:
@@ -12,7 +13,6 @@ except ImportError:  # test_census.py imports this file offline for the row plac
 ROOT = Path(__file__).resolve().parents[2]
 # klt records the paths it is given, so these stay relative to the repo root (run.sh cds there).
 HERE = Path("layout/drc-lvs")
-CONTROLS = HERE / "controls"
 SCRATCH = HERE / ".cache"
 GDS = Path("layout/gds")
 SPICE = Path("design/netlists")
@@ -115,50 +115,54 @@ def row39(names, added):
     return row
 
 
-def negative_controls():
+def negative_controls(controls):
     name = "s5l_inv_1"
     layout = db.Layout()
     layout.read(str(GDS / f"{name}.gds"))
     # Leave a 100 nm gap to Y's right edge at x = 920 nm.
     metal = layout.layer(*LAYERS["metal1"])
     layout.top_cell().shapes(metal).insert(db.DBox(1.020, 1.000, 1.180, 1.160))
-    write_gds(layout, SCRATCH / "spacing.gds")
-    drc(SCRATCH / "spacing.gds", name, CONTROLS / "spacing.json")
-    width_control(name, CONTROLS / "width.json")
+    write_gds(layout, controls / "spacing.gds")
+    drc(controls / "spacing.gds", name, controls / "spacing.json")
+    width_control(name, controls / "width.json")
 
 
 def width_control(name, output):
     original = (SPICE / f"{name}.spice").read_bytes()
-    width = SCRATCH / f"{name}.width.spice"
+    width = output.with_suffix(".spice")
     width.write_bytes(original.replace(b"w=740n", b"w=940n", 1))
     lvs(name, width, output)
 
 
-def finger_controls(name):
+def finger_controls(name, controls):
     original = SPICE / f"{name}.spice"
-    variant = CONTROLS / f"{name}.ng2.spice"
+    variant = controls / f"{name}.ng2.spice"
     variant.write_bytes(original.read_bytes().replace(b"w=1120n l=130n ng=1", b"w=1120n l=130n ng=2"))
     # The census already supplies the original with combining enabled.
-    lvs(name, variant, CONTROLS / f"{name}.ng2.json")
-    lvs(name, original, CONTROLS / f"{name}.uncombined.json", combine=False)
-    lvs(name, variant, CONTROLS / f"{name}.ng2.uncombined.json", combine=False)
+    lvs(name, variant, controls / f"{name}.ng2.json")
+    lvs(name, original, controls / f"{name}.uncombined.json", combine=False)
+    lvs(name, variant, controls / f"{name}.ng2.uncombined.json", combine=False)
 
 
 def main():
     check_toolchain()
-    for directory in (HERE / "drc", HERE / "lvs", CONTROLS, SCRATCH):
-        directory.mkdir(exist_ok=True)
+    SCRATCH.mkdir(exist_ok=True)
+    output = Path(tempfile.mkdtemp(prefix="current-", dir=SCRATCH))
+    print(f"Current census output: {output}", flush=True)
+    controls = output / "controls"
+    for directory in (output / "drc", output / "lvs", controls):
+        directory.mkdir()
     names = (HERE / "cells.txt").read_text().splitlines()
     added = (HERE / "added.txt").read_text().splitlines()
     for name in names + added:
-        drc(GDS / f"{name}.gds", name, HERE / f"drc/{name}.json")
-        lvs(name, SPICE / f"{name}.spice", HERE / f"lvs/{name}.json")
-    abut([(name, False) for name in names], SCRATCH / "row.gds", CONTROLS / "row.json")
-    abut(row39(names, added), SCRATCH / "row39.gds", CONTROLS / "row39.json")
-    negative_controls()
-    width_control("s5l_mux2_1", CONTROLS / "s5l_mux2_1.width.json")
-    finger_controls("s5l_inv_1")
-    finger_controls("s5l_nand2_1")
+        drc(GDS / f"{name}.gds", name, output / f"drc/{name}.json")
+        lvs(name, SPICE / f"{name}.spice", output / f"lvs/{name}.json")
+    abut([(name, False) for name in names], controls / "row.gds", controls / "row.json")
+    abut(row39(names, added), controls / "row39.gds", controls / "row39.json")
+    negative_controls(controls)
+    width_control("s5l_mux2_1", controls / "s5l_mux2_1.width.json")
+    finger_controls("s5l_inv_1", controls)
+    finger_controls("s5l_nand2_1", controls)
 
 
 if __name__ == "__main__":

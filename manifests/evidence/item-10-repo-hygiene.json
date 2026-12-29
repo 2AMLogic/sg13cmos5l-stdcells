@@ -55,7 +55,7 @@
         "role": "hygiene",
         "path": "scripts/check_design_rtl.sh",
         "passed": true,
-        "content_hash": "sha256:93bef140806eb8d9132838bab12d2a193e1018488e4a70e8dc49d23fdfc69222"
+        "content_hash": "sha256:64c1f4f5b699cc93fcfa9f7f83a237cdc02b9ff305355d789eeb0ceb2eee75b9"
       },
       {
         "check": "present",

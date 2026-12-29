@@ -908,13 +908,13 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:b330295419bb1cfd162fd482370650dbcc7a1498fce0f0a960ee13b60c090869",
+        "content_hash": "sha256:f449334e169da587ee1c83dd6844066e77e4fec93126478ae156aa224842e3c7",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
           "t1_item": 1,
           "path": null,
-          "content_hash": "sha256:b330295419bb1cfd162fd482370650dbcc7a1498fce0f0a960ee13b60c090869",
+          "content_hash": "sha256:f449334e169da587ee1c83dd6844066e77e4fec93126478ae156aa224842e3c7",
           "input_verified": true,
           "members": [
             {
@@ -930,7 +930,7 @@
                 "path": "design/gen_netlists.py",
                 "scope": "repo"
               },
-              "content_hash": "sha256:279da14eb2f8e96634763e6d6177cfedc6b8f571b2dacfc953a3ac3e282bea43",
+              "content_hash": "sha256:1f0e762cf09c6810a2610f2bc8c4cdb1b8bfde7577ef499e3e5787097e514b49",
               "status": "verified"
             },
             {
@@ -1130,7 +1130,7 @@
                 "path": "design/netlists/s5l_nand3_1.spice",
                 "scope": "repo"
               },
-              "content_hash": "sha256:f943859b8efcf4d84fe9a381382c76b6a910c68addde2a5f778ff85bf046e65b",
+              "content_hash": "sha256:9b49f7140107c00737dc9e5c849cb3f49ad4d8df704a281ef4f6bbe8ca6c2be7",
               "status": "verified"
             },
             {
@@ -1138,7 +1138,7 @@
                 "path": "design/netlists/s5l_nand3b_1.spice",
                 "scope": "repo"
               },
-              "content_hash": "sha256:e67025953aba0d58327f5e6342a5101c0beb9789334285192948fdb68f7c9954",
+              "content_hash": "sha256:af65a961b283760e8b34a6548cfb0c5425e245cea041acc1a04c7a07e1b0c30a",
               "status": "verified"
             },
             {
@@ -1146,7 +1146,7 @@
                 "path": "design/netlists/s5l_nand4_1.spice",
                 "scope": "repo"
               },
-              "content_hash": "sha256:a9dd2f5984c5fc026a6dc7a23aebd20356e9f950323a0232261f361385260eca",
+              "content_hash": "sha256:d01dd7e3d419a2fece390728d1c683968b5dc2d8dbfbe6adae9ab2b266e14e49",
               "status": "verified"
             },
             {
@@ -1596,7 +1596,8 @@
             "producer": "klt signoff --attest",
             "inventory_schema_version": 1,
             "check_count": 163,
-            "passed_count": 163
+            "passed_count": 163,
+            "description": "T1 item 1 (design sources), full-custom digital sub-case: the ratified 40-cell catalog (design/cells.json) and the two generators that derive from it (design/gen_netlists.py, which merges the catalog with the process sizing of layout/sg13cmos5l-cells.config.json and drives the pinned upstream generator layout/vendor/sg13g2-stdcells/design/gen_netlists.py (reuse.lock.json, decision record 0006) for the SG13CMOS5L transistor-level netlists; rtl/gen_models.py for the functional Verilog models, which imports the shared Liberty-function parser that same pinned generator carries), plus every derived file. Each derived entry declares its generator's own --check as the freshness check (it rewrites nothing). No schematic capture and no synthesis step: the cells are generated, not hand-drawn."
           }
         }
       }
@@ -1800,17 +1801,17 @@
               {
                 "path": "design/netlists/s5l_nand3_1.spice",
                 "recorded": "f7c049bc4815006dd0c47b252d6dead4efee826af171a721ddc355a88b0f35f4",
-                "actual": "f943859b8efcf4d84fe9a381382c76b6a910c68addde2a5f778ff85bf046e65b"
+                "actual": "9b49f7140107c00737dc9e5c849cb3f49ad4d8df704a281ef4f6bbe8ca6c2be7"
               },
               {
                 "path": "design/netlists/s5l_nand3b_1.spice",
                 "recorded": "ed5a2500e9c783bc97545b2b39e277a59d088e1ae3bf9243c3d1a263ffde0176",
-                "actual": "e67025953aba0d58327f5e6342a5101c0beb9789334285192948fdb68f7c9954"
+                "actual": "af65a961b283760e8b34a6548cfb0c5425e245cea041acc1a04c7a07e1b0c30a"
               },
               {
                 "path": "design/netlists/s5l_nand4_1.spice",
                 "recorded": "a28848b1ab411a7a21b3e0a4553fe73f6bb975fb56f498ee8ed16f3c3191a527",
-                "actual": "a9dd2f5984c5fc026a6dc7a23aebd20356e9f950323a0232261f361385260eca"
+                "actual": "d01dd7e3d419a2fece390728d1c683968b5dc2d8dbfbe6adae9ab2b266e14e49"
               },
               {
                 "path": "design/netlists/s5l_nor2_1.spice",

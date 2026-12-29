@@ -4,7 +4,7 @@
   "evidence": {
     "1": {
       "file": "verification/item1-attest.json",
-      "content_hash": "sha256:b330295419bb1cfd162fd482370650dbcc7a1498fce0f0a960ee13b60c090869"
+      "content_hash": "sha256:f449334e169da587ee1c83dd6844066e77e4fec93126478ae156aa224842e3c7"
     },
     "5": {
       "file": "verification/functional/records/corners.report.json",
