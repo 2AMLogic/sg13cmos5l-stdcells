@@ -24,7 +24,8 @@ Provenance of the committed record: `klt` 0.10.9 client; PDK at the
 
 The PDK must be at the `sim/pdk.json` pin and `klt` at the
 `layout/toolchain.json` pin (`scripts/setup-env.sh` provides both). `prepare`
-needs the `klayout` Python module, which the pinned `klt` environment carries.
+and `check` need the `klayout` Python module, which the pinned `klt` environment
+carries (or `uvx --from "klayout-tools==<pin>" python`).
 
 ```
 source .cache/env.sh
@@ -36,14 +37,16 @@ for k in 740x1120 500x800 370x560 300x450; do
 done
 python3 flow/sizing_study/run_study.py benchmark $R   # yosys + openroad
 python3 flow/sizing_study/run_study.py report $R
-python3 flow/sizing_study/run_study.py check $R       # replay; needs the PDK, not OpenROAD
+python3 flow/sizing_study/run_study.py check $R       # replay; needs klayout and the PDK, not OpenROAD
 ```
 
 Set C holds the cells common to all four widths and is the width comparison;
-A and B are supplementary. `benchmark` skips runs that already exist.
-`rerun $R <set>_<N>x<P> <new dir>` repeats one saved comparison. `check`
-compares each run's configuration with its pair and cell set, and regenerates
-the netlists and requests from the widths.
+A and B are supplementary. `benchmark` publishes a comparison only when it is
+complete, skips a saved one only if it verifies against the current
+configuration, and otherwise stops. `rerun $R <set>_<N>x<P> <new dir>` repeats
+one saved comparison. `check` regenerates placement, cell widths, finger-count
+differences, LEFs, netlists and requests from the widths, and compares each
+run's configuration with its pair and cell set.
 
 If the fleet cannot finish every cell, run `restrict $R` before `benchmark`:
 it shrinks each set to the cells characterized at all of its pairs. The

@@ -155,17 +155,42 @@ def pair_request(record: Path, pair, used: list[str]) -> str:
     return json.dumps(request, indent=2) + "\n"
 
 
-def prepare(record: Path) -> None:
+def physical(scratch: Path) -> dict:
+    """Every physical claim of a study, from the pinned layout engine and netlist
+    generator alone (never from a record): placement and cell widths, finger-count
+    differences and each pair's subset LEF. `prepare` writes these and `check`
+    regenerates them. Needs `klayout`."""
     import gen_lef
 
-    record.mkdir(parents=True)
     cells = {c["name"]: c for c in catalog()}
-    scratch = Path(tempfile.mkdtemp(prefix="sizing-", dir=ROOT / "flow/build"))
     placement = {key(p): place(p, scratch / key(p)) for p in PAIRS}
+    fingers, lefs = {}, {}
+    for pair in PAIRS:
+        k = key(pair)
+        used = requested_cells(placement, pair)
+        gds = scratch / f"{k}-subset"
+        gds.mkdir()
+        for c in used:
+            shutil.copyfile(scratch / k / c / f"{c}.gds", gds / f"{c}.gds")
+        with contextlib.redirect_stdout(io.StringIO()):
+            lefs[k] = gen_lef.generate(gds)
+        fingers[k] = {c: d for c in used if (d := finger_differences(cells[c], pair))}
+    return {"placement": placement, "finger_differences": fingers, "lef": lefs}
+
+
+def replay_physical() -> dict:
+    with tempfile.TemporaryDirectory(prefix="sizing-", dir=ROOT / "flow/build") as scratch:
+        return physical(Path(scratch))
+
+
+def prepare(record: Path) -> None:
+    record.mkdir(parents=True)
+    built = replay_physical()
+    placement = built["placement"]
     sets = {name: {"pairs": [key(p) for p in SETS[name]], "cells": placing}
             for name, placing in placing_sets(placement).items()}
     study = {"pairs": [list(p) for p in PAIRS], "sets": sets, "placement": placement,
-             "characterized": {}, "finger_differences": {}}
+             "characterized": {}, "finger_differences": built["finger_differences"]}
     for pair in PAIRS:
         k = key(pair)
         used = requested_cells(placement, pair)
@@ -176,15 +201,8 @@ def prepare(record: Path) -> None:
             (pdir / "netlists" / fname).write_text(text)
             if pair == BASE_PAIR and text != (ROOT / "design/netlists" / fname).read_text():
                 raise SystemExit(f"{fname}: the baseline pair does not reproduce the committed netlist")
-        gds = scratch / f"{k}-subset"
-        gds.mkdir()
-        for c in used:
-            shutil.copyfile(scratch / k / c / f"{c}.gds", gds / f"{c}.gds")
-        with contextlib.redirect_stdout(io.StringIO()):
-            (pdir / "cells.lef").write_bytes(gen_lef.generate(gds))
+        (pdir / "cells.lef").write_bytes(built["lef"][k])
         (pdir / "tt.request.json").write_text(pair_request(record, pair, used))
-        study["finger_differences"][k] = {c: d for c in used if (d := finger_differences(cells[c], pair))}
-    shutil.rmtree(scratch)
     (record / "study.json").write_text(json.dumps(study, indent=2) + "\n")
     for name, s in sets.items():
         print(name, len(s["cells"]), " ".join(c[4:] for c in s["cells"]))
@@ -257,35 +275,59 @@ def render_bench(summary: dict, record: Path, name: str) -> str:
         "`flow/sizing_study/README.md` describes the study.", ""])
 
 
-def run_comparison(run: Path, config_path: Path) -> dict:
-    run.mkdir(parents=True)
-    with tempfile.TemporaryDirectory(prefix="run-", dir=ROOT / "flow/build") as work:
-        summary = rb.shared.build_comparison(run, Path(work), rb.shared.load_config(config_path), config_path)
-        for top, design in summary["designs"].items():
-            for leg_name, leg in design["legs"].items():
-                for artifact in leg["artifacts"]:
-                    path = run / top / leg_name / artifact
-                    if path.suffix == ".log":
-                        path.write_text(rb.normalize_log(path.read_text(), Path(work)))
-                        leg["artifacts"][artifact] = rb.shared.sha256(path)
-    (run / "benchmark.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
-    return json.loads((run / "benchmark.json").read_text())
+def run_comparison(run: Path, config_path: Path, record: Path | None = None) -> dict:
+    """One comparison, built beside `run` and renamed to it only once complete
+    (with its report, when `record` is given): a failed run leaves nothing."""
+    if run.exists():
+        raise SystemExit(f"{run}: already exists")
+    run.parent.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=f".{run.name}.", dir=run.parent))
+    try:
+        with tempfile.TemporaryDirectory(prefix="run-", dir=ROOT / "flow/build") as work:
+            summary = rb.shared.build_comparison(stage, Path(work), rb.shared.load_config(config_path), config_path)
+            for top, design in summary["designs"].items():
+                for leg_name, leg in design["legs"].items():
+                    for artifact in leg["artifacts"]:
+                        path = stage / top / leg_name / artifact
+                        if path.suffix == ".log":
+                            path.write_text(rb.normalize_log(path.read_text(), Path(work)))
+                            leg["artifacts"][artifact] = rb.shared.sha256(path)
+        (stage / "benchmark.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+        summary = json.loads((stage / "benchmark.json").read_text())
+        if record:
+            (stage / "RECORD.md").write_text(render_bench(summary, record, run.name))
+        stage.chmod(0o755)
+        stage.rename(run)
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+    return summary
 
 
 def benchmark(record: Path) -> None:
-    """Every set x pair that has no run yet; an existing run is never overwritten."""
+    """Every set x pair that has no run yet. A saved run is skipped only if it
+    verifies as that experiment, and is never overwritten."""
     study = json.loads((record / "study.json").read_text())
+    derived = subsets(record, study)
+    if any(derived["not_characterized"].values()) and study.get("not_characterized") != derived["not_characterized"]:
+        raise SystemExit("some requested cells have no timing: finish characterization, or run `restrict` first")
+    study.update(derived)
+    (record / "study.json").write_text(json.dumps(study, indent=2) + "\n")
     for set_name, s in study["sets"].items():
         for k in s["pairs"]:
             name = f"{set_name}_{k}"
             run = record / "bench" / name
             if run.exists():
+                try:
+                    problems = bench_problems(record, study, set_name, k)
+                except (OSError, ValueError, KeyError) as error:
+                    problems = [f"{name}: incomplete or unreadable: {error}"]
+                if problems:
+                    raise SystemExit("\n".join(problems + [f"{run}: move it aside to run the comparison again"]))
                 continue
             run.parent.mkdir(parents=True, exist_ok=True)
             config_path = run.parent / f"{name}.config.json"
             config_path.write_text(json.dumps(bench_config(record, study, set_name, k), indent=2) + "\n")
-            summary = run_comparison(run, config_path)
-            (run / "RECORD.md").write_text(render_bench(summary, record, name))
+            summary = run_comparison(run, config_path, record)
             print(set_name, k, {t: d["ratios"] for t, d in summary["designs"].items()})
 
 
@@ -311,6 +353,11 @@ def pdk_widths(study: dict) -> dict:
         m = re.search(rf"^MACRO {name}\b.*?SIZE ([\d.]+) BY ([\d.]+)", text, re.M | re.S)
         widths[name] = (float(m[1]), float(m[2]))
     return widths
+
+
+def counterpart_sizes(study: dict) -> dict:
+    wanted = {c["pdk_counterpart"] for c in catalog()}
+    return {k: list(v) for k, v in pdk_widths(study).items() if k in wanted}
 
 
 def results(record: Path, study: dict) -> dict:
@@ -501,6 +548,23 @@ def input_problems(record: Path, study: dict) -> list[str]:
     return problems
 
 
+def physical_problems(record: Path, study: dict, built: dict) -> list[str]:
+    """The stored widths, refusals, finger counts, LEFs and PDK sizes against
+    `built`, which is regenerated independently of the record."""
+    problems = []
+    for pair in PAIRS:
+        k = key(pair)
+        for field in ("placement", "finger_differences"):
+            stored, fresh = study[field].get(k, {}), built[field][k]
+            problems += [f"{k}: study.json {field} of {c} differs from the generator"
+                         for c in sorted(stored.keys() | fresh.keys()) if stored.get(c) != fresh.get(c)]
+        if (record / "pairs" / k / "cells.lef").read_bytes() != built["lef"][k]:
+            problems.append(f"{k}: cells.lef differs from the generator's LEF")
+    if study["pdk_size_um"] != built["pdk_size_um"]:
+        problems.append("study.json pdk_size_um differs from the PDK LEF")
+    return problems
+
+
 def characterization(record: Path, study: dict) -> dict:
     """Each pair's Liberty digest with the digests of the request and of the
     per-cell netlists it stands for."""
@@ -535,8 +599,7 @@ def bench_problems(record: Path, study: dict, set_name: str, k: str) -> list[str
 
 def report(record: Path) -> None:
     study = json.loads((record / "study.json").read_text())
-    study["pdk_size_um"] = {k: v for k, v in pdk_widths(study).items()
-                            if k in {c["pdk_counterpart"] for c in catalog()}}
+    study["pdk_size_um"] = counterpart_sizes(study)
     study["results"] = results(record, study)
     study["timing"] = timing(record, study)
     study["cross_check"] = cross_check(record)
@@ -554,6 +617,12 @@ def check(record: Path) -> int:
     problems = []
     if study["pairs"] != [list(p) for p in PAIRS]:
         problems.append("study.json pairs differ from the study's widths")
+    built = dict(replay_physical(), pdk_size_um=counterpart_sizes(study))
+    problems += physical_problems(record, study, built)
+    if problems:  # the checks below take the placement as given
+        print("\n".join(problems), file=sys.stderr)
+        print("fail")
+        return 1
     derived = subsets(record, study)
     problems += [f"study.json {field} differs from placement and the Liberty files"
                  for field, value in derived.items() if study.get(field) != value]

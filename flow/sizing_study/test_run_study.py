@@ -1,5 +1,6 @@
 """The study checker's refusals (PR #368 review). Stdlib only: no klayout, PDK or EDA tool."""
 import contextlib
+import importlib.util
 import io
 import json
 import re
@@ -8,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_study as st  # noqa: E402
@@ -60,6 +62,63 @@ class StudyRecordTest(unittest.TestCase):
         common = self.study["sets"]["C"]
         self.assertEqual(common["pairs"], [st.key(p) for p in st.PAIRS])
         self.assertTrue(common["cells"])
+
+    def stored_claims(self):
+        """The committed claims, standing in for a regeneration (which needs klayout)."""
+        study = json.loads((RECORD / "study.json").read_text())
+        return {"placement": study["placement"], "finger_differences": study["finger_differences"],
+                "pdk_size_um": study["pdk_size_um"],
+                "lef": {st.key(p): (RECORD / "pairs" / st.key(p) / "cells.lef").read_bytes() for p in st.PAIRS}}
+
+    def assert_width_and_finger_edits_refused(self, built):
+        self.assertEqual(st.physical_problems(self.copy, self.study, built), [])
+        self.study["placement"]["370x560"]["s5l_and2_1"]["width_um"] = 33.6
+        self.assertTrue(self.study["finger_differences"]["500x800"])
+        self.study["finger_differences"]["500x800"] = {}
+        problems = " ".join(st.physical_problems(self.copy, self.study, built))
+        self.assertIn("370x560: study.json placement of s5l_and2_1", problems)
+        self.assertIn("500x800: study.json finger_differences", problems)
+
+    def test_an_edited_width_or_dropped_finger_difference_is_refused(self):
+        self.assert_width_and_finger_edits_refused(self.stored_claims())
+
+    @unittest.skipUnless(importlib.util.find_spec("klayout"), "regeneration needs klayout")
+    def test_the_generator_refuses_those_edits(self):
+        (st.ROOT / "flow/build").mkdir(parents=True, exist_ok=True)
+        built = dict(st.replay_physical(), pdk_size_um=self.study["pdk_size_um"])
+        self.assert_width_and_finger_edits_refused(built)
+
+    def test_a_fully_characterized_study_needs_no_restrict(self):
+        full = (RECORD / "pairs/740x1120/tt.lib").read_bytes()  # every catalog cell
+        for pair in st.PAIRS:
+            (self.copy / "pairs" / st.key(pair) / "tt.lib").write_bytes(full)
+        del self.study["not_characterized"]
+        for s in self.study["sets"].values():
+            s["cells"] = s.pop("placing")
+        (self.copy / "study.json").write_text(json.dumps(self.study))
+        shutil.rmtree(self.copy / "bench")
+        with mock.patch.object(st, "run_comparison", return_value={"designs": {}}), \
+                contextlib.redirect_stdout(io.StringIO()):
+            st.benchmark(self.copy)
+        study = json.loads((self.copy / "study.json").read_text())
+        for field, value in st.subsets(self.copy, study).items():
+            self.assertEqual(study[field], value, field)
+        self.assertFalse(any(study["not_characterized"].values()))
+
+    def test_a_failed_comparison_is_not_published_or_skipped(self):
+        shutil.rmtree(self.copy / "bench")
+        with mock.patch.object(st.rb.shared, "load_config"), \
+                mock.patch.object(st.rb.shared, "build_comparison", side_effect=RuntimeError("no openroad")):
+            for _ in range(2):
+                with self.assertRaisesRegex(RuntimeError, "no openroad"):
+                    st.benchmark(self.copy)
+                self.assertEqual([p for p in (self.copy / "bench").iterdir() if p.is_dir()], [])
+
+    def test_an_unverified_saved_comparison_is_not_skipped(self):
+        shutil.rmtree(self.copy / "bench")
+        (self.copy / "bench/C_740x1120").mkdir(parents=True)
+        with self.assertRaisesRegex(SystemExit, "C_740x1120: incomplete"):
+            st.benchmark(self.copy)
 
     def test_reports_name_this_studys_commands(self):
         for report in RECORD.glob("bench/*/RECORD.md"):
