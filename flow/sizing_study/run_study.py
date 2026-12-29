@@ -1,0 +1,452 @@
+#!/usr/bin/env python3
+"""Unit-width study (issue #359): what smaller unit devices save, and cost.
+
+Changes only `process.unit_n_nm` / `unit_p_nm`, in memory, and writes every
+view into a new record directory. No committed netlist, GDS, LEF, Liberty
+record, config value or spec row is read for writing. Every number is
+SIMULATED or a synthesis result, never measured.
+
+    source .cache/env.sh
+    python3 flow/sizing_study/run_study.py prepare   RECORD   # placement, netlists, LEF, requests
+    klt characterize RECORD/pairs/<N>x<P>/tt.request.json ...  # once per pair (README.md)
+    python3 flow/sizing_study/run_study.py benchmark RECORD   # map and time each set x pair
+    python3 flow/sizing_study/run_study.py report    RECORD   # RECORD.md and study.json
+    python3 flow/sizing_study/run_study.py check     RECORD   # replay the evidence
+
+RECORD must be a directory inside this checkout. `prepare` refuses an existing one.
+"""
+from __future__ import annotations
+
+import contextlib
+import copy
+import io
+import json
+import math
+import re
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+for _p in ("layout", "design", "sim/characterize", "flow/benchmark"):
+    sys.path.insert(0, str(ROOT / _p))
+
+import gen_layouts as gl  # noqa: E402
+import gen_lef  # noqa: E402
+import gen_netlists as gn  # noqa: E402
+import gen_requests as gr  # noqa: E402
+import margin  # noqa: E402
+import run_benchmark as rb  # noqa: E402
+
+#: (NMOS, PMOS) unit widths in nm. The first is the committed sizing.
+PAIRS = [(740, 1120), (500, 800), (370, 560), (300, 450)]
+#: Named comparisons: the cells of a set are those placing at all of its pairs.
+SETS = {
+    "A": [(740, 1120), (500, 800), (370, 560)],
+    "B": [(740, 1120), (370, 560), (300, 450)],
+}
+BASE_PAIR = PAIRS[0]
+COMMITTED_TT = "sim/characterize/records/s5l_tt_1p20v_25c.lib"
+TARGETS = (1.20, 1.00)
+FULL_RECORD = ROOT / "flow/benchmark/records/20261228-0770e09"
+
+
+def key(pair) -> str:
+    return f"{pair[0]}x{pair[1]}"
+
+
+def label(pair) -> str:
+    return f"{pair[0]}/{pair[1]}"
+
+
+def catalog() -> list[dict]:
+    return json.loads((ROOT / "design/cells.json").read_text())["cells"]
+
+
+def process_for(pair) -> dict:
+    return dict(gn.process(), unit_n_nm=pair[0], unit_p_nm=pair[1])
+
+
+# ---------------------------------------------------------------- prepare
+def place(pair, gds: Path) -> dict:
+    """Every catalog cell, one at a time, through the pinned layout engine and
+    the LEF builder: {cell: {"width_um"} or {"refusal"}}."""
+    base = gl.build_config()
+    base["process"] = process_for(pair)
+    rows, result = {}, {}
+    gds.mkdir(parents=True)
+    for cell in catalog():
+        name = cell["name"]
+        config = copy.deepcopy(base)
+        config["cells"] = [cell]
+        try:
+            files = gl.engine.generate(config)
+            one = gds / name
+            one.mkdir()
+            (one / f"{name}.gds").write_bytes(files[f"{name}.gds"])
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    lef = gen_lef.generate(one).decode()
+                except ValueError as error:
+                    raise ValueError(f"gen_lef: {error}: {err.getvalue().strip()}")
+            width = float(re.search(rf"MACRO {name}\n.*?SIZE ([\d.]+) BY", lef, re.S).group(1))
+            rows[name] = one / f"{name}.gds"
+            result[name] = {"width_um": width}
+        except (gl.engine.PlaceError, ValueError) as error:
+            result[name] = {"refusal": f"{type(error).__name__}: {error}"}
+    return result
+
+
+def finger_differences(cell: dict, pair) -> list[dict]:
+    """Devices whose `ng` in the characterized netlist differs from the drawn one."""
+    proc = process_for(pair)
+    lay = gl.build_config()["layout"]
+    net = gl.engine.gn
+    drawn = net.build(cell, proc, net.contact_floor_nm({"rules": lay["rules"]})).devices
+    text = gn.engine.generate(dict(gn.build_config(), cells=[cell], process=proc), config_name=gn.CONFIG_NAME)[f"{cell['name']}.spice"]
+    spice = []
+    for m in re.finditer(r"^XM([NP])\d+ (\S+) (\S+) (\S+) \S+ \S+ w=(\d+)n l=\S+ ng=(\d+)", text, re.M):
+        spice.append((m[1].lower(), m[2], m[3], m[4], int(m[5]), int(m[6])))
+    a, b = sorted(spice), sorted(drawn)
+    if [d[:5] for d in a] != [d[:5] for d in b]:
+        raise SystemExit(f"{cell['name']} at {label(pair)}: netlist and layout devices differ beyond ng")
+    return [{"kind": x[0], "gate": x[2], "w_nm": x[4], "netlist_ng": x[5], "layout_ng": y[5]}
+            for x, y in zip(a, b) if x[5] != y[5]]
+
+
+def prepare(record: Path) -> None:
+    record.mkdir(parents=True)
+    cells = {c["name"]: c for c in catalog()}
+    scratch = Path(tempfile.mkdtemp(prefix="sizing-", dir=ROOT / "flow/build"))
+    placement = {key(p): place(p, scratch / key(p)) for p in PAIRS}
+    sets = {}
+    for name, pairs in SETS.items():
+        sets[name] = {"pairs": [key(p) for p in pairs],
+                      "cells": [c for c in cells if all("width_um" in placement[key(p)][c] for p in pairs)]}
+    study = {"pairs": [list(p) for p in PAIRS], "sets": sets, "placement": placement,
+             "characterized": {}, "finger_differences": {}}
+    for pair in PAIRS:
+        k = key(pair)
+        used = [c for c in cells if any(k in s["pairs"] and c in s["cells"] for s in sets.values())]
+        study["characterized"][k] = used
+        pdir = record / "pairs" / k
+        (pdir / "netlists").mkdir(parents=True)
+        files = gn.engine.generate(
+            dict(gn.build_config(), cells=[cells[c] for c in used], process=process_for(pair)),
+            config_name=gn.CONFIG_NAME)
+        for fname, text in files.items():
+            (pdir / "netlists" / fname).write_text(text)
+            if pair == BASE_PAIR and text != (ROOT / "design/netlists" / fname).read_text():
+                raise SystemExit(f"{fname}: the baseline pair does not reproduce the committed netlist")
+        gds = scratch / f"{k}-subset"
+        gds.mkdir()
+        for c in used:
+            shutil.copyfile(scratch / k / c / f"{c}.gds", gds / f"{c}.gds")
+        with contextlib.redirect_stdout(io.StringIO()):
+            (pdir / "cells.lef").write_bytes(gen_lef.generate(gds))
+        request = gr.build("tt")
+        request["_comment"] = (f"Issue #359 unit widths {label(pair)} nm: subset NLDM characterization at TT. "
+                               "SIMULATED, never measured.")
+        request["cells"] = [e for e in request["cells"] if e["name"] in used]
+        for entry in request["cells"]:
+            entry["netlist"] = f"netlists/{entry['name']}.spice"
+        rel = "../" * len(pdir.relative_to(ROOT).parts)
+        request["library"] = {"name": f"s5l_{k}_tt_1p20v_25c"}
+        request["output"] = {"outdir": f"{rel}flow/build/sizing/{record.name}/{k}", "lib": "tt.lib"}
+        (pdir / "tt.request.json").write_text(json.dumps(request, indent=2) + "\n")
+        study["finger_differences"][k] = {c: d for c in used if (d := finger_differences(cells[c], pair))}
+    shutil.rmtree(scratch)
+    (record / "study.json").write_text(json.dumps(study, indent=2) + "\n")
+    for name, s in sets.items():
+        print(name, len(s["cells"]), " ".join(c[4:] for c in s["cells"]))
+
+
+def restrict(record: Path) -> None:
+    """When the fleet did not finish every cell: shrink each set to the cells
+    characterized at all of its pairs, and record what was dropped."""
+    study = json.loads((record / "study.json").read_text())
+    have = {key(p): {pt.cell for pt in margin.compute(margin.parse_liberty(
+        (record / "pairs" / key(p) / "tt.lib").read_text()))[0]} for p in study["pairs"]}
+    study["not_characterized"] = {k: [c for c in cells if c not in have[k]]
+                                  for k, cells in study["characterized"].items()}
+    for s in study["sets"].values():
+        s.setdefault("placing", s["cells"])
+        s["cells"] = [c for c in s["placing"] if all(c in have[k] for k in s["pairs"])]
+    study["characterized"] = {k: [c for c in cells if c in have[k]]
+                              for k, cells in study["characterized"].items()}
+    (record / "study.json").write_text(json.dumps(study, indent=2) + "\n")
+    for name, s in study["sets"].items():
+        print(name, len(s["cells"]), "of", len(s["placing"]), " ".join(c[4:] for c in s["cells"]))
+
+
+# ---------------------------------------------------------------- benchmark
+def bench_config(record: Path, study: dict, set_name: str, k: str) -> dict:
+    cells = study["sets"][set_name]["cells"]
+    counterpart = {c["name"]: c["pdk_counterpart"] for c in catalog()}
+    base = json.loads((ROOT / "flow/benchmark/config.json").read_text())
+    pdir = (record / "pairs" / k).relative_to(ROOT)
+    return {
+        "designs": base["designs"],
+        "pdk": base["pdk"],
+        "legs": {
+            "project": {"liberty": str(pdir / "tt.lib"), "lef": [str(pdir / "cells.lef")], "allowlist": cells},
+            "pdk_restricted": {"library": "pdk", "allowlist": sorted(counterpart[c] for c in cells)},
+        },
+        "comparisons": [["project", "pdk_restricted"]],
+        "area_mode": base["area_mode"],
+        "constraints": base["constraints"],
+    }
+
+
+def benchmark(record: Path) -> None:
+    study = json.loads((record / "study.json").read_text())
+    for set_name, s in study["sets"].items():
+        for k in s["pairs"]:
+            run = record / "bench" / f"{set_name}_{k}"
+            run.mkdir(parents=True)
+            config_path = run.parent / f"{set_name}_{k}.config.json"
+            config_path.write_text(json.dumps(bench_config(record, study, set_name, k), indent=2) + "\n")
+            with tempfile.TemporaryDirectory(prefix="run-", dir=ROOT / "flow/build") as work:
+                summary = rb.shared.build_comparison(run, Path(work), rb.shared.load_config(config_path), config_path)
+                for top, design in summary["designs"].items():
+                    for leg_name, leg in design["legs"].items():
+                        for artifact in leg["artifacts"]:
+                            path = run / top / leg_name / artifact
+                            if path.suffix == ".log":
+                                path.write_text(rb.normalize_log(path.read_text(), Path(work)))
+                                leg["artifacts"][artifact] = rb.shared.sha256(path)
+            (run / "benchmark.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+            (run / "RECORD.md").write_text(rb.shared.render_comparison(
+                json.loads((run / "benchmark.json").read_text())))
+            print(set_name, k, {t: d["ratios"] for t, d in summary["designs"].items()})
+
+
+# ---------------------------------------------------------------- report
+def pdk_widths(study: dict) -> dict:
+    """PDK macro widths in um for the catalog counterparts, from a run's recorded LEF input."""
+    set_name, s = next(iter(study["sets"].items()))
+    config = json.loads((FULL_RECORD / "config.json").read_text())
+    pdk = rb.shared.resolve_pdk(config["pdk"], ROOT / "flow/build")
+    macros = rb.shared.lef_macros([pdk["cell_lef"]])
+    text = Path(pdk["cell_lef"]).read_text()
+    widths = {}
+    for name in macros:
+        m = re.search(rf"^MACRO {name}\b.*?SIZE ([\d.]+) BY ([\d.]+)", text, re.M | re.S)
+        widths[name] = (float(m[1]), float(m[2]))
+    return widths
+
+
+def results(record: Path, study: dict) -> dict:
+    out = {}
+    for set_name, s in study["sets"].items():
+        for k in s["pairs"]:
+            summary = json.loads((record / "bench" / f"{set_name}_{k}" / "benchmark.json").read_text())
+            for top, design in summary["designs"].items():
+                project, pdk = design["legs"]["project"], design["legs"]["pdk_restricted"]
+                out.setdefault(set_name, {}).setdefault(top, {})[k] = {
+                    "area_um2": project["area_um2"], "pdk_area_um2": pdk["area_um2"],
+                    "delay_ns": project["worst_path"]["data_path_delay_ns"],
+                    "pdk_delay_ns": pdk["worst_path"]["data_path_delay_ns"],
+                    "area_ratio": design["ratios"]["project/pdk_restricted"]["area"],
+                    "delay_ratio": design["ratios"]["project/pdk_restricted"]["delay"],
+                }
+    return out
+
+
+def timing(record: Path, study: dict) -> dict:
+    """Per set and pair, over the set's cells: delay at the benchmark's slew and
+    load against the committed sizing (geometric mean over arcs), and the
+    worst grid point against the timing-margin bound (decision record 0005)."""
+    at = json.loads((ROOT / "flow/benchmark/config.json").read_text())["constraints"]
+    points = {}
+    for pair in study["pairs"]:
+        lib = record / "pairs" / key(pair) / "tt.lib"
+        found, missing = margin.compute(margin.parse_liberty(lib.read_text()))
+        if missing or not set(study["characterized"][key(pair)]) <= {p.cell for p in found}:
+            raise SystemExit(f"{lib}: cells or arc tables are missing")
+        points[key(pair)] = found
+    out = {}
+    for set_name, s in study["sets"].items():
+        def reference(k):
+            return {(p.cell, p.out_pin, p.related_pin, p.when, p.edge): p.delay_ns for p in points[k]
+                    if p.cell in s["cells"] and math.isclose(p.slew_ns, at["input_transition_ns"])
+                    and math.isclose(p.load_pf, at["output_load_pf"])}
+        base = reference(key(BASE_PAIR))
+        for k in s["pairs"]:
+            here = reference(k)
+            if not base or here.keys() != base.keys():
+                raise SystemExit(f"{set_name} {k}: arcs differ from the committed sizing")
+            worst = max((p for p in points[k] if p.cell in s["cells"]), key=lambda p: p.delay_ns)
+            out.setdefault(set_name, {})[k] = {
+                "delay_vs_base": round(math.exp(sum(math.log(here[a] / base[a]) for a in base) / len(base)), 3),
+                "arcs": len(base),
+                "worst_delay_ns": round(worst.delay_ns, 4),
+                "worst_arc": f"{worst.cell} {worst.out_pin}<-{worst.related_pin} {worst.edge}",
+                "points_over_limit": sum(not p.passed for p in points[k] if p.cell in s["cells"]),
+            }
+    return out
+
+
+def cross_check(record: Path) -> dict | None:
+    """Where the baseline pair uses the committed TT record (same netlists),
+    its agreement with the cells this study did characterize afresh."""
+    pdir = record / "pairs" / key(BASE_PAIR)
+    fresh = pdir / "tt.fresh-partial.lib"
+    if not fresh.is_file():
+        return None
+    if (pdir / "tt.lib").read_bytes() != (ROOT / COMMITTED_TT).read_bytes():
+        raise SystemExit(f"{pdir / 'tt.lib'} is not {COMMITTED_TT}")
+
+    def table(path):
+        return {(p.cell, p.out_pin, p.related_pin, p.when, p.edge, p.slew_ns, p.load_pf): p.delay_ns
+                for p in margin.compute(margin.parse_liberty(path.read_text()))[0]}
+    a, b = table(fresh), table(pdir / "tt.lib")
+    if not a or not a.keys() <= b.keys():
+        raise SystemExit("the fresh cells are not all in the committed record")
+    return {"cells": len({k[0] for k in a}), "points": len(a),
+            "max_abs_delta_ns": round(max(abs(a[k] - b[k]) for k in a), 6)}
+
+
+def render(study: dict) -> str:
+    pairs = [key(p) for p in study["pairs"]]
+    name_of = {key(p): label(p) for p in study["pairs"]}
+    full = json.loads((FULL_RECORD / "benchmark.json").read_text())["designs"]
+    lines = [
+        "# Unit-width study record (issue #359)", "",
+        "Written by `flow/sizing_study/run_study.py`; `study.json` is the machine-readable copy. Every delay is",
+        "**simulated** (TT, 1.20 V, 25 C characterization; pre-route static timing) and every ratio is a",
+        "**preliminary synthesis result**, not measured. Unit widths are written NMOS/PMOS in nm;",
+        f"{label(BASE_PAIR)} is the committed sizing. Layouts here are placement and LEF only: **no DRC, LVS or",
+        "extraction was run on the resized cells.** No committed cell view, config value or spec row changed.", "",
+        "## Common cell subsets", "",
+        "Every ratio names one set. A set holds the cells that place at all of its pairs.", ""]
+    for name, s in study["sets"].items():
+        lines.append(f"- **Set {name}** (pairs {', '.join(name_of[k] for k in s['pairs'])}), "
+                     f"{len(s['cells'])} cells: {', '.join(c[4:] for c in s['cells'])}.")
+    dropped = {k: v for k, v in study.get("not_characterized", {}).items() if v}
+    if dropped:
+        lines += ["", "**Some cells were not characterized** (the batch fleet refused their launches for capacity), so a set",
+                  "holds only the cells that place **and** were characterized at all of its pairs. Missing: "
+                  + "; ".join(f"{name_of[k]}: {', '.join(c[4:] for c in v)}" for k, v in dropped.items()) + "."]
+        lines += [f"- Set {n} would hold {len(s['placing'])} cells by placement: "
+                  f"{', '.join(c[4:] for c in s['placing'])}." for n, s in study["sets"].items()]
+    lines += ["", "## Placement and cell width", "",
+              "Width in um (row height 3.36 um); `—` is a refusal, quoted below. PDK is the counterpart's LEF width",
+              "(its row height is 3.78 um, so area ratio = width ratio x 3.36 / 3.78).", "",
+              "| Cell | " + " | ".join(name_of[k] for k in pairs) + " | PDK |",
+              "|---|" + "---|" * (len(pairs) + 1)]
+    for c in catalog():
+        row = [f"{study['placement'][k][c['name']]['width_um']:.2f}"
+               if "width_um" in study["placement"][k][c["name"]] else "—" for k in pairs]
+        pdk = study["pdk_size_um"][c["pdk_counterpart"]][0]
+        lines.append(f"| {c['name'][4:]} | " + " | ".join(row) + f" | {pdk:.2f} |")
+    lines += ["| **cells placing** | " + " | ".join(
+        str(sum("width_um" in v for v in study["placement"][k].values())) for k in pairs)
+        + f" | {len(catalog())} |", "", "### Refusals (the generator's diagnostic, verbatim)", ""]
+    for k in pairs:
+        lines += [f"**{name_of[k]}**", "", "```"]
+        lines += [v["refusal"] for v in study["placement"][k].values() if "refusal" in v]
+        lines += ["```", ""]
+    lines += ["## Liberty sources", "",
+              "Each pair's `tt.lib` is a `klt characterize` run on the batch fleet at TT of the netlists beside it."]
+    if c := study["cross_check"]:
+        lines += [f"**Exception: {label(BASE_PAIR)}** uses the committed record `{COMMITTED_TT}`. Its netlists are",
+                  "byte-identical to this study's at that pair (`prepare` asserts it). The fresh run for this pair did",
+                  f"not finish for lack of fleet capacity; its {c['cells']} cells are kept in `tt.fresh-partial.lib` and agree with",
+                  f"the committed record at {c['points']} delay points to within {c['max_abs_delta_ns']} ns."]
+    lines += ["", "## Netlist against layout finger counts", "",
+              "Characterized netlists come from the design generator, areas from the placed layout, which folds some",
+              "parallel devices into more fingers. Total widths agree; only `ng` differs. Listed per pair, subset cells only.", ""]
+    for k in pairs:
+        diffs = study["finger_differences"][k]
+        lines.append(f"- **{name_of[k]}**: " + ("; ".join(
+            f"`{c[4:]}` (" + ", ".join(f"{d['kind'].upper()} gate {d['gate']} {d['netlist_ng']}→{d['layout_ng']}"
+                                       for d in ds) + ")" for c, ds in diffs.items()) or "none") + ".")
+    lines += ["", "## Results, subset against subset", "",
+              "Numerator: this library's set at the pair. Denominator: the PDK cells that are the counterparts of the",
+              "same set. Mapping, constraints and timing are those of `flow/benchmark/config.json`.", "",
+              "| Set | Design | Pair | Area (um2) | PDK area | Area ratio | ≤1.20x | ≤1.00x | Delay (ns) | PDK delay | Delay ratio |",
+              "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for set_name, designs in study["results"].items():
+        for top, rows in designs.items():
+            for k, r in rows.items():
+                verdict = ["yes" if r["area_ratio"] <= t else "no" for t in TARGETS]
+                lines.append(f"| {set_name} | {top} | {name_of[k]} | {r['area_um2']:.1f} | {r['pdk_area_um2']:.1f} | "
+                             f"{r['area_ratio']}x | {verdict[0]} | {verdict[1]} | {r['delay_ns']} | "
+                             f"{r['pdk_delay_ns']} | {r['delay_ratio']}x |")
+    lines += ["", "## Cell delay and the timing-margin bound (TT only)", "",
+              "Over the set's cells. \"Delay against today\" is the geometric mean, over arcs, of the table delay at the",
+              "benchmark's input slew and output load divided by the delay at " + label(BASE_PAIR) + ". The worst point is over",
+              f"the whole 7 x 7 grid, against the {margin.LIMIT_NS} ns bound of decision record 0005. That row is graded at",
+              "every ratified corner; FF and SS were not run here.", "",
+              "| Set | Pair | Arcs | Delay against today | Worst grid delay (ns) | Arc | Points over the bound |",
+              "|---|---|---|---|---|---|---|"]
+    for set_name, rows in study["timing"].items():
+        for k, t in rows.items():
+            lines.append(f"| {set_name} | {name_of[k]} | {t['arcs']} | {t['delay_vs_base']}x | {t['worst_delay_ns']} | "
+                         f"{t['worst_arc']} | {t['points_over_limit']} |")
+    lines += ["", "## Does this extend to the full library?", "",
+              "Check of how well a subset stands for the library: both sets include today's sizing, whose full 39-cell",
+              "ratio is known (`flow/benchmark/records/20261228-0770e09`).", "",
+              "| Design | Full library, " + label(BASE_PAIR) + " | "
+              + " | ".join(f"Set {n}, {label(BASE_PAIR)}" for n in study["sets"]) + " |",
+              "|---|---|" + "---|" * len(study["sets"])]
+    for top in next(iter(study["results"].values())):
+        lines.append(f"| {top} | {full[top]['ratios']['project/pdk_restricted']['area']}x | " + " | ".join(
+            f"{study['results'][n][top][key(BASE_PAIR)]['area_ratio']}x" for n in study["sets"]) + " |")
+    lines += ["",
+              "Cells that do not place have no area, so no ratio here is a full-library ratio at a smaller size.",
+              "The reading of these tables is in `spec/decision-records/0013-unit-device-width.md`.", ""]
+    return "\n".join(lines)
+
+
+def report(record: Path) -> None:
+    study = json.loads((record / "study.json").read_text())
+    study["pdk_size_um"] = {k: v for k, v in pdk_widths(study).items()
+                            if k in {c["pdk_counterpart"] for c in catalog()}}
+    study["results"] = results(record, study)
+    study["timing"] = timing(record, study)
+    study["cross_check"] = cross_check(record)
+    study["libs_sha256"] = {key(tuple(p)): rb.shared.sha256(record / "pairs" / key(p) / "tt.lib")
+                            for p in study["pairs"]}
+    (record / "study.json").write_text(json.dumps(study, indent=2) + "\n")
+    (record / "RECORD.md").write_text(render(json.loads((record / "study.json").read_text())))
+
+
+def check(record: Path) -> int:
+    """Replay every benchmark run and recompute the report from its evidence."""
+    study = json.loads((record / "study.json").read_text())
+    problems = []
+    for set_name, s in study["sets"].items():
+        for k in s["pairs"]:
+            problems += [f"{set_name}_{k}: {p}" for p in rb.shared.check_record(record / "bench" / f"{set_name}_{k}")]
+    if results(record, study) != study["results"]:
+        problems.append("study.json results differ from the benchmark records")
+    if timing(record, study) != study["timing"]:
+        problems.append("study.json timing differs from the Liberty files")
+    for k, digest in study["libs_sha256"].items():
+        if rb.shared.sha256(record / "pairs" / k / "tt.lib") != digest:
+            problems.append(f"{k}: tt.lib differs from its recorded digest")
+    if cross_check(record) != study["cross_check"]:
+        problems.append("study.json cross-check differs from the Liberty files")
+    if (record / "RECORD.md").read_text() != render(study):
+        problems.append("RECORD.md differs from study.json")
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    print("fail" if problems else "pass")
+    return 1 if problems else 0
+
+
+def main(argv) -> int:
+    commands = {"prepare": prepare, "restrict": restrict, "benchmark": benchmark, "report": report, "check": check}
+    if len(argv) != 2 or argv[0] not in commands:
+        print(__doc__, file=sys.stderr)
+        return 2
+    (ROOT / "flow/build").mkdir(parents=True, exist_ok=True)
+    return commands[argv[0]](Path(argv[1]).resolve()) or 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

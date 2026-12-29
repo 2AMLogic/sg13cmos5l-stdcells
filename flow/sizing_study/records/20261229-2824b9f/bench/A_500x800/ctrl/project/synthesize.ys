@@ -1,0 +1,7 @@
+read_verilog ctrl_rtl.v
+hierarchy -check -top ctrl
+synth -top ctrl -noabc
+abc -genlib cells.genlib -D 10000
+opt_clean -purge
+stat
+write_verilog -noattr ctrl.v

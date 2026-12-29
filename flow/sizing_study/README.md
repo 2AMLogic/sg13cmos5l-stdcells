@@ -1,0 +1,48 @@
+# Unit-width study (issue #359)
+
+What smaller unit devices would save in area, and cost in delay. Only
+`process.unit_n_nm` / `unit_p_nm` change, in memory; every view goes into a new
+record under `records/`. No committed netlist, GDS, LEF, Liberty record, config
+value or spec row is changed. **Delays are simulated and ratios are preliminary
+synthesis results**, nothing here is measured, and the resized layouts have had
+**no DRC, LVS or extraction**.
+
+The record is [`records/20261229-2824b9f/RECORD.md`](records/20261229-2824b9f/RECORD.md);
+the recommendation is the proposed decision record
+[`0013`](../../spec/decision-records/0013-unit-device-width.md).
+
+| in a record | what |
+|---|---|
+| `study.json`, `RECORD.md` | placement per cell and pair, the common cell sets, finger-count differences, results |
+| `pairs/<N>x<P>/` | subset netlists, LEF, `klt characterize` request, TT Liberty (`tt.lib`) |
+| `bench/<set>_<N>x<P>/` | one comparison of `flow/benchmark`'s pinned runner, with its evidence; the configuration is `<set>_<N>x<P>.config.json` beside it |
+
+Provenance of the committed record: `klt` 0.10.9 client; PDK at the
+`sim/pdk.json` pin (the host's installed copy); TT `mos_tt`, 1.20 V, 25 C.
+
+## Run it
+
+The PDK must be at the `sim/pdk.json` pin and `klt` at the
+`layout/toolchain.json` pin (`scripts/setup-env.sh` provides both). `prepare`
+needs the `klayout` Python module, which the pinned `klt` environment carries.
+
+```
+source .cache/env.sh
+R=flow/sizing_study/records/<date>-<sha>
+python3 flow/sizing_study/run_study.py prepare $R
+for k in 740x1120 500x800 370x560 300x450; do
+  klt characterize $R/pairs/$k/tt.request.json --backend batch \
+      --wait-for-capacity 600 --timeout-s 3000 --resume --keep-going
+done
+python3 flow/sizing_study/run_study.py benchmark $R   # yosys + openroad
+python3 flow/sizing_study/run_study.py report $R
+python3 flow/sizing_study/run_study.py check $R       # replay; needs the PDK, not OpenROAD
+```
+
+If the fleet cannot finish every cell, run `restrict $R` before `benchmark`:
+it shrinks each set to the cells characterized at all of its pairs. The
+committed record needed this (7 and 6 cells), and uses the committed TT
+library for 740/1120; its `RECORD.md` says so.
+
+`prepare` also asserts that the 740/1120 nm netlists reproduce
+`design/netlists/` byte for byte.
