@@ -1,0 +1,64 @@
+{
+  "label": "SIMULATED (never measured); pre-layout; append-only",
+  "issue": 360,
+  "function": "(A0*(!S0*!S1))+(A1*(S0*!S1))+(A2*(!S0*S1))+(A3*(S0*S1))",
+  "analysis": "64 DC operating points",
+  "ngspice": "ngspice-47",
+  "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+  "runs": [
+    {
+      "circuit": "tree",
+      "corner": "tt_1p20v_25c",
+      "netlist_sha256": "e2bfd1682ffbd4e7c8104182178ede01932870e4ecb2b412dbd2e6b6eb76bc61",
+      "states": 64,
+      "mismatches": [],
+      "min_high_over_vdd": 1.0,
+      "max_low_over_vdd": 0.0
+    },
+    {
+      "circuit": "compound",
+      "corner": "tt_1p20v_25c",
+      "netlist_sha256": "bc5fbe4ad6cbd0ab0e5dc6af7d5a5928e7af9efd08a040de508a219063f68df8",
+      "states": 64,
+      "mismatches": [],
+      "min_high_over_vdd": 1.0,
+      "max_low_over_vdd": 0.0
+    },
+    {
+      "circuit": "tree",
+      "corner": "ff_1p32v_m40c",
+      "netlist_sha256": "e2bfd1682ffbd4e7c8104182178ede01932870e4ecb2b412dbd2e6b6eb76bc61",
+      "states": 64,
+      "mismatches": [],
+      "min_high_over_vdd": 1.0,
+      "max_low_over_vdd": 0.0
+    },
+    {
+      "circuit": "compound",
+      "corner": "ff_1p32v_m40c",
+      "netlist_sha256": "bc5fbe4ad6cbd0ab0e5dc6af7d5a5928e7af9efd08a040de508a219063f68df8",
+      "states": 64,
+      "mismatches": [],
+      "min_high_over_vdd": 1.0,
+      "max_low_over_vdd": 0.0
+    },
+    {
+      "circuit": "tree",
+      "corner": "ss_1p08v_125c",
+      "netlist_sha256": "e2bfd1682ffbd4e7c8104182178ede01932870e4ecb2b412dbd2e6b6eb76bc61",
+      "states": 64,
+      "mismatches": [],
+      "min_high_over_vdd": 1.0,
+      "max_low_over_vdd": 0.0
+    },
+    {
+      "circuit": "compound",
+      "corner": "ss_1p08v_125c",
+      "netlist_sha256": "bc5fbe4ad6cbd0ab0e5dc6af7d5a5928e7af9efd08a040de508a219063f68df8",
+      "states": 64,
+      "mismatches": [],
+      "min_high_over_vdd": 1.0,
+      "max_low_over_vdd": 0.0
+    }
+  ]
+}

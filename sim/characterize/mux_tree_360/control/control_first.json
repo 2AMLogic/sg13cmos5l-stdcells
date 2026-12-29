@@ -1,0 +1,623 @@
+{
+  "label": "SIMULATED (never measured); pre-layout; append-only",
+  "issue": 360,
+  "circuit": "compound",
+  "klt": "0.10.15.dev766+gf8010b904faa",
+  "ngspice": "ngspice-47",
+  "backend": "batch",
+  "not_obtained": [],
+  "corners": {
+    "tt_1p20v_25c": {
+      "input_slew_ns": 0.0186,
+      "load_pf": 0.001,
+      "ngspice": "ngspice-47",
+      "fleet_job_id": "klt-sim-08c129bd7c70",
+      "max_abs_relative_delta": 0.051068,
+      "max_abs_relative_leakage_delta": 9.031547194338074e-06,
+      "capacitance": {
+        "A0": {
+          "recorded_pf": 0.00793856,
+          "rerun_pf": 0.00793856
+        },
+        "A1": {
+          "recorded_pf": 0.00811124,
+          "rerun_pf": 0.00812074
+        },
+        "A2": {
+          "recorded_pf": 0.00818962,
+          "rerun_pf": 0.00820063
+        },
+        "A3": {
+          "recorded_pf": 0.00839013,
+          "rerun_pf": 0.0083986
+        },
+        "S0": {
+          "recorded_pf": 0.0188298,
+          "rerun_pf": 0.0188297
+        },
+        "S1": {
+          "recorded_pf": 0.020434,
+          "rerun_pf": 0.020434
+        }
+      },
+      "points": [
+        {
+          "arc": "A0",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.0800796,
+          "rerun_ns": 0.0800796
+        },
+        {
+          "arc": "A0",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.020413,
+          "rerun_ns": 0.020413
+        },
+        {
+          "arc": "A0",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.0645884,
+          "rerun_ns": 0.0645884
+        },
+        {
+          "arc": "A0",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0169484,
+          "rerun_ns": 0.0169484
+        },
+        {
+          "arc": "A1",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.126073,
+          "rerun_ns": 0.126073
+        },
+        {
+          "arc": "A1",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0248197,
+          "rerun_ns": 0.0248197
+        },
+        {
+          "arc": "A1",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.0974119,
+          "rerun_ns": 0.0951759
+        },
+        {
+          "arc": "A1",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.019965,
+          "rerun_ns": 0.0199565
+        },
+        {
+          "arc": "A2",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.166938,
+          "rerun_ns": 0.166938
+        },
+        {
+          "arc": "A2",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0292939,
+          "rerun_ns": 0.0292938
+        },
+        {
+          "arc": "A2",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.124831,
+          "rerun_ns": 0.119916
+        },
+        {
+          "arc": "A2",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0213528,
+          "rerun_ns": 0.0213551
+        },
+        {
+          "arc": "A3",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.198518,
+          "rerun_ns": 0.198518
+        },
+        {
+          "arc": "A3",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0318512,
+          "rerun_ns": 0.0318512
+        },
+        {
+          "arc": "A3",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.144513,
+          "rerun_ns": 0.137133
+        },
+        {
+          "arc": "A3",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0231972,
+          "rerun_ns": 0.0232066
+        },
+        {
+          "arc": "S0",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.177059,
+          "rerun_ns": 0.176644
+        },
+        {
+          "arc": "S0",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0211882,
+          "rerun_ns": 0.021191
+        },
+        {
+          "arc": "S0",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.151258,
+          "rerun_ns": 0.151258
+        },
+        {
+          "arc": "S0",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0205275,
+          "rerun_ns": 0.0205276
+        },
+        {
+          "arc": "S1",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.184963,
+          "rerun_ns": 0.183345
+        },
+        {
+          "arc": "S1",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0213224,
+          "rerun_ns": 0.0213425
+        },
+        {
+          "arc": "S1",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.158005,
+          "rerun_ns": 0.158005
+        },
+        {
+          "arc": "S1",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0218775,
+          "rerun_ns": 0.0218799
+        }
+      ]
+    },
+    "ff_1p32v_m40c": {
+      "input_slew_ns": 0.0186,
+      "load_pf": 0.001,
+      "ngspice": "ngspice-47",
+      "fleet_job_id": "klt-sim-b28b96b03a85",
+      "max_abs_relative_delta": 0.038664,
+      "max_abs_relative_leakage_delta": 6.123080031672501e-06,
+      "capacitance": {
+        "A0": {
+          "recorded_pf": 0.0088046,
+          "rerun_pf": 0.0088046
+        },
+        "A1": {
+          "recorded_pf": 0.00889709,
+          "rerun_pf": 0.00890473
+        },
+        "A2": {
+          "recorded_pf": 0.00896761,
+          "rerun_pf": 0.00897472
+        },
+        "A3": {
+          "recorded_pf": 0.0092372,
+          "rerun_pf": 0.00923742
+        },
+        "S0": {
+          "recorded_pf": 0.0206717,
+          "rerun_pf": 0.0206717
+        },
+        "S1": {
+          "recorded_pf": 0.0226336,
+          "rerun_pf": 0.0226335
+        }
+      },
+      "points": [
+        {
+          "arc": "A0",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.0546112,
+          "rerun_ns": 0.0546112
+        },
+        {
+          "arc": "A0",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0137911,
+          "rerun_ns": 0.0137911
+        },
+        {
+          "arc": "A0",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.0423889,
+          "rerun_ns": 0.0423889
+        },
+        {
+          "arc": "A0",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0110615,
+          "rerun_ns": 0.0110615
+        },
+        {
+          "arc": "A1",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.0874539,
+          "rerun_ns": 0.0874539
+        },
+        {
+          "arc": "A1",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0175939,
+          "rerun_ns": 0.0175939
+        },
+        {
+          "arc": "A1",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.0630951,
+          "rerun_ns": 0.0620114
+        },
+        {
+          "arc": "A1",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0130919,
+          "rerun_ns": 0.0130801
+        },
+        {
+          "arc": "A2",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.117223,
+          "rerun_ns": 0.117223
+        },
+        {
+          "arc": "A2",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0212057,
+          "rerun_ns": 0.0212057
+        },
+        {
+          "arc": "A2",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.0812818,
+          "rerun_ns": 0.078872
+        },
+        {
+          "arc": "A2",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0140069,
+          "rerun_ns": 0.014024
+        },
+        {
+          "arc": "A3",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.140551,
+          "rerun_ns": 0.140551
+        },
+        {
+          "arc": "A3",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0236092,
+          "rerun_ns": 0.0236092
+        },
+        {
+          "arc": "A3",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.0943909,
+          "rerun_ns": 0.0907414
+        },
+        {
+          "arc": "A3",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0152457,
+          "rerun_ns": 0.0152442
+        },
+        {
+          "arc": "S0",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.117785,
+          "rerun_ns": 0.117427
+        },
+        {
+          "arc": "S0",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0143676,
+          "rerun_ns": 0.0143709
+        },
+        {
+          "arc": "S0",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.10137,
+          "rerun_ns": 0.10137
+        },
+        {
+          "arc": "S0",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.013547,
+          "rerun_ns": 0.013547
+        },
+        {
+          "arc": "S1",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.123042,
+          "rerun_ns": 0.12221
+        },
+        {
+          "arc": "S1",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0144552,
+          "rerun_ns": 0.0144687
+        },
+        {
+          "arc": "S1",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.106634,
+          "rerun_ns": 0.106634
+        },
+        {
+          "arc": "S1",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0144169,
+          "rerun_ns": 0.0144169
+        }
+      ]
+    },
+    "ss_1p08v_125c": {
+      "input_slew_ns": 0.0186,
+      "load_pf": 0.001,
+      "ngspice": "ngspice-47",
+      "fleet_job_id": "klt-sim-db6c66cc07c8",
+      "max_abs_relative_delta": 0.070818,
+      "max_abs_relative_leakage_delta": 4.605366172638625e-06,
+      "capacitance": {
+        "A0": {
+          "recorded_pf": 0.00723439,
+          "rerun_pf": 0.00723439
+        },
+        "A1": {
+          "recorded_pf": 0.00745032,
+          "rerun_pf": 0.0074597
+        },
+        "A2": {
+          "recorded_pf": 0.0075293,
+          "rerun_pf": 0.00754053
+        },
+        "A3": {
+          "recorded_pf": 0.00768927,
+          "rerun_pf": 0.00769908
+        },
+        "S0": {
+          "recorded_pf": 0.017285,
+          "rerun_pf": 0.0172846
+        },
+        "S1": {
+          "recorded_pf": 0.0185791,
+          "rerun_pf": 0.0185789
+        }
+      },
+      "points": [
+        {
+          "arc": "A0",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.13057,
+          "rerun_ns": 0.13057
+        },
+        {
+          "arc": "A0",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.032846,
+          "rerun_ns": 0.032846
+        },
+        {
+          "arc": "A0",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.101326,
+          "rerun_ns": 0.101326
+        },
+        {
+          "arc": "A0",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0277705,
+          "rerun_ns": 0.0277705
+        },
+        {
+          "arc": "A1",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.205035,
+          "rerun_ns": 0.205035
+        },
+        {
+          "arc": "A1",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0392085,
+          "rerun_ns": 0.0392085
+        },
+        {
+          "arc": "A1",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.154148,
+          "rerun_ns": 0.14927
+        },
+        {
+          "arc": "A1",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0324266,
+          "rerun_ns": 0.0324038
+        },
+        {
+          "arc": "A2",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.271089,
+          "rerun_ns": 0.271089
+        },
+        {
+          "arc": "A2",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0457346,
+          "rerun_ns": 0.0457346
+        },
+        {
+          "arc": "A2",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.196935,
+          "rerun_ns": 0.186212
+        },
+        {
+          "arc": "A2",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0345963,
+          "rerun_ns": 0.0345993
+        },
+        {
+          "arc": "A3",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.322802,
+          "rerun_ns": 0.322802
+        },
+        {
+          "arc": "A3",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0494117,
+          "rerun_ns": 0.0493751
+        },
+        {
+          "arc": "A3",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.227683,
+          "rerun_ns": 0.211559
+        },
+        {
+          "arc": "A3",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0375109,
+          "rerun_ns": 0.0375419
+        },
+        {
+          "arc": "S0",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.276941,
+          "rerun_ns": 0.276067
+        },
+        {
+          "arc": "S0",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0336939,
+          "rerun_ns": 0.033715
+        },
+        {
+          "arc": "S0",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.239967,
+          "rerun_ns": 0.239967
+        },
+        {
+          "arc": "S0",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0335576,
+          "rerun_ns": 0.0335576
+        },
+        {
+          "arc": "S1",
+          "edge": "rise",
+          "quantity": "delay",
+          "recorded_ns": 0.290641,
+          "rerun_ns": 0.287227
+        },
+        {
+          "arc": "S1",
+          "edge": "rise",
+          "quantity": "slew",
+          "recorded_ns": 0.0338719,
+          "rerun_ns": 0.0339091
+        },
+        {
+          "arc": "S1",
+          "edge": "fall",
+          "quantity": "delay",
+          "recorded_ns": 0.248201,
+          "rerun_ns": 0.248201
+        },
+        {
+          "arc": "S1",
+          "edge": "fall",
+          "quantity": "slew",
+          "recorded_ns": 0.0354743,
+          "rerun_ns": 0.0354743
+        }
+      ]
+    }
+  }
+}

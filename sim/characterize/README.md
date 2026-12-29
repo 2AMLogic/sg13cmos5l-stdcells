@@ -16,6 +16,7 @@ complete (40/40 cells each).**
 | `records/s5l_ss_1p08v_125c.lib` (+ `.provenance.json`) | SS / 1.08 V / 125 C, **39 of 40 cells, SIMULATED** (issue #86): the 40th, `s5l_mux4_1`, is the separate file below. Single-engine (fleet ngspice-47 for every cell), unlike the FF record. SS/TT delay ratio mean 1.482 over the 10350 common points whose TT delay is at least 25 ps, so the corner took effect. **This corner is the one where the margin metric records FAILs:** 5 of 10388 points, all at the grid's largest slew *and* largest load on a stacked-NMOS rise arc, least margin -0.0548 ns (`s5l_nand4_1` `Y<-D`) |
 | `records/s5l_mux4_1.ss_1p08v_125c.lib` (+ `.provenance.json`) | SS / 1.08 V / 125 C, `s5l_mux4_1` only, **SIMULATED** (issue #86). Additive: it does not rewrite the file above. Same reason as the FF split -- unsplit, this cell's grid is one `tran` run that outruns the fleet's 3600 s whole-job ceiling (it is also the cell that aborted the first SS attempt on the then-default 900 s ngspice timeout) -- so it ran with `--split-grid 7`, one fleet job per input-slew row, 7/7 `pass`. 588 points, 0 negative delays, 0 margin FAILs |
 | `records/probe.s5l_nand2_1.tt_1p20v_25c.lib` | probe: `s5l_nand2_1` alone, TT / 1.20 V / 25 C, local run |
+| `mux_tree_360/` | issue #360: `s5l_mux4_1` compound gate vs the upstream mux tree, **SIMULATED**, pre-layout; recommends keeping the compound gate |
 
 ### Which revision to run
 
