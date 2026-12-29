@@ -302,6 +302,34 @@ class StudyRecordTest(unittest.TestCase):
             self.assertNotIn("run_benchmark.py", text.split("## Checking this record")[1], report)
 
 
+class RerunTest(unittest.TestCase):
+    """The ratio comparison alone: the saved reader and the runner are stood in for."""
+
+    def status(self, saved, repeat):
+        with mock.patch.object(st, "read_comparison", return_value=saved), \
+                mock.patch.object(st, "run_comparison", return_value=repeat), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return st.rerun(RECORD, "C_740x1120", "unused")
+
+    def test_only_the_metrics_of_the_saved_schema_are_compared(self):
+        saved = json.loads((RECORD / "bench/C_740x1120/benchmark.json").read_text())
+        self.assertEqual(saved["schema_version"], st.rb.shared.PROOF_SCHEMA_VERSION)
+        repeat = json.loads(json.dumps(saved))
+        repeat["schema_version"] = st.rb.shared.COMPARISON_SCHEMA_VERSION
+        for design in repeat["designs"].values():
+            design["ratios"]["project/pdk_restricted"]["energy"] = 1.0837
+        self.assertEqual(self.status(saved, repeat), 0)
+        for metric in ("area", "delay"):
+            with self.subTest(metric=metric):
+                changed = json.loads(json.dumps(repeat))
+                changed["designs"]["add16"]["ratios"]["project/pdk_restricted"][metric] += 0.0001
+                self.assertEqual(self.status(saved, changed), 1)
+        changed = json.loads(json.dumps(repeat))
+        changed["designs"]["add16"]["ratios"]["project/pdk_restricted"]["energy"] += 0.0001
+        self.assertEqual(self.status(repeat, repeat), 0)
+        self.assertEqual(self.status(repeat, changed), 1)
+
+
 class PublishedReportsTest(unittest.TestCase):
     """No PDK and no tool: the renderer alone, against the committed comparisons."""
 

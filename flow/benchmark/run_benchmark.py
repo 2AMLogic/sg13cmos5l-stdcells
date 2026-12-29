@@ -458,17 +458,20 @@ def check_record(record: Path, record_local: bool = False) -> list[str]:
         summary = json.loads((record / "benchmark.json").read_text())
         if record_local and summary.get("schema_version") == shared.LEGACY_SCHEMA_VERSION:
             return ["a schema 2 record cannot be checked record-local: its output names need the RTL"]
+        # Record-local reads only the record's own catalog copy. A schema 4 record must hold one;
+        # schema 3 records predate it, so those without one need the full check.
+        kept = record / RECORD_CATALOG
+        energy = summary["schema_version"] == shared.COMPARISON_SCHEMA_VERSION
+        if record_local and not kept.is_file():
+            hint = "" if energy else "; run --check without --record-local (needs the PDK)"
+            return [f"catalog: the record's {RECORD_CATALOG} is missing{hint}"]
         problems = (shared.check_record(record, record_local=True) if record_local
                     else check_replayed(record, summary))
         if problems:
             return problems
 
-        # A schema 4 record must hold the catalog the run read, and record-local reads that
-        # copy alone (schema 3 records predate it). A full check also requires the recorded
-        # digest to still be that of design/cells.json.
-        kept = record / RECORD_CATALOG
-        energy = summary["schema_version"] == shared.COMPARISON_SCHEMA_VERSION
-        catalog = kept if record_local and (energy or kept.is_file()) else CATALOG
+        # A full check also requires the recorded digest to still be that of design/cells.json.
+        catalog = kept if record_local else CATALOG
         recorded = summary.get("catalog")
         if energy and not kept.is_file():
             problems.append(f"catalog: the record's {RECORD_CATALOG} is missing")

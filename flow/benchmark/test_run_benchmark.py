@@ -484,6 +484,17 @@ class SavedEvidence(unittest.TestCase):
                 if status:
                     self.assertIn("the record's cells.json is missing", errors.getvalue())
 
+    def test_record_local_cli_sends_a_schema_three_record_without_a_catalog_to_the_full_check(self):
+        args = ["--record", str(self.record), "--check", "--record-local"]
+        self.summary["schema_version"] = shared.PROOF_SCHEMA_VERSION
+        self.save_summary(render=False)
+        (self.record / rb.RECORD_CATALOG).unlink()
+        self.assertTrue(rb.CATALOG.is_file())
+        errors = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+            self.assertEqual(rb.main(args), 1)
+        self.assertIn("run --check without --record-local", errors.getvalue())
+
     def test_rejects_an_energy_definition_other_than_the_runners(self):
         self.summary["settings"]["energy"] = dict(
             self.summary["settings"]["energy"], derivation="energy excludes internal and leakage power")

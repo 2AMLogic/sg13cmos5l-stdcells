@@ -481,6 +481,16 @@ def benchmark(record: Path) -> None:
             print(set_name, k, {t: d["ratios"] for t, d in summary["designs"].items()})
 
 
+def compared_ratios(summary: dict, schema_version: int) -> dict:
+    """The ratios that schema records. Schema 3 predates switching energy, which the
+    current runner adds to every repeat of such a comparison."""
+    metrics = ["area", "delay"]
+    if schema_version != rb.shared.PROOF_SCHEMA_VERSION:
+        metrics.append("energy")
+    return {top: {pair: {m: ratio[m] for m in metrics} for pair, ratio in design["ratios"].items()}
+            for top, design in summary["designs"].items()}
+
+
 def rerun(record: Path, name: str, out: str) -> int:
     """Repeat one saved comparison into a new directory and compare its ratios."""
     set_name, _, k = name.partition("_")
@@ -491,9 +501,9 @@ def rerun(record: Path, name: str, out: str) -> int:
     config = record / "bench" / f"{name}.config.json"
     saved = read_comparison(record, study, set_name, k)
     summary = run_comparison(Path(out).resolve(), config)
-    ratios = {t: d["ratios"] for t, d in summary["designs"].items()}
-    print(json.dumps(ratios))
-    return 0 if ratios == {t: d["ratios"] for t, d in saved["designs"].items()} else 1
+    print(json.dumps({t: d["ratios"] for t, d in summary["designs"].items()}))
+    schema = saved["schema_version"]
+    return 0 if compared_ratios(summary, schema) == compared_ratios(saved, schema) else 1
 
 
 # ---------------------------------------------------------------- report
