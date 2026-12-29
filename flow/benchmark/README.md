@@ -109,7 +109,7 @@ project set. The required PDK control uses the same library views and eligible
 cells as the general PDK leg and must reproduce its counts, areas and delays.
 `benchmark.json` lists every excluded cell with its reason.
 
-## How energy is measured
+## How energy is calculated from simulated power
 
 Each design gets 1000 vectors from `random.Random(1)` (the `stimulus` block of
 `config.json`), applied in the same order to every leg in a zero-delay
@@ -171,7 +171,7 @@ with LEF area gives both libraries the same area basis.
 - **Unit pin delays make the mapping delay-blind.** The mapper never pays
   area for drive, so no `_2`, `_4`, `_8` or `_16` variant is chosen on any
   leg, `pdk_general` and `pdk_restricted` coincide on these designs, and the
-  measured delays are those of x1-drive netlists. The STA numbers are still
+  reported delays are those of x1-drive netlists. The STA numbers are still
   like with like, since both sides are mapped the same way.
 - **No wire parasitics and one corner.** Pin capacitance and the fixed load
   only, at tt / 1.20 V / 25 C; routed parasitics, the other corners and routed
