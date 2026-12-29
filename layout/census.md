@@ -36,9 +36,9 @@ to their streams at `f9394c7`; only the three redrawn cells changed:
 
 | Cell | GDS sha256 at `f9394c7` → now | Rail | Gate columns | PMOS output strip |
 |---|---|---:|---:|---|
-| `s5l_nand3_1` | `c238688e…` → `8a2fc642…` | 4620 nm | 12 | 1120 → 840 nm, 3 → 6 fingers |
-| `s5l_nand3b_1` | `a89c9d48…` → `6c239a77…` | 6300 nm | 14 | 1120 → 840 nm, 3 → 6 fingers; the input inverter stays 1120 nm, 1 finger |
-| `s5l_nand4_1` | `424bfa3d…` → `67db2f52…` | 11340 nm | 20 | 1120 → 840 nm, 4 → 8 fingers |
+| `s5l_nand3_1` | `c238688e…` → `8a2fc642…` | 4620 nm | 9 | 1120 → 840 nm, 3 → 6 fingers |
+| `s5l_nand3b_1` | `a89c9d48…` → `6c239a77…` | 6300 nm | 10 | 1120 → 840 nm, 3 → 6 fingers; the input inverter stays 1120 nm, 1 finger |
+| `s5l_nand4_1` | `424bfa3d…` → `67db2f52…` | 11340 nm | 16 | 1120 → 840 nm, 4 → 8 fingers |
 
 ### Finger counts at `855f7a27`
 
@@ -50,9 +50,11 @@ width, and `ng` is the one value that may differ. It differs in the same
 on 2026-12-22 and the four additional ones), nowhere else. The three NAND
 cells draw every device with the committed finger count: the ten sized PMOS
 at `w=1680n ng=2`, two 840 nm fingers each, and every other device as
-before. Each sized device takes two gate columns of its gate net's block
-and the stack's remaining column stops below the PMOS strip, so the cells
-keep their width and their gate columns.
+before. A gate column is one x position where poly crosses active, counted
+once when both the NMOS and the PMOS strips cross it there. Each sized
+device takes two gate columns of its gate net's block, and the block's
+remaining NMOS-only columns (one on the NAND3 cells, two on the NAND4) stop
+below the PMOS strip, so the cells keep their width and their gate columns.
 
 ### Widths alone do not place
 

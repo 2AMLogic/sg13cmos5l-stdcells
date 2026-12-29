@@ -508,6 +508,21 @@ class GeneratorTest(unittest.TestCase):
             self.assertEqual((out / f"{name}.gds").read_bytes(), (GDS / f"{name}.gds").read_bytes(), name)
 
 
+class RedrawCensusTableTest(unittest.TestCase):
+    def test_gate_column_counts_match_the_devices(self):
+        """One column per finger of the widest fold on each gate net; NMOS and
+        PMOS share it."""
+        census = (LAYOUT / "census.md").read_text()
+        for name in SIZED:
+            with self.subTest(cell=name):
+                columns = {}
+                for _, _, gate, _, _, ng in committed_devices(name):
+                    columns[gate] = max(columns.get(gate, 0), ng)
+                row = next(line for line in census.splitlines()
+                           if line.startswith(f"| `{name}` |") and "nm |" in line)
+                self.assertEqual(int(row.split("|")[4]), sum(columns.values()))
+
+
 class ScratchTreeTest(unittest.TestCase):
     """The CLI end to end on edited inputs. The script resolves REPO from its
     own __file__, so the shadow tree carries a copy of the script and the
@@ -595,6 +610,28 @@ class ScratchTreeTest(unittest.TestCase):
                 r = self.check(self.tree(config=config))
                 self.assertEqual(r.returncode, 2, r.stderr)
                 self.assertIn(f"sizing.output_stage.{form}[{selector!r}]", r.stderr)
+                self.assertEqual(r.stdout, "")
+
+    def test_a_top_level_sizing_is_refused_whatever_the_selection(self):
+        """A second sizing source would reach the engine only when no process
+        rule applied, so one input drew two different inverters."""
+        sizing = {"output_stage": {"cells": {"s5l_inv_1": {"unit_p_nm": 1680, "keep_fingers": True}}}}
+        for selected in (SELECTED, ["s5l_inv_1"], ["s5l_inv_1", "s5l_nand3_1"]):
+            with self.subTest(selected=len(selected)):
+                r = self.check(self.tree(config=dict(CONFIG, cells=selected, sizing=sizing)))
+                self.assertEqual(r.returncode, 2, r.stderr)
+                self.assertIn("top-level 'sizing' is not an input", r.stderr)
+                self.assertEqual(r.stdout, "")
+
+    def test_a_missing_or_non_object_process_is_an_invalid_config(self):
+        missing = {key: value for key, value in CONFIG.items() if key != "process"}
+        for label, config in (("missing", missing), ("null", dict(CONFIG, process=None)),
+                              ("number", dict(CONFIG, process=5))):
+            with self.subTest(process=label):
+                r = self.check(self.tree(config=config))
+                self.assertEqual(r.returncode, 2, r.stderr)
+                self.assertIn("config needs a 'process' object", r.stderr)
+                self.assertNotIn("Traceback", r.stderr)
                 self.assertEqual(r.stdout, "")
 
     def test_family_sizing_with_valid_rules_outside_the_selection(self):

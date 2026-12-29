@@ -168,12 +168,17 @@ def build_config(selected=None):
     `selected` defaults to the config's `cells` list. `process.output_stage_sizing`
     goes to the engine as `sizing.output_stage`, the same hand-off
     design/gen_netlists.py makes, so the layouts and the committed netlists
-    draw the same devices."""
+    draw the same devices. That block is the only sizing source: a top-level
+    `sizing` in the layout config is refused whatever the selection."""
     config = json.loads(CONFIG.read_text())
     catalog = json.loads(CATALOG.read_text()).get("cells")
     config["cells"] = resolve_cells(config.get("cells") if selected is None else selected, catalog)
-    if "output_stage_sizing" in config["process"]:
-        stage = config["process"]["output_stage_sizing"]
+    if "sizing" in config:
+        raise ValueError("top-level 'sizing' is not an input; sizing comes from process.output_stage_sizing")
+    process = config.get("process")
+    # A missing or non-object `process` is left for the engine to refuse.
+    if isinstance(process, dict) and "output_stage_sizing" in process:
+        stage = process["output_stage_sizing"]
         # The netlist engine owns selector, conflict and width validation. Give
         # it the whole catalog before excluding valid rules for unselected cells.
         engine.gn.validate(dict(config, cells=catalog, sizing={"output_stage": stage}))
