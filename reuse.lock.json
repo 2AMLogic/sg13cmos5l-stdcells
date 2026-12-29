@@ -20,13 +20,13 @@
     },
     {
       "from": "2AMLogic/sg13g2-stdcells",
-      "commit": "73c8294be16a063d9c79de6ecd2c9d63b65bed63",
+      "commit": "b53b797f7040aea8c8e9bbf6e4e7fb92213058d3",
       "mode": "vendored",
       "files": [
         {
           "upstream": "design/gen_netlists.py",
           "local": "layout/vendor/sg13g2-stdcells/design/gen_netlists.py",
-          "sha256": "2fcf40fa59c33608b502da0f1ede3ffd8a4efe4cc22665b0074b54498216fa08"
+          "sha256": "f5e0801571922bd0fa530fe6528bc32ea241568a5c4dbce775fbf38e36626435"
         }
       ]
     },
@@ -44,6 +44,10 @@
     }
   ],
   "historical_pins": [
+    {
+      "from": "2AMLogic/sg13g2-stdcells",
+      "commit": "73c8294be16a063d9c79de6ecd2c9d63b65bed63"
+    },
     {
       "from": "2AMLogic/sg13g2-stdcells",
       "commit": "f450813c6a5eecf3cf67aaf899db90d11f4ee68c"

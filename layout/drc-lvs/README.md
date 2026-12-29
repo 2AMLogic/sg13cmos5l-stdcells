@@ -1,5 +1,10 @@
 # DRC and LVS census
 
+**Since issue #219 (2026-12-29):** the `s5l_nand3_1`, `s5l_nand3b_1` and
+`s5l_nand4_1` netlists have wider output PMOS than their layouts. Their LVS
+verdicts below are for the netlists from before that change, until #222
+([census note](../census.md#netlist-widths-ahead-of-the-layouts-temporary-until-222)).
+
 One dated section per run of the curated SG13CMOS5L deck, oldest first. Every
 verdict below comes from klt 0.10.9 and KLayout 0.30.14 at
 [the repository pin](../toolchain.json), and **clean covers only the modelled

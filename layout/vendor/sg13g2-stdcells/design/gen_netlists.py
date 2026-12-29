@@ -2,16 +2,36 @@
 """PDK-independent static-CMOS SPICE netlist generator.
 
 Usage: gen_netlists.py --config CONFIG.json [--out DIR] [--check]
+       gen_netlists.py --config CONFIG.json --scale-w FACTOR --fixture-header HEADER [--cells NAMES] [--out DIR] [--check]
 
 Default mode (re)writes one `<cell>.spice` per config cell under --out
 (default: `<config dir>/netlists`). `--check` regenerates in memory and exits
 1 on any difference against the files on disk (changed, missing, or stray
 `.spice` files). Output is deterministic (sorted, no timestamps), so the check
-is a byte compare. Exit 2 means the config or a function string is invalid.
+is a byte compare. Exit 2 means the config, a function string, the flags or
+the fixture header is invalid.
 
 The engine holds no PDK constants: supply, geometry, unit widths, finger caps,
 device model names, device-name prefixes and rail names all come from the
 config's `process` object (contract in design/README.md).
+
+Width-scaled fixture set. `--scale-w FACTOR --fixture-header HEADER` emits the
+same cells with every device `w=` multiplied by FACTOR (a positive decimal or
+`p/q`), applied after the finger counts are chosen, so `ng` and every other
+parameter are retained; each scaled width must be a whole number of nm. Such a
+set is deliberately not the library, so it never carries the generated header:
+HEADER is a template of SPICE comment lines (`*` in column 1, so it can
+describe the fixture but add no device) in which `{name}` is the cell name.
+The two options go together; either alone exits 2. FACTOR must also differ
+from 1 (exit 2): a scale of 1 is the library, not a fixture set.
+
+Cell subset. `--cells a,b` restricts a fixture set to those config cells, so
+a fixture directory may hold fewer cells than the config does: --check then
+expects exactly the selected files -- the others are neither missing nor stray
+when absent, and stray when present. A name the config does not have exits 2
+before anything is written; it is never a silent skip. The library netlists
+are always the whole config (write mode prunes what is not generated), so
+--cells needs the two fixture options.
 
 Topology. Each output function is parsed into an AST (`!` `*` `^` `+`) and put
 in negation normal form over literals; XOR is expanded to (a*!b)+(!a*b), and a
@@ -30,8 +50,23 @@ Sizing rule (numbers injected):
   * stage_scale is the cell's drive for the stage that drives the pin; for the
     first stage of a non-inverting cell it is max(1, drive // 2); input
     inverters for inverted literals are unit size;
+  * unit is the process unit width, except for the stage that drives an
+    output pin (the inverting stage of a `!g` output, the output inverter of
+    a non-inverting one) when the config's `sizing.output_stage` override
+    names the cell or its family: that stage takes the override's unit width
+    per device kind. Every other stage -- input inverters, a non-inverting
+    cell's internal stage -- and a kind the override leaves out keeps the
+    process value;
   * the width is the TOTAL device width, split into `ng` equal fingers, each
-    at most finger_max_n / finger_max_p.
+    at most finger_max_n / finger_max_p;
+  * devices on one gate net share its largest `ng` if every width divides
+    into that many fingers on the grid. Otherwise they keep their own legal
+    counts. The layout uses these same counts for the drawn devices.
+    A device whose shared fold would be shorter than the diffusion-contact
+    height (`layout.rules` cont_nm + 2 * activ_enc_cont_nm, when the config
+    has one) keeps its own count instead (issue #385). So does a device of an
+    override with `keep_fingers` whose shared fold would be shorter than the
+    override width's own fold (issue #530).
 """
 import argparse
 import difflib
@@ -39,6 +74,7 @@ import json
 import pathlib
 import re
 import sys
+from fractions import Fraction
 
 TOKEN_RE = re.compile(r"\s*(?:([A-Za-z_][A-Za-z0-9_]*)|(.))")
 OPS = {"*": "and", "+": "or", "^": "xor"}
@@ -163,17 +199,20 @@ def depth_for(t, kind):
 
 
 class Cell:
-    def __init__(self, name, proc):
+    def __init__(self, name, proc, min_finger_nm=0):
         self.name = name
         self.proc = proc
+        self.min_finger_nm = min_finger_nm
         self.devices = []  # (kind, drain, gate, source, w_nm, ng)
+        self.finger_floor = {}  # device index -> shortest finger an override allows it
         self.counter = 0
 
     def node(self, hint="n"):
         self.counter += 1
         return f"{hint}{self.counter}"
 
-    def add(self, kind, d, g, s, w_nm):
+    def fold(self, kind, w_nm):
+        """The fewest equal fingers of `w_nm` within the kind's finger cap."""
         cap = self.proc["finger_max_n"] if kind == "n" else self.proc["finger_max_p"]
         grid = grid_nm(self.proc)
         ng = 1
@@ -181,38 +220,121 @@ class Cell:
             ng += 1
             if ng > w_nm // grid:
                 raise ValueError(f"no finger split of {w_nm} nm fits finger cap {cap} nm on the {grid} nm grid")
+        return ng
+
+    def add(self, kind, d, g, s, w_nm, kept=None):
+        """`kept` is the override width whose fold this device keeps
+        (`keep_fingers`), None where nothing asks for that."""
+        ng = self.fold(kind, w_nm)
+        if kept is not None:
+            self.finger_floor[len(self.devices)] = kept // self.fold(kind, kept)
         self.devices.append((kind, d, g, s, w_nm, ng))
 
-    def network(self, tree, kind, top, bot, signal, unit, scale, outside=0):
+    def reconcile_gate_fingers(self):
+        """Share the largest count on a gate if every width admits that fold.
+
+        Likewise a device whose output-stage override says `keep_fingers` is
+        not folded into fingers shorter than the override width's own fold
+        (issue #530: 1680 nm is two 840 nm fingers, so it does not become three
+        560 nm ones). Its count still counts towards what the gate's other
+        devices share.
+
+        A device whose share would fold it below `min_finger_nm` (the height a
+        diffusion contact needs, supplied by the layout rules) keeps its own
+        count instead: fewer, taller fingers, so the drawing can contact it."""
+        grid = grid_nm(self.proc)
+        top = {}
+        for d in self.devices:
+            top[d[2]] = max(top.get(d[2], 1), d[5])
+        unequal = {gate for _, _, gate, _, w_nm, _ in self.devices if w_nm % (top[gate] * grid)}
+        floor = self.min_finger_nm
+        self.devices = [(kind, drn, gate, src, w_nm,
+                         ng if gate in unequal or w_nm // top[gate] < max(floor, self.finger_floor.get(i, 0))
+                         else top[gate])
+                        for i, (kind, drn, gate, src, w_nm, ng) in enumerate(self.devices)]
+
+    def network(self, tree, kind, top, bot, signal, unit, scale, outside=0, kept=None):
         """Emit tree between top and bot. `kind` n: AND=series; p: AND=parallel."""
         if tree[0] == "lit":
-            self.add(kind, top, signal(tree), bot, unit * scale * (outside + 1))
+            self.add(kind, top, signal(tree), bot, unit * scale * (outside + 1), kept)
             return
         series = (tree[0] == "and") == (kind == "n")
         kids = tree[1]
         if not series:
             for k in kids:
-                self.network(k, kind, top, bot, signal, unit, scale, outside)
+                self.network(k, kind, top, bot, signal, unit, scale, outside, kept)
             return
         ds = [depth_for(k, kind) for k in kids]
         nodes = [top] + [self.node() for _ in kids[:-1]] + [bot]
         for i, k in enumerate(kids):
             others = sum(ds) - ds[i]
-            self.network(k, kind, nodes[i], nodes[i + 1], signal, unit, scale, outside + others)
+            self.network(k, kind, nodes[i], nodes[i + 1], signal, unit, scale, outside + others, kept)
 
-    def stage(self, g, out, signal, scale):
+    def unit(self, kind, units):
+        """A device kind's unit width: the stage's override (`units`) when it
+        names the kind, else the process unit width."""
+        w = (units or {}).get(kind)
+        return w if w is not None else self.proc["unit_n_nm" if kind == "n" else "unit_p_nm"]
+
+    @staticmethod
+    def kept(units, kind):
+        """The override width of `kind` whose fold `keep_fingers` preserves."""
+        return units.get(kind) if units and units.get("keep_fingers") else None
+
+    def stage(self, g, out, signal, scale, units=None):
         p = self.proc
-        self.network(g, "n", out, p["vss_net"], signal, p["unit_n_nm"], scale)
-        self.network(g, "p", out, p["vdd_net"], signal, p["unit_p_nm"], scale)
+        for kind, rail in (("n", p["vss_net"]), ("p", p["vdd_net"])):
+            self.network(g, kind, out, rail, signal, self.unit(kind, units), scale,
+                         kept=self.kept(units, kind))
 
-    def inverter(self, a, y, scale):
+    def mux_tree(self, cell, pin, scale, units=None):
+        """A 4:1 multiplexer as three inverting 2:1 stages (issue #496): two
+        of them select between the data pins on the first select pin and the
+        third between their outputs on the second, so the two inversions
+        cancel and the third stage drives the pin. A stage is
+        !((!s*a) + (s*b)) as one static CMOS gate: a two-device chain per
+        select phase. Every device is one unit wide, without the stack
+        compensation of the other stages: it then draws as a single finger."""
+        a0, a1, a2, a3, s0, s1 = cell["inputs"]
+        inverted = {}
+        for s in (s0, s1):
+            inverted[s] = f"{s}_b"
+            self.inverter(s, inverted[s], 1)
         p = self.proc
-        self.add("n", y, a, p["vss_net"], p["unit_n_nm"] * scale)
-        self.add("p", y, a, p["vdd_net"], p["unit_p_nm"] * scale)
+        for out, s, a, b, k, stage_scale, stage_units in (
+                (f"{pin}0_i", s0, a0, a1, 0, 1, None),
+                (f"{pin}1_i", s0, a2, a3, 3, 1, None),
+                (pin, s1, f"{pin}0_i", f"{pin}1_i", 6, scale, units)):
+            n1, n2, n3 = (f"n{k + i}" for i in (1, 2, 3))
+            wn, wp = self.unit("n", stage_units) * stage_scale, self.unit("p", stage_units) * stage_scale
+            for drain, gate, source in ((out, inverted[s], n1), (n1, a, p["vss_net"]),
+                                        (out, s, n2), (n2, b, p["vss_net"])):
+                self.add("n", drain, gate, source, wn, self.kept(stage_units, "n"))
+            for drain, gate, source in ((out, inverted[s], n3), (out, a, n3),
+                                        (n3, s, p["vdd_net"]), (n3, b, p["vdd_net"])):
+                self.add("p", drain, gate, source, wp, self.kept(stage_units, "p"))
+
+    def inverter(self, a, y, scale, units=None):
+        p = self.proc
+        for kind, rail in (("n", p["vss_net"]), ("p", p["vdd_net"])):
+            self.add(kind, y, a, rail, self.unit(kind, units) * scale, self.kept(units, kind))
 
 
-def build(cell, proc):
-    c = Cell(cell["name"], proc)
+def contact_floor_nm(layout):
+    """Shortest finger a diffusion contact fits in, from a config's layout
+    block (0 when there is none, e.g. a netlist-only config)."""
+    rules = (layout or {}).get("rules") or {}
+    if "cont_nm" in rules and "activ_enc_cont_nm" in rules:
+        return rules["cont_nm"] + 2 * rules["activ_enc_cont_nm"]
+    return 0
+
+
+def build(cell, proc, min_finger_nm=0, out_units=None):
+    """`cell`'s devices as a `Cell`. `out_units` (`output_stage_units`) holds
+    the unit widths of the stage that drives each output pin -- the inverting
+    stage of a `!g` output, the output inverter of a non-inverting one -- per
+    device kind; None, and every other stage, use the process unit widths."""
+    c = Cell(cell["name"], proc, min_finger_nm)
     drive = cell["drive"]
     inverted = {}  # input pin -> inverted-literal node (shared per cell)
 
@@ -225,15 +347,22 @@ def build(cell, proc):
             c.inverter(name, inverted[name], 1)
         return inverted[name]
 
+    if "topology" in cell:
+        (pin,), = [sorted(cell["outputs"])]
+        c.mux_tree(cell, pin, drive, out_units)
+        c.reconcile_gate_fingers()
+        return c
+
     for pin, fn in sorted(cell["outputs"].items()):
         out_neg, inner = split_output_inversion(parse(fn))
         g = nnf(inner)
         if out_neg:
-            c.stage(g, pin, signal, drive)
+            c.stage(g, pin, signal, drive, out_units)
         else:
             mid = f"{pin}_i"
             c.stage(g, mid, signal, max(1, drive // 2))
-            c.inverter(mid, pin, drive)
+            c.inverter(mid, pin, drive, out_units)
+    c.reconcile_gate_fingers()
     return c
 
 
@@ -247,6 +376,90 @@ RESERVED_PIN = re.compile(r"n\d+|.*_b|.*_i", re.DOTALL)
 
 def grid_nm(proc):
     return proc.get("grid_nm", DEFAULT_GRID_NM)
+
+
+def _reject_unknown(obj, allowed, where):
+    """A key under `where` that is not one of `allowed`: a misspelt override
+    key would size nothing, silently, so it is refused."""
+    for key in obj:
+        if key not in allowed:
+            raise ValueError(f"{where}: unknown key {key!r} (accepted: {', '.join(sorted(allowed))})")
+
+
+def _check_sizing(config):
+    """Raise ValueError on a malformed `sizing` object (contract: design/README.md).
+
+    Every level accepts only its own keys: a misspelt key or a name the config
+    does not have would size nothing, silently. For the same reason an empty
+    override, an empty selector map and an empty `output_stage` are refused.
+    A cell that a `cells` selector and a `families` selector both name is a
+    conflict: refused, never resolved in favour of one of them."""
+    if "sizing" not in config:
+        return
+    sizing = config["sizing"]
+    if not isinstance(sizing, dict) or not sizing:
+        raise ValueError("sizing must be a non-empty object holding an 'output_stage' override")
+    _reject_unknown(sizing, {"output_stage"}, "sizing")
+    stage = sizing["output_stage"]
+    if not isinstance(stage, dict) or not stage:
+        raise ValueError("sizing.output_stage must be a non-empty object of 'cells' and/or 'families' selectors: an empty one sizes no cell")
+    _reject_unknown(stage, {"cells", "families"}, "sizing.output_stage")
+    grid = grid_nm(config["process"])
+    known = {"cells": {c["name"] for c in config["cells"]}}
+    if "families" in stage:
+        for c in config["cells"]:
+            if not isinstance(c["family"], str):
+                raise ValueError(f"cell {c['name']!r}: family must be a string for a 'families' selector, got {c['family']!r}")
+        known["families"] = {c["family"] for c in config["cells"]}
+    sized_by = {}  # cell name -> the selector that sized it
+    for form, one in (("cells", "cell"), ("families", "family")):
+        if form not in stage:
+            continue
+        rules = stage[form]
+        if not isinstance(rules, dict) or not rules:
+            raise ValueError(f"sizing.output_stage.{form} must be a non-empty object: an empty one sizes no cell")
+        for name, rule in rules.items():
+            where = f"sizing.output_stage.{form}[{name!r}]"
+            if name not in known[form]:
+                raise ValueError(f"{where}: the config has no {one} {name!r} (it has {', '.join(sorted(known[form]))})")
+            if not isinstance(rule, dict) or not rule:
+                raise ValueError(f"{where} must be a non-empty object of 'unit_n_nm' and/or 'unit_p_nm': an empty one sizes nothing")
+            _reject_unknown(rule, {"unit_n_nm", "unit_p_nm", "keep_fingers"}, where)
+            widths = {key: value for key, value in rule.items() if key != "keep_fingers"}
+            if not widths:
+                raise ValueError(f"{where} must name 'unit_n_nm' and/or 'unit_p_nm': 'keep_fingers' alone sizes nothing")
+            if not isinstance(rule.get("keep_fingers", False), bool):
+                raise ValueError(f"{where}.keep_fingers must be true or false, got {rule['keep_fingers']!r}")
+            for key, width in widths.items():
+                if isinstance(width, bool) or not isinstance(width, int) or width <= 0:
+                    raise ValueError(f"{where}.{key} must be a positive int, got {width!r}")
+                if width % grid:
+                    raise ValueError(f"{where}.{key} must be a multiple of the {grid} nm grid, got {width}")
+            for cell in config["cells"]:
+                if cell["name" if form == "cells" else "family"] != name:
+                    continue
+                if cell["name"] in sized_by:
+                    raise ValueError(f"{where}: cell {cell['name']!r} is already sized by {sized_by[cell['name']]}; "
+                                     "a 'cells' selector and a 'families' selector may not name one cell")
+                sized_by[cell["name"]] = where
+
+
+def output_stage_units(config, cell):
+    """The `sizing.output_stage` selector that names `cell`, as `build`'s
+    `out_units` ({'n': width, 'p': width}, None where the process unit width
+    stays, plus 'keep_fingers': True where the selector asks for it), or None
+    when no selector does. On a config `validate` accepted the
+    two selector forms never both name a cell."""
+    stage = (config.get("sizing") or {}).get("output_stage") or {}
+    rule = stage.get("cells", {}).get(cell["name"])
+    if rule is None and "families" in stage:  # `family` is only a key when a selector needs it
+        rule = stage["families"].get(cell["family"])
+    if rule is None:
+        return None
+    units = {"n": rule.get("unit_n_nm"), "p": rule.get("unit_p_nm")}
+    if rule.get("keep_fingers"):
+        units["keep_fingers"] = True
+    return units
 
 
 def _check_pins(cell, proc):
@@ -302,12 +515,32 @@ def validate(config):
         if not c["outputs"]:
             raise ValueError(f"cell {c['name']!r}: no outputs")
         _check_pins(c, proc)
+        if "topology" in c:
+            _check_mux_tree(c)
         for pin, fn in c["outputs"].items():
             used = set()
             _collect(parse(fn), used)
             if used - set(c["inputs"]):
                 raise ValueError(f"cell {c['name']!r}: {pin} uses undeclared {sorted(used - set(c['inputs']))}")
+    _check_sizing(config)
     return config
+
+
+def _check_mux_tree(cell):
+    """Raise ValueError unless `cell`'s topology key is "mux_tree" and its one
+    output is the 4:1 multiplexer of its inputs (A0, A1, A2, A3, S0, S1), by
+    truth table: `build` draws that function whatever the expression says."""
+    name = cell["name"]
+    if cell["topology"] != "mux_tree":
+        raise ValueError(f"cell {name!r}: unknown topology {cell['topology']!r} (accepted: mux_tree)")
+    pins = cell["inputs"]
+    if len(pins) != 6 or len(cell["outputs"]) != 1:
+        raise ValueError(f"cell {name!r}: topology mux_tree takes inputs A0..A3, S0, S1 and one output")
+    tree = parse(next(iter(cell["outputs"].values())))
+    for code in range(64):
+        env = {pin: (code >> i) & 1 for i, pin in enumerate(pins)}
+        if evaluate(tree, env) != env[pins[env[pins[4]] + 2 * env[pins[5]]]]:
+            raise ValueError(f"cell {name!r}: topology mux_tree draws a 4:1 multiplexer, not this function")
 
 
 def _collect(e, acc):
@@ -321,16 +554,27 @@ def _collect(e, acc):
 
 
 # ---------------------------------------------------------------- emission
-def render(cell, proc, config_name):
-    c = build(cell, proc)
+def scaled_width(w_nm, scale_w, cell):
+    """A device's width times a fixture set's scale, as a whole number of nm."""
+    w = Fraction(w_nm) * Fraction(scale_w)
+    if w.denominator != 1:
+        raise ValueError(f"cell {cell!r}: width {w_nm} nm x {scale_w} is not a whole number of nm")
+    return w.numerator
+
+
+def render(cell, proc, config_name, min_finger_nm=0, scale_w=Fraction(1), fixture_header=None, out_units=None):
+    c = build(cell, proc, min_finger_nm, out_units)
     ins = cell["inputs"]
     outs = sorted(cell["outputs"])
-    out = [
-        f"* {cell['name']} -- generated by design/gen_netlists.py from {config_name}; do not edit.",
-        f"* family {cell['family']}, drive {cell['drive']}, L={proc['l_nm']}n, supply {proc['supply_v']:.2f} V.",
-    ]
-    for p in outs:
-        out.append(f"* {p} = {cell['outputs'][p]}")
+    if fixture_header is None:
+        out = [
+            f"* {cell['name']} -- generated by design/gen_netlists.py from {config_name}; do not edit.",
+            f"* family {cell['family']}, drive {cell['drive']}, L={proc['l_nm']}n, supply {proc['supply_v']:.2f} V.",
+        ]
+        for p in outs:
+            out.append(f"* {p} = {cell['outputs'][p]}")
+    else:
+        out = [line.format(name=cell["name"]) for line in fixture_header]
     out.append(f".subckt {cell['name']} {' '.join(ins + outs)} {proc['vdd_net']} {proc['vss_net']}")
     nn = pp = 0
     for kind, d, g, s, w, ng in c.devices:
@@ -338,15 +582,73 @@ def render(cell, proc, config_name):
             tag, model, bulk, nn = f"{proc['nmos_prefix']}{nn}", proc["nmos_model"], proc["vss_net"], nn + 1
         else:
             tag, model, bulk, pp = f"{proc['pmos_prefix']}{pp}", proc["pmos_model"], proc["vdd_net"], pp + 1
-        params = proc["device_params"].format(w=f"{w}n", l=f"{proc['l_nm']}n", ng=ng)
+        w_nm = f"{scaled_width(w, scale_w, cell['name'])}n"
+        params = proc["device_params"].format(w=w_nm, l=f"{proc['l_nm']}n", ng=ng)
         out.append(f"{tag} {d} {g} {s} {bulk} {model} {params}")
     out.append(f".ends {cell['name']}")
     return "\n".join(out) + "\n"
 
 
-def generate(config, config_name="config"):
+def check_fixture_header(lines, origin):
+    """A fixture header is SPICE comment lines (`*` in column 1) that use no
+    placeholder but `{name}`: it describes the fixture, it adds no device."""
+    if not lines:
+        raise ValueError(f"fixture header {origin}: no lines")
+    for line in lines:
+        if not line.startswith("*"):
+            raise ValueError(f"fixture header {origin}: every line must be a comment starting with '*', got {line!r}")
+        try:
+            line.format(name="")
+        except (KeyError, IndexError, ValueError) as e:
+            raise ValueError(f"fixture header {origin}: only the {{name}} placeholder is allowed ({line!r}): {e}")
+
+
+def read_fixture_header(path):
+    """The fixture header template at `path`, as lines (see check_fixture_header)."""
+    try:
+        lines = pathlib.Path(path).read_text().splitlines()
+    except OSError as e:
+        raise ValueError(f"fixture header {path}: {e}") from None
+    check_fixture_header(lines, path)
+    return lines
+
+
+class CellSelectionError(ValueError):
+    """`cells` names a cell the config does not have, or selects nothing."""
+
+
+def select_cells(config, cells):
+    """The config's cells that `cells` names, in config order (None: all of
+    them). A name the config does not have is an error, never a silent skip."""
+    if cells is None:
+        return config["cells"]
+    cells = list(cells)  # materialize once: an iterator would be spent by the unknown-name check
+    names = [c["name"] for c in config["cells"]]
+    unknown = [n for n in cells if n not in names]
+    if unknown:
+        raise CellSelectionError(f"--cells: unknown cell {', '.join(map(repr, unknown))} (the config has {', '.join(names)})")
+    if not cells:
+        raise CellSelectionError("--cells: selects no cell")
+    chosen = set(cells)
+    return [c for c in config["cells"] if c["name"] in chosen]
+
+
+def generate(config, config_name="config", scale_w=Fraction(1), fixture_header=None, cells=None):
     validate(config)
-    return {f"{c['name']}.spice": render(c, config["process"], config_name) for c in config["cells"]}
+    if scale_w <= 0:
+        raise ValueError(f"scale_w must be positive, got {scale_w}")
+    if fixture_header is None and scale_w != 1:
+        raise ValueError("scale_w and fixture_header go together: a width-scaled set must carry a fixture header, not the generated one")
+    if cells is not None and fixture_header is None:
+        raise ValueError("cells selects a subset of a fixture set, never of the library: it needs scale_w and fixture_header")
+    if fixture_header is not None:
+        if scale_w == 1:
+            raise ValueError("scale_w must differ from 1: a scale of 1 is the library, not a fixture set")
+        check_fixture_header(fixture_header, "template")
+    floor = contact_floor_nm(config.get("layout"))
+    return {f"{c['name']}.spice": render(c, config["process"], config_name, floor, scale_w, fixture_header,
+                                         output_stage_units(config, c))
+            for c in select_cells(config, cells)}
 
 
 def describe_text_diff(name, path, text):
@@ -367,14 +669,17 @@ def raw_bytes(data):
     return data if isinstance(data, bytes) else data.encode()
 
 
-def sync_outputs(files, outdir, glob, *, check, tool, script, plural, out_of_date, describe_stale=None):
+def sync_outputs(files, outdir, glob, *, check, tool, script, plural, out_of_date, describe_stale=None,
+                 stray_reason="is not in the config"):
     """Shared tail of every generator CLI: write ``files`` ({name: str | bytes})
     into ``outdir`` and prune strays matching ``glob``, or with ``check`` report
     missing / stale / stray files without touching disk. Files are compared
     byte-for-byte against the exact bytes write mode produces, so a text file
     whose line endings were rewritten is stale, not fresh. Returns the exit code
     (0 ok, 1 out of date). ``describe_stale(name, path, data)`` customizes the
-    stale message; default is a size comparison."""
+    stale message; default is a size comparison. ``stray_reason`` completes
+    `stray: <path> ...` (a generator whose expected set is a selection of the
+    config says so, rather than that the file is not in the config)."""
     if not check:
         outdir.mkdir(parents=True, exist_ok=True)
         for stale in outdir.glob(glob):
@@ -397,7 +702,7 @@ def sync_outputs(files, outdir, glob, *, check, tool, script, plural, out_of_dat
             else:
                 errs.append(f"stale: {path} (committed {path.stat().st_size} B differs from regenerated {len(raw_bytes(data))} B)")
     for name in sorted(on_disk - set(files)):
-        errs.append(f"stray: {outdir / name} is not in the config")
+        errs.append(f"stray: {outdir / name} {stray_reason}")
     for e in errs:
         print(e, file=sys.stderr)
     if errs:
@@ -412,17 +717,52 @@ def main(argv=None):
     ap.add_argument("--config", required=True, help="cell/process config JSON (see design/README.md)")
     ap.add_argument("--out", help="netlist directory (default: <config dir>/netlists)")
     ap.add_argument("--check", action="store_true", help="fail if committed netlists differ from regenerated ones")
+    ap.add_argument("--scale-w", type=Fraction,
+                    help="fixture set: every w= x FACTOR, after the finger counts are chosen "
+                         "(needs --fixture-header; FACTOR must differ from 1)")
+    ap.add_argument("--fixture-header",
+                    help="comment-only header template marking a --scale-w set a non-library fixture "
+                         "({name} = cell name; needs --scale-w)")
+    ap.add_argument("--cells", type=lambda s: s.split(","), metavar="NAMES",
+                    help="fixture set: emit only these config cells, comma-separated, so the directory is "
+                         "expected to hold exactly them (needs --scale-w and --fixture-header; an unknown "
+                         "name exits 2 before anything is written)")
     a = ap.parse_args(argv)
-    cfg_path = pathlib.Path(a.config)
+    if (a.scale_w is None) != (a.fixture_header is None):
+        ap.error("--scale-w and --fixture-header go together")
+    if a.cells is not None and a.scale_w is None:
+        ap.error("--cells selects a subset of a fixture set: it needs --scale-w and --fixture-header")
+    if a.cells is not None and not a.out:
+        ap.error("--cells needs an explicit --out: a subset write prunes the directory down to the selected "
+                 "cells, and the default (<config dir>/netlists) is the library")
+    if a.scale_w is not None and a.scale_w == 1:
+        ap.error("--scale-w must differ from 1: a scale of 1 is the library, not a fixture set")
     try:
-        files = generate(json.loads(cfg_path.read_text()), cfg_path.name)
+        header = read_fixture_header(a.fixture_header) if a.fixture_header else None
+    except ValueError as e:
+        print(f"gen_netlists: {e}", file=sys.stderr)
+        return 2
+    cfg_path = pathlib.Path(a.config)
+    scale_w = Fraction(1) if a.scale_w is None else a.scale_w
+    try:
+        files = generate(json.loads(cfg_path.read_text()), cfg_path.name, scale_w, header, a.cells)
+    except CellSelectionError as e:
+        print(f"gen_netlists: {e}", file=sys.stderr)
+        return 2
     except (ValueError, OSError) as e:
         print(f"gen_netlists: invalid config {cfg_path}: {e}", file=sys.stderr)
         return 2
     outdir = pathlib.Path(a.out) if a.out else cfg_path.resolve().parent / "netlists"
+    script = "design/gen_netlists.py"
+    if a.fixture_header:
+        script += f" --config {a.config} --scale-w {a.scale_w} --fixture-header {a.fixture_header}"
+        if a.cells is not None:
+            script += f" --cells {','.join(a.cells)}"
+        script += f" --out {outdir}"
     return sync_outputs(
-        files, outdir, "*.spice", check=a.check, tool="gen_netlists", script="design/gen_netlists.py",
+        files, outdir, "*.spice", check=a.check, tool="gen_netlists", script=script,
         plural="netlists", out_of_date="netlist(s)", describe_stale=describe_text_diff,
+        stray_reason="is not in the config" if a.cells is None else "is not selected by --cells",
     )
 
 
