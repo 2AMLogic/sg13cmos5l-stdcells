@@ -1,4 +1,4 @@
-# 0013 — Unit device width: move to 370/560 nm, after the generator can place the library
+# 0014 — Unit device width: move to 370/560 nm, after the generator can place the library
 
 - **Status**: proposed
 - **Date**: 2026-12-29

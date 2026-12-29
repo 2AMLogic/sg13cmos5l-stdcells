@@ -398,7 +398,7 @@ def render(study: dict) -> str:
             f"{study['results'][n][top][key(BASE_PAIR)]['area_ratio']}x" for n in study["sets"]) + " |")
     lines += ["",
               "Cells that do not place have no area, so no ratio here is a full-library ratio at a smaller size.",
-              "The reading of these tables is in `spec/decision-records/0013-unit-device-width.md`.", ""]
+              "The reading of these tables is in `spec/decision-records/0014-unit-device-width.md`.", ""]
     return "\n".join(lines)
 
 

@@ -1,0 +1,84 @@
+{
+  "schema": "klt.place_and_route.request/1",
+  "engine": "openroad",
+  "netlist": "ctrl_synth.v",
+  "hdl_toplevel": "ctrl",
+  "pdk": {
+    "cell_library": "sg13cmos5l_stdcell",
+    "corner": "typ_1p20V_25C",
+    "sweep_corners": []
+  },
+  "floorplan": {
+    "method": "utilization",
+    "utilization_pct": 50,
+    "aspect_ratio": 1.0,
+    "core_margin_um": 2.0,
+    "site": "CoreSite"
+  },
+  "placement_density": 0.6,
+  "io": {
+    "layer_h": "Metal3",
+    "layer_v": "Metal2"
+  },
+  "library": {
+    "cts_buffer": "sg13cmos5l_buf_4",
+    "antenna_diode": null,
+    "route_layers": {
+      "low": "Metal2",
+      "high": "TopMetal1"
+    },
+    "dont_use": [
+      "sg13cmos5l_and4_2",
+      "sg13cmos5l_antennanp",
+      "sg13cmos5l_buf_16",
+      "sg13cmos5l_buf_8",
+      "sg13cmos5l_decap_4",
+      "sg13cmos5l_decap_8",
+      "sg13cmos5l_dfrbp_1",
+      "sg13cmos5l_dfrbp_2",
+      "sg13cmos5l_dfrbpq_1",
+      "sg13cmos5l_dfrbpq_2",
+      "sg13cmos5l_dlhq_1",
+      "sg13cmos5l_dlhr_1",
+      "sg13cmos5l_dlhrq_1",
+      "sg13cmos5l_dllr_1",
+      "sg13cmos5l_dllrq_1",
+      "sg13cmos5l_dlygate4sd1_1",
+      "sg13cmos5l_dlygate4sd2_1",
+      "sg13cmos5l_dlygate4sd3_1",
+      "sg13cmos5l_ebufn_2",
+      "sg13cmos5l_ebufn_4",
+      "sg13cmos5l_ebufn_8",
+      "sg13cmos5l_einvn_2",
+      "sg13cmos5l_einvn_4",
+      "sg13cmos5l_einvn_8",
+      "sg13cmos5l_fill_1",
+      "sg13cmos5l_fill_2",
+      "sg13cmos5l_fill_4",
+      "sg13cmos5l_fill_8",
+      "sg13cmos5l_inv_16",
+      "sg13cmos5l_inv_8",
+      "sg13cmos5l_lgcp_1",
+      "sg13cmos5l_mux4_1",
+      "sg13cmos5l_nand2b_2",
+      "sg13cmos5l_nor2b_2",
+      "sg13cmos5l_nor4_2",
+      "sg13cmos5l_or4_2",
+      "sg13cmos5l_sdfbbp_1",
+      "sg13cmos5l_sdfrbp_1",
+      "sg13cmos5l_sdfrbp_2",
+      "sg13cmos5l_sdfrbpq_1",
+      "sg13cmos5l_sdfrbpq_2",
+      "sg13cmos5l_sighold",
+      "sg13cmos5l_slgcp_1",
+      "sg13cmos5l_tiehi",
+      "sg13cmos5l_tielo"
+    ]
+  },
+  "seed": 1,
+  "target_stage": "route",
+  "portable_paths": true,
+  "outputs": {
+    "dir": "out"
+  }
+}

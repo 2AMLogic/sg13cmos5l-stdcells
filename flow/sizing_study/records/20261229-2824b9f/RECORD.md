@@ -238,4 +238,4 @@ ratio is known (`flow/benchmark/records/20261228-0770e09`).
 | mult8x8 | 2.2617x | 1.4814x | 1.7312x |
 
 Cells that do not place have no area, so no ratio here is a full-library ratio at a smaller size.
-The reading of these tables is in `spec/decision-records/0013-unit-device-width.md`.
+The reading of these tables is in `spec/decision-records/0014-unit-device-width.md`.

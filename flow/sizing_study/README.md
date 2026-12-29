@@ -9,7 +9,7 @@ synthesis results**, nothing here is measured, and the resized layouts have had
 
 The record is [`records/20261229-2824b9f/RECORD.md`](records/20261229-2824b9f/RECORD.md);
 the recommendation is the proposed decision record
-[`0013`](../../spec/decision-records/0013-unit-device-width.md).
+[`0014`](../../spec/decision-records/0014-unit-device-width.md).
 
 | in a record | what |
 |---|---|
