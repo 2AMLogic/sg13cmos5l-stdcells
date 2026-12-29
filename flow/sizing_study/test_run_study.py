@@ -31,6 +31,12 @@ class StudyRecordTest(unittest.TestCase):
     def test_committed_inputs_are_those_of_their_widths(self):
         self.assertEqual(st.input_problems(self.copy, self.study), [])
 
+    def test_subset_netlists_keep_cell_specific_output_stage_sizing(self):
+        # The other two cells with output-stage overrides are outside this subset.
+        names = ["s5l_nand3_1", "s5l_inv_1"]
+        expected = {f"{n}.spice": (st.ROOT / "design/netlists" / f"{n}.spice").read_text() for n in names}
+        self.assertEqual(st.pair_netlists(st.BASE_PAIR, names), expected)
+
     def test_a_width_edit_in_a_netlist_is_refused(self):
         spice = self.copy / "pairs/370x560/netlists/s5l_and2_1.spice"
         text, edits = re.subn(r"w=740n", "w=1480n", spice.read_text())

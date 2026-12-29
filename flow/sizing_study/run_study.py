@@ -104,7 +104,7 @@ def place(pair, gds: Path) -> dict:
     return result
 
 
-def finger_differences(cell: dict, pair) -> list[dict]:
+def finger_differences(cell: dict, pair, netlist: str) -> list[dict]:
     """Devices whose `ng` in the characterized netlist differs from the drawn one."""
     import gen_layouts as gl
 
@@ -112,9 +112,8 @@ def finger_differences(cell: dict, pair) -> list[dict]:
     lay = gl.build_config()["layout"]
     net = gl.engine.gn
     drawn = net.build(cell, proc, net.contact_floor_nm({"rules": lay["rules"]})).devices
-    text = gn.engine.generate(dict(gn.build_config(), cells=[cell], process=proc), config_name=gn.CONFIG_NAME)[f"{cell['name']}.spice"]
     spice = []
-    for m in re.finditer(r"^XM([NP])\d+ (\S+) (\S+) (\S+) \S+ \S+ w=(\d+)n l=\S+ ng=(\d+)", text, re.M):
+    for m in re.finditer(r"^XM([NP])\d+ (\S+) (\S+) (\S+) \S+ \S+ w=(\d+)n l=\S+ ng=(\d+)", netlist, re.M):
         spice.append((m[1].lower(), m[2], m[3], m[4], int(m[5]), int(m[6])))
     a, b = sorted(spice), sorted(drawn)
     if [d[:5] for d in a] != [d[:5] for d in b]:
@@ -137,9 +136,11 @@ def requested_cells(placement: dict, pair) -> list[str]:
 
 
 def pair_netlists(pair, used: list[str]) -> dict:
-    cells = {c["name"]: c for c in catalog()}
-    return gn.engine.generate(dict(gn.build_config(), cells=[cells[c] for c in used], process=process_for(pair)),
-                              config_name=gn.CONFIG_NAME)
+    # Sizing selectors refer to the full catalog, including cells outside the
+    # study. Apply them in that context before taking the requested netlists.
+    config = dict(gn.build_config(), process=process_for(pair))
+    files = gn.engine.generate(config, config_name=gn.CONFIG_NAME)
+    return {f"{cell}.spice": files[f"{cell}.spice"] for cell in used}
 
 
 def tt_request(pair) -> dict:
@@ -180,7 +181,12 @@ def physical(scratch: Path) -> dict:
             shutil.copyfile(scratch / k / c / f"{c}.gds", gds / f"{c}.gds")
         with contextlib.redirect_stdout(io.StringIO()):
             lefs[k] = gen_lef.generate(gds)
-        fingers[k] = {c: d for c in used if (d := finger_differences(cells[c], pair))}
+        netlists = pair_netlists(pair, used)
+        fingers[k] = {}
+        for name in used:
+            differences = finger_differences(cells[name], pair, netlists[f"{name}.spice"])
+            if differences:
+                fingers[k][name] = differences
     return {"placement": placement, "finger_differences": fingers, "lef": lefs}
 
 
