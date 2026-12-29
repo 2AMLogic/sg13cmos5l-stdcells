@@ -1,0 +1,65 @@
+{
+  "designs": [
+    {
+      "rtl": "flow/benchmark/designs/add16.v",
+      "top": "add16",
+      "why": "arithmetic carry logic: a long, mostly linear carry chain, so per-stage delay dominates"
+    },
+    {
+      "rtl": "flow/benchmark/designs/mult8x8.v",
+      "top": "mult8x8",
+      "why": "a multiplier: partial products feeding a triangular adder array, wide and shallow, so area rather than logic depth dominates"
+    },
+    {
+      "rtl": "flow/benchmark/designs/ctrl.v",
+      "top": "ctrl",
+      "why": "irregular Boolean logic: a hand-written masked priority encoder with shared product terms and parity-like flags, mapped without any arithmetic inference"
+    }
+  ],
+  "pdk": {
+    "variant": "ihp-sg13cmos5l",
+    "commit": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+    "baseline_liberty": "libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+    "cell_lef": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+    "tech_lef": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef",
+    "synth_exclude": "libs.tech/librelane/sg13cmos5l_stdcell/synth_exclude.cells"
+  },
+  "legs": {
+    "project": {
+      "liberty": "flow/sizing_study/records/20261229-2824b9f/pairs/740x1120/tt.lib",
+      "lef": [
+        "flow/sizing_study/records/20261229-2824b9f/pairs/740x1120/cells.lef"
+      ],
+      "allowlist": [
+        "s5l_and2_1",
+        "s5l_and2_2",
+        "s5l_buf_1",
+        "s5l_buf_2",
+        "s5l_inv_2",
+        "s5l_nor2_2"
+      ]
+    },
+    "pdk_restricted": {
+      "library": "pdk",
+      "allowlist": [
+        "sg13cmos5l_and2_1",
+        "sg13cmos5l_and2_2",
+        "sg13cmos5l_buf_1",
+        "sg13cmos5l_buf_2",
+        "sg13cmos5l_inv_2",
+        "sg13cmos5l_nor2_2"
+      ]
+    }
+  },
+  "comparisons": [
+    [
+      "project",
+      "pdk_restricted"
+    ]
+  ],
+  "area_mode": "lef",
+  "constraints": {
+    "input_transition_ns": 0.0966,
+    "output_load_pf": 0.0234
+  }
+}

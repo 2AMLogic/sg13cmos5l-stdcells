@@ -1,0 +1,692 @@
+$ openroad -no_init -exit sta.tcl
+
+OpenROAD 26Q3-1510-g6cb3f2b704 
+Features included (+) or not (-): +GPU +GUI +Python
+This program is licensed under the BSD-3 license. See the LICENSE file for details.
+Components of this program may be licensed under more restrictive licenses which must be honored.
+[INFO ODB-0227] LEF file: 0_sg13cmos5l_tech.lef, created 15 layers, 52 vias
+[INFO ODB-0227] LEF file: 1_sg13cmos5l_stdcell.lef, created 84 library cells
+{"checks": [
+{
+  "type": "output_delay",
+  "path_group": "clk",
+  "path_type": "max",
+  "startpoint": "b[0]",
+  "endpoint": "sum[15]",
+  "source_clock": "clk",
+  "source_clock_edge": "rise",
+  "source_path": [
+    {
+      "instance": "",
+      "cell": "add16",
+      "verilog_src": "",
+      "pin": "b[0]",
+      "arrival": 2.000e-09,
+      "capacitance": 8.690e-15,
+      "slew": 9.660e-11
+    },
+    {
+      "instance": "_150_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_150_/B",
+      "net": "b[0]",
+      "arrival": 2.000e-09,
+      "slew": 9.660e-11
+    },
+    {
+      "instance": "_150_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_150_/X",
+      "net": "_101_",
+      "arrival": 2.129e-09,
+      "capacitance": 1.321e-14,
+      "slew": 5.205e-11
+    },
+    {
+      "instance": "_152_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_152_/A",
+      "net": "_101_",
+      "arrival": 2.129e-09,
+      "slew": 5.205e-11
+    },
+    {
+      "instance": "_152_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_152_/Y",
+      "net": "_103_",
+      "arrival": 2.205e-09,
+      "capacitance": 9.599e-15,
+      "slew": 5.991e-11
+    },
+    {
+      "instance": "_153_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_153_/B",
+      "net": "_103_",
+      "arrival": 2.205e-09,
+      "slew": 5.991e-11
+    },
+    {
+      "instance": "_153_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_153_/X",
+      "net": "_104_",
+      "arrival": 2.330e-09,
+      "capacitance": 1.307e-14,
+      "slew": 6.685e-11
+    },
+    {
+      "instance": "_154_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_154_/B",
+      "net": "_104_",
+      "arrival": 2.330e-09,
+      "slew": 6.685e-11
+    },
+    {
+      "instance": "_154_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_154_/Y",
+      "net": "_105_",
+      "arrival": 2.376e-09,
+      "capacitance": 9.345e-15,
+      "slew": 3.452e-11
+    },
+    {
+      "instance": "_158_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_158_/A",
+      "net": "_105_",
+      "arrival": 2.376e-09,
+      "slew": 3.452e-11
+    },
+    {
+      "instance": "_158_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_158_/Y",
+      "net": "_109_",
+      "arrival": 2.457e-09,
+      "capacitance": 1.307e-14,
+      "slew": 7.217e-11
+    },
+    {
+      "instance": "_159_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_159_/B",
+      "net": "_109_",
+      "arrival": 2.457e-09,
+      "slew": 7.217e-11
+    },
+    {
+      "instance": "_159_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_159_/Y",
+      "net": "_110_",
+      "arrival": 2.505e-09,
+      "capacitance": 9.345e-15,
+      "slew": 3.452e-11
+    },
+    {
+      "instance": "_163_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_163_/A",
+      "net": "_110_",
+      "arrival": 2.505e-09,
+      "slew": 3.452e-11
+    },
+    {
+      "instance": "_163_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_163_/Y",
+      "net": "_114_",
+      "arrival": 2.586e-09,
+      "capacitance": 1.307e-14,
+      "slew": 7.217e-11
+    },
+    {
+      "instance": "_164_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_164_/B",
+      "net": "_114_",
+      "arrival": 2.586e-09,
+      "slew": 7.217e-11
+    },
+    {
+      "instance": "_164_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_164_/Y",
+      "net": "_000_",
+      "arrival": 2.635e-09,
+      "capacitance": 9.345e-15,
+      "slew": 3.452e-11
+    },
+    {
+      "instance": "_168_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_168_/A",
+      "net": "_000_",
+      "arrival": 2.635e-09,
+      "slew": 3.452e-11
+    },
+    {
+      "instance": "_168_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_168_/Y",
+      "net": "_004_",
+      "arrival": 2.716e-09,
+      "capacitance": 1.307e-14,
+      "slew": 7.217e-11
+    },
+    {
+      "instance": "_169_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_169_/B",
+      "net": "_004_",
+      "arrival": 2.716e-09,
+      "slew": 7.217e-11
+    },
+    {
+      "instance": "_169_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_169_/Y",
+      "net": "_005_",
+      "arrival": 2.764e-09,
+      "capacitance": 9.345e-15,
+      "slew": 3.452e-11
+    },
+    {
+      "instance": "_173_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_173_/A",
+      "net": "_005_",
+      "arrival": 2.764e-09,
+      "slew": 3.452e-11
+    },
+    {
+      "instance": "_173_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_173_/Y",
+      "net": "_009_",
+      "arrival": 2.845e-09,
+      "capacitance": 1.307e-14,
+      "slew": 7.217e-11
+    },
+    {
+      "instance": "_174_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_174_/B",
+      "net": "_009_",
+      "arrival": 2.845e-09,
+      "slew": 7.217e-11
+    },
+    {
+      "instance": "_174_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_174_/Y",
+      "net": "_010_",
+      "arrival": 2.893e-09,
+      "capacitance": 9.345e-15,
+      "slew": 3.452e-11
+    },
+    {
+      "instance": "_178_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_178_/A",
+      "net": "_010_",
+      "arrival": 2.893e-09,
+      "slew": 3.452e-11
+    },
+    {
+      "instance": "_178_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_178_/Y",
+      "net": "_014_",
+      "arrival": 2.974e-09,
+      "capacitance": 1.307e-14,
+      "slew": 7.217e-11
+    },
+    {
+      "instance": "_179_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_179_/B",
+      "net": "_014_",
+      "arrival": 2.974e-09,
+      "slew": 7.217e-11
+    },
+    {
+      "instance": "_179_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_179_/Y",
+      "net": "_015_",
+      "arrival": 3.022e-09,
+      "capacitance": 8.690e-15,
+      "slew": 3.354e-11
+    },
+    {
+      "instance": "_180_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_180_/B",
+      "net": "_015_",
+      "arrival": 3.022e-09,
+      "slew": 3.354e-11
+    },
+    {
+      "instance": "_180_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_180_/Y",
+      "net": "_016_",
+      "arrival": 3.095e-09,
+      "capacitance": 1.307e-14,
+      "slew": 7.331e-11
+    },
+    {
+      "instance": "_181_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_181_/B",
+      "net": "_016_",
+      "arrival": 3.095e-09,
+      "slew": 7.331e-11
+    },
+    {
+      "instance": "_181_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_181_/Y",
+      "net": "_017_",
+      "arrival": 3.148e-09,
+      "capacitance": 1.197e-14,
+      "slew": 3.846e-11
+    },
+    {
+      "instance": "_182_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_182_/B",
+      "net": "_017_",
+      "arrival": 3.148e-09,
+      "slew": 3.846e-11
+    },
+    {
+      "instance": "_182_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_182_/X",
+      "net": "_018_",
+      "arrival": 3.232e-09,
+      "capacitance": 6.062e-15,
+      "slew": 3.049e-11
+    },
+    {
+      "instance": "_183_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_183_/B",
+      "net": "_018_",
+      "arrival": 3.232e-09,
+      "slew": 3.049e-11
+    },
+    {
+      "instance": "_183_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_183_/Y",
+      "net": "_019_",
+      "arrival": 3.293e-09,
+      "capacitance": 9.599e-15,
+      "slew": 5.931e-11
+    },
+    {
+      "instance": "_184_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_184_/B",
+      "net": "_019_",
+      "arrival": 3.293e-09,
+      "slew": 5.931e-11
+    },
+    {
+      "instance": "_184_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_184_/X",
+      "net": "_020_",
+      "arrival": 3.417e-09,
+      "capacitance": 1.307e-14,
+      "slew": 6.608e-11
+    },
+    {
+      "instance": "_185_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_185_/B",
+      "net": "_020_",
+      "arrival": 3.417e-09,
+      "slew": 6.608e-11
+    },
+    {
+      "instance": "_185_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_185_/Y",
+      "net": "_021_",
+      "arrival": 3.464e-09,
+      "capacitance": 9.345e-15,
+      "slew": 3.452e-11
+    },
+    {
+      "instance": "_189_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_189_/A",
+      "net": "_021_",
+      "arrival": 3.464e-09,
+      "slew": 3.452e-11
+    },
+    {
+      "instance": "_189_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_189_/Y",
+      "net": "_025_",
+      "arrival": 3.545e-09,
+      "capacitance": 1.307e-14,
+      "slew": 7.217e-11
+    },
+    {
+      "instance": "_190_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_190_/B",
+      "net": "_025_",
+      "arrival": 3.545e-09,
+      "slew": 7.217e-11
+    },
+    {
+      "instance": "_190_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_190_/Y",
+      "net": "_026_",
+      "arrival": 3.592e-09,
+      "capacitance": 8.690e-15,
+      "slew": 3.354e-11
+    },
+    {
+      "instance": "_191_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_191_/B",
+      "net": "_026_",
+      "arrival": 3.592e-09,
+      "slew": 3.354e-11
+    },
+    {
+      "instance": "_191_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_191_/Y",
+      "net": "_027_",
+      "arrival": 3.665e-09,
+      "capacitance": 1.307e-14,
+      "slew": 7.331e-11
+    },
+    {
+      "instance": "_192_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_192_/B",
+      "net": "_027_",
+      "arrival": 3.665e-09,
+      "slew": 7.331e-11
+    },
+    {
+      "instance": "_192_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_192_/Y",
+      "net": "_028_",
+      "arrival": 3.719e-09,
+      "capacitance": 1.197e-14,
+      "slew": 3.846e-11
+    },
+    {
+      "instance": "_193_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_193_/B",
+      "net": "_028_",
+      "arrival": 3.719e-09,
+      "slew": 3.846e-11
+    },
+    {
+      "instance": "_193_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_193_/X",
+      "net": "_029_",
+      "arrival": 3.802e-09,
+      "capacitance": 6.062e-15,
+      "slew": 3.049e-11
+    },
+    {
+      "instance": "_194_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_194_/B",
+      "net": "_029_",
+      "arrival": 3.802e-09,
+      "slew": 3.049e-11
+    },
+    {
+      "instance": "_194_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_194_/Y",
+      "net": "_030_",
+      "arrival": 3.863e-09,
+      "capacitance": 9.599e-15,
+      "slew": 5.931e-11
+    },
+    {
+      "instance": "_195_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_195_/B",
+      "net": "_030_",
+      "arrival": 3.863e-09,
+      "slew": 5.931e-11
+    },
+    {
+      "instance": "_195_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_195_/X",
+      "net": "_031_",
+      "arrival": 3.987e-09,
+      "capacitance": 1.307e-14,
+      "slew": 6.608e-11
+    },
+    {
+      "instance": "_196_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_196_/B",
+      "net": "_031_",
+      "arrival": 3.987e-09,
+      "slew": 6.608e-11
+    },
+    {
+      "instance": "_196_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_196_/Y",
+      "net": "_032_",
+      "arrival": 4.038e-09,
+      "capacitance": 1.197e-14,
+      "slew": 3.846e-11
+    },
+    {
+      "instance": "_197_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_197_/B",
+      "net": "_032_",
+      "arrival": 4.038e-09,
+      "slew": 3.846e-11
+    },
+    {
+      "instance": "_197_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_197_/X",
+      "net": "_033_",
+      "arrival": 4.122e-09,
+      "capacitance": 6.062e-15,
+      "slew": 3.049e-11
+    },
+    {
+      "instance": "_198_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_198_/B",
+      "net": "_033_",
+      "arrival": 4.122e-09,
+      "slew": 3.049e-11
+    },
+    {
+      "instance": "_198_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_198_/Y",
+      "net": "_034_",
+      "arrival": 4.183e-09,
+      "capacitance": 9.599e-15,
+      "slew": 5.931e-11
+    },
+    {
+      "instance": "_199_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_199_/B",
+      "net": "_034_",
+      "arrival": 4.183e-09,
+      "slew": 5.931e-11
+    },
+    {
+      "instance": "_199_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_199_/X",
+      "net": "_035_",
+      "arrival": 4.307e-09,
+      "capacitance": 1.307e-14,
+      "slew": 6.608e-11
+    },
+    {
+      "instance": "_200_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_200_/B",
+      "net": "_035_",
+      "arrival": 4.307e-09,
+      "slew": 6.608e-11
+    },
+    {
+      "instance": "_200_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_200_/Y",
+      "net": "_036_",
+      "arrival": 4.358e-09,
+      "capacitance": 1.197e-14,
+      "slew": 3.846e-11
+    },
+    {
+      "instance": "_205_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_205_/A",
+      "net": "_036_",
+      "arrival": 4.358e-09,
+      "slew": 3.846e-11
+    },
+    {
+      "instance": "_205_",
+      "cell": "sg13cmos5l_and2_1",
+      "verilog_src": "",
+      "pin": "_205_/X",
+      "net": "_040_",
+      "arrival": 4.437e-09,
+      "capacitance": 6.604e-15,
+      "slew": 3.174e-11
+    },
+    {
+      "instance": "_207_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_207_/A",
+      "net": "_040_",
+      "arrival": 4.437e-09,
+      "slew": 3.174e-11
+    },
+    {
+      "instance": "_207_",
+      "cell": "sg13cmos5l_nor2_2",
+      "verilog_src": "",
+      "pin": "_207_/Y",
+      "net": "sum[15]",
+      "arrival": 4.549e-09,
+      "capacitance": 2.340e-14,
+      "slew": 1.139e-10
+    },
+    {
+      "instance": "",
+      "cell": "add16",
+      "verilog_src": "",
+      "pin": "sum[15]",
+      "arrival": 4.549e-09,
+      "slew": 1.139e-10
+    }
+  ],
+  "target_clock": "clk",
+  "target_clock_edge": "rise",
+  "data_arrival_time": 4.549e-09,
+  "crpr": 0.000e+00,
+  "margin": 2.000e-09,
+  "required_time": 8.000e-09,
+  "slack": 3.451e-09
+}
+]
+}

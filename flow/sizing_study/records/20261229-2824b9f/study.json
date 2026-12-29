@@ -1,0 +1,1508 @@
+{
+  "pairs": [
+    [
+      740,
+      1120
+    ],
+    [
+      500,
+      800
+    ],
+    [
+      370,
+      560
+    ],
+    [
+      300,
+      450
+    ]
+  ],
+  "sets": {
+    "C": {
+      "pairs": [
+        "740x1120",
+        "500x800",
+        "370x560",
+        "300x450"
+      ],
+      "cells": [
+        "s5l_and2_1",
+        "s5l_and2_2",
+        "s5l_buf_1",
+        "s5l_buf_2",
+        "s5l_inv_2"
+      ],
+      "placing": [
+        "s5l_and2_1",
+        "s5l_and2_2",
+        "s5l_buf_1",
+        "s5l_buf_2",
+        "s5l_buf_4",
+        "s5l_inv_1",
+        "s5l_inv_2",
+        "s5l_inv_4",
+        "s5l_nand2_1"
+      ]
+    },
+    "A": {
+      "pairs": [
+        "740x1120",
+        "500x800",
+        "370x560"
+      ],
+      "cells": [
+        "s5l_and2_1",
+        "s5l_and2_2",
+        "s5l_buf_1",
+        "s5l_buf_2",
+        "s5l_buf_4",
+        "s5l_inv_2",
+        "s5l_inv_4"
+      ],
+      "placing": [
+        "s5l_and2_1",
+        "s5l_and2_2",
+        "s5l_buf_1",
+        "s5l_buf_2",
+        "s5l_buf_4",
+        "s5l_inv_1",
+        "s5l_inv_2",
+        "s5l_inv_4",
+        "s5l_nand2_1",
+        "s5l_nand2_2",
+        "s5l_nor3_2"
+      ]
+    },
+    "B": {
+      "pairs": [
+        "740x1120",
+        "370x560",
+        "300x450"
+      ],
+      "cells": [
+        "s5l_and2_1",
+        "s5l_and2_2",
+        "s5l_buf_1",
+        "s5l_buf_2",
+        "s5l_inv_2",
+        "s5l_nor2_2"
+      ],
+      "placing": [
+        "s5l_and2_1",
+        "s5l_and2_2",
+        "s5l_buf_1",
+        "s5l_buf_2",
+        "s5l_buf_4",
+        "s5l_inv_1",
+        "s5l_inv_2",
+        "s5l_inv_4",
+        "s5l_nand2_1",
+        "s5l_nor2_1",
+        "s5l_nor2_2",
+        "s5l_nor2b_1",
+        "s5l_or2_2"
+      ]
+    }
+  },
+  "placement": {
+    "740x1120": {
+      "s5l_a21o_1": {
+        "width_um": 7.56
+      },
+      "s5l_a21o_2": {
+        "width_um": 7.98
+      },
+      "s5l_a21oi_1": {
+        "width_um": 5.88
+      },
+      "s5l_a21oi_2": {
+        "width_um": 8.4
+      },
+      "s5l_a22oi_1": {
+        "width_um": 7.98
+      },
+      "s5l_a221oi_1": {
+        "width_um": 9.66
+      },
+      "s5l_and2_1": {
+        "width_um": 5.46
+      },
+      "s5l_and2_2": {
+        "width_um": 5.88
+      },
+      "s5l_and3_1": {
+        "width_um": 6.3
+      },
+      "s5l_and3_2": {
+        "width_um": 6.72
+      },
+      "s5l_and4_1": {
+        "width_um": 13.02
+      },
+      "s5l_buf_1": {
+        "width_um": 1.68
+      },
+      "s5l_buf_2": {
+        "width_um": 3.36
+      },
+      "s5l_buf_4": {
+        "width_um": 4.62
+      },
+      "s5l_inv_1": {
+        "width_um": 1.26
+      },
+      "s5l_inv_2": {
+        "width_um": 1.68
+      },
+      "s5l_inv_4": {
+        "width_um": 2.52
+      },
+      "s5l_mux2_1": {
+        "width_um": 11.76
+      },
+      "s5l_mux2_2": {
+        "width_um": 12.18
+      },
+      "s5l_mux4_1": {
+        "refusal": "PlaceError: cell 's5l_mux4_1': nets ['X', 'n1', 'n10', 'n11', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'S0_b', 'S1_b', 'X_i'] need 15 channel tracks, config allows 1"
+      },
+      "s5l_nand2_1": {
+        "width_um": 3.78
+      },
+      "s5l_nand2_2": {
+        "width_um": 5.46
+      },
+      "s5l_nand2b_1": {
+        "width_um": 5.46
+      },
+      "s5l_nand3_1": {
+        "width_um": 4.62
+      },
+      "s5l_nand3b_1": {
+        "width_um": 6.3
+      },
+      "s5l_nand4_1": {
+        "width_um": 11.34
+      },
+      "s5l_nor2_1": {
+        "width_um": 3.78
+      },
+      "s5l_nor2_2": {
+        "width_um": 5.46
+      },
+      "s5l_nor2b_1": {
+        "width_um": 5.46
+      },
+      "s5l_nor3_1": {
+        "width_um": 4.62
+      },
+      "s5l_nor3_2": {
+        "width_um": 10.92
+      },
+      "s5l_nor4_1": {
+        "width_um": 11.34
+      },
+      "s5l_o21ai_1": {
+        "width_um": 5.88
+      },
+      "s5l_or2_1": {
+        "width_um": 5.46
+      },
+      "s5l_or2_2": {
+        "width_um": 5.88
+      },
+      "s5l_or3_1": {
+        "width_um": 6.3
+      },
+      "s5l_or3_2": {
+        "width_um": 6.72
+      },
+      "s5l_or4_1": {
+        "width_um": 13.02
+      },
+      "s5l_xnor2_1": {
+        "width_um": 12.18
+      },
+      "s5l_xor2_1": {
+        "width_um": 13.86
+      }
+    },
+    "500x800": {
+      "s5l_a21o_1": {
+        "refusal": "PlaceError: cell 's5l_a21o_1': nets ['n1', 'n2', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_a21o_2": {
+        "refusal": "PlaceError: cell 's5l_a21o_2': nets ['n1', 'n2', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_a21oi_1": {
+        "refusal": "PlaceError: cell 's5l_a21oi_1': nets ['Y', 'n1', 'n2'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_a21oi_2": {
+        "refusal": "PlaceError: cell 's5l_a21oi_2': nets ['Y', 'n1', 'n2'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_a22oi_1": {
+        "refusal": "PlaceError: cell 's5l_a22oi_1': nets ['Y', 'n1', 'n2', 'n3'] need 4 channel tracks, config allows 1"
+      },
+      "s5l_a221oi_1": {
+        "refusal": "PlaceError: cell 's5l_a221oi_1': nets ['Y', 'n1', 'n2', 'n3', 'n4'] need 5 channel tracks, config allows 1"
+      },
+      "s5l_and2_1": {
+        "width_um": 3.36
+      },
+      "s5l_and2_2": {
+        "width_um": 3.78
+      },
+      "s5l_and3_1": {
+        "refusal": "PlaceError: cell 's5l_and3_1': nets ['n1', 'n2', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_and3_2": {
+        "refusal": "PlaceError: cell 's5l_and3_2': nets ['n1', 'n2', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_and4_1": {
+        "refusal": "PlaceError: cell 's5l_and4_1': nets ['n1', 'n2', 'n3', 'X_i'] need 4 channel tracks, config allows 1"
+      },
+      "s5l_buf_1": {
+        "width_um": 1.68
+      },
+      "s5l_buf_2": {
+        "width_um": 3.36
+      },
+      "s5l_buf_4": {
+        "width_um": 4.62
+      },
+      "s5l_inv_1": {
+        "width_um": 1.26
+      },
+      "s5l_inv_2": {
+        "width_um": 1.68
+      },
+      "s5l_inv_4": {
+        "width_um": 2.52
+      },
+      "s5l_mux2_1": {
+        "refusal": "PlaceError: cell 's5l_mux2_1': gate net S drives adjacent devices whose NMOS and PMOS finger counts differ; the shared poly bridge needs full-height stripes"
+      },
+      "s5l_mux2_2": {
+        "refusal": "PlaceError: cell 's5l_mux2_2': gate net S drives adjacent devices whose NMOS and PMOS finger counts differ; the shared poly bridge needs full-height stripes"
+      },
+      "s5l_mux4_1": {
+        "refusal": "PlaceError: cell 's5l_mux4_1': nets ['X', 'n1', 'n10', 'n11', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'S0_b', 'S1_b', 'X_i'] need 15 channel tracks, config allows 1"
+      },
+      "s5l_nand2_1": {
+        "width_um": 1.68
+      },
+      "s5l_nand2_2": {
+        "width_um": 3.78
+      },
+      "s5l_nand2b_1": {
+        "refusal": "PlaceError: cell 's5l_nand2b_1': nets ['Y', 'A_N_b'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_nand3_1": {
+        "refusal": "PlaceError: cell 's5l_nand3_1': nets ['Y', 'n1', 'n2'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_nand3b_1": {
+        "refusal": "PlaceError: cell 's5l_nand3b_1': nets ['Y', 'n1', 'n2', 'A_N_b'] need 4 channel tracks, config allows 1"
+      },
+      "s5l_nand4_1": {
+        "refusal": "PlaceError: cell 's5l_nand4_1': nets ['Y', 'n1', 'n2', 'n3'] need 4 channel tracks, config allows 1"
+      },
+      "s5l_nor2_1": {
+        "refusal": "PlaceError: cell 's5l_nor2_1': nets ['Y', 'n1'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_nor2_2": {
+        "refusal": "PlaceError: cell 's5l_nor2_2': nets ['Y', 'n1'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_nor2b_1": {
+        "refusal": "PlaceError: cell 's5l_nor2b_1': nets ['Y', 'n1', 'B_N_b'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_nor3_1": {
+        "refusal": "PlaceError: cell 's5l_nor3_1': nets ['Y', 'n1', 'n2'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_nor3_2": {
+        "width_um": 8.4
+      },
+      "s5l_nor4_1": {
+        "width_um": 11.34
+      },
+      "s5l_o21ai_1": {
+        "refusal": "PlaceError: cell 's5l_o21ai_1': nets ['Y', 'n1', 'n2'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_or2_1": {
+        "refusal": "PlaceError: cell 's5l_or2_1': nets ['n1', 'X_i'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_or2_2": {
+        "refusal": "PlaceError: cell 's5l_or2_2': nets ['n1', 'X_i'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_or3_1": {
+        "refusal": "PlaceError: cell 's5l_or3_1': nets ['n1', 'n2', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_or3_2": {
+        "refusal": "PlaceError: cell 's5l_or3_2': nets ['n1', 'n2', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_or4_1": {
+        "width_um": 13.02
+      },
+      "s5l_xnor2_1": {
+        "refusal": "PlaceError: cell 's5l_xnor2_1': gate net B drives adjacent devices whose NMOS and PMOS finger counts differ; the shared poly bridge needs full-height stripes"
+      },
+      "s5l_xor2_1": {
+        "refusal": "PlaceError: cell 's5l_xor2_1': gate net A drives adjacent devices whose NMOS and PMOS finger counts differ; the shared poly bridge needs full-height stripes"
+      }
+    },
+    "370x560": {
+      "s5l_a21o_1": {
+        "refusal": "PlaceError: cell 's5l_a21o_1': nets ['n2', 'X_i'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_a21o_2": {
+        "refusal": "PlaceError: cell 's5l_a21o_2': NMOS strip height profile [740, 740, 370, 740] nm notches over columns 2..2, leaving an opening of 120 nm in activ between the taller runs, under the 210 nm activ.space minimum (space-or-notch rule); the short device is NMOS on gate B1 (1 finger of 370 nm)"
+      },
+      "s5l_a21oi_1": {
+        "refusal": "PlaceError: cell 's5l_a21oi_1': nets ['Y', 'n2'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_a21oi_2": {
+        "width_um": 5.88
+      },
+      "s5l_a22oi_1": {
+        "refusal": "PlaceError: cell 's5l_a22oi_1': nets ['Y', 'n3'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_a221oi_1": {
+        "refusal": "PlaceError: cell 's5l_a221oi_1': nets ['Y', 'n1', 'n2', 'n3', 'n4'] need 5 channel tracks, config allows 1"
+      },
+      "s5l_and2_1": {
+        "width_um": 3.36
+      },
+      "s5l_and2_2": {
+        "width_um": 3.36
+      },
+      "s5l_and3_1": {
+        "refusal": "PlaceError: cell 's5l_and3_1': nets ['n1', 'n2', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_and3_2": {
+        "refusal": "PlaceError: cell 's5l_and3_2': nets ['n1', 'n2', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_and4_1": {
+        "refusal": "PlaceError: cell 's5l_and4_1': nets ['n1', 'n2', 'n3', 'X_i'] need 4 channel tracks, config allows 1"
+      },
+      "s5l_buf_1": {
+        "width_um": 2.94
+      },
+      "s5l_buf_2": {
+        "width_um": 2.94
+      },
+      "s5l_buf_4": {
+        "width_um": 3.36
+      },
+      "s5l_inv_1": {
+        "width_um": 1.26
+      },
+      "s5l_inv_2": {
+        "width_um": 1.26
+      },
+      "s5l_inv_4": {
+        "width_um": 1.68
+      },
+      "s5l_mux2_1": {
+        "refusal": "PlaceError: cell 's5l_mux2_1': nets ['n3', 'S_b', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_mux2_2": {
+        "refusal": "PlaceError: cell 's5l_mux2_2': nets ['n3', 'S_b', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_mux4_1": {
+        "refusal": "PlaceError: cell 's5l_mux4_1': nets ['X', 'n1', 'n10', 'n11', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'S0_b', 'S1_b', 'X_i'] need 15 channel tracks, config allows 1"
+      },
+      "s5l_nand2_1": {
+        "width_um": 1.68
+      },
+      "s5l_nand2_2": {
+        "width_um": 3.78
+      },
+      "s5l_nand2b_1": {
+        "refusal": "PlaceError: cell 's5l_nand2b_1': nets ['Y', 'A_N_b'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_nand3_1": {
+        "refusal": "PlaceError: cell 's5l_nand3_1': nets ['Y', 'n1', 'n2'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_nand3b_1": {
+        "refusal": "PlaceError: cell 's5l_nand3b_1': nets ['Y', 'n1', 'n2', 'A_N_b'] need 4 channel tracks, config allows 1"
+      },
+      "s5l_nand4_1": {
+        "refusal": "PlaceError: cell 's5l_nand4_1': nets ['Y', 'n1', 'n2', 'n3'] need 4 channel tracks, config allows 1"
+      },
+      "s5l_nor2_1": {
+        "width_um": 2.94
+      },
+      "s5l_nor2_2": {
+        "width_um": 3.78
+      },
+      "s5l_nor2b_1": {
+        "width_um": 3.36
+      },
+      "s5l_nor3_1": {
+        "refusal": "PlaceError: cell 's5l_nor3_1': nets ['Y', 'n1', 'n2'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_nor3_2": {
+        "width_um": 4.62
+      },
+      "s5l_nor4_1": {
+        "refusal": "PlaceError: cell 's5l_nor4_1': nets ['Y', 'n1', 'n2', 'n3'] need 4 channel tracks, config allows 1"
+      },
+      "s5l_o21ai_1": {
+        "refusal": "PlaceError: cell 's5l_o21ai_1': nets ['Y', 'n1'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_or2_1": {
+        "refusal": "PlaceError: cell 's5l_or2_1': no Metal1-clean spot for the gate contact of B on a grid point (neighbouring stubs/tracks in the way)"
+      },
+      "s5l_or2_2": {
+        "width_um": 3.36
+      },
+      "s5l_or3_1": {
+        "refusal": "PlaceError: cell 's5l_or3_1': nets ['n1', 'n2', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_or3_2": {
+        "refusal": "PlaceError: cell 's5l_or3_2': nets ['n1', 'n2', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_or4_1": {
+        "refusal": "PlaceError: cell 's5l_or4_1': nets ['n1', 'n2', 'n3', 'X_i'] need 4 channel tracks, config allows 1"
+      },
+      "s5l_xnor2_1": {
+        "refusal": "PlaceError: cell 's5l_xnor2_1': nets ['Y', 'n1', 'n3', 'A_b', 'B_b'] need 5 channel tracks, config allows 1"
+      },
+      "s5l_xor2_1": {
+        "refusal": "PlaceError: cell 's5l_xor2_1': gate net A drives the columns of devices that are not adjacent in the gate order; only side-by-side devices are joined (by a poly bridge), a Metal1 join would cross other nets' stubs"
+      }
+    },
+    "300x450": {
+      "s5l_a21o_1": {
+        "refusal": "PlaceError: cell 's5l_a21o_1': nets ['n2', 'X_i'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_a21o_2": {
+        "refusal": "PlaceError: cell 's5l_a21o_2': NMOS strip height profile [600, 600, 300, 600] nm notches over columns 2..2, leaving an opening of 120 nm in activ between the taller runs, under the 210 nm activ.space minimum (space-or-notch rule); the short device is NMOS on gate B1 (1 finger of 300 nm)"
+      },
+      "s5l_a21oi_1": {
+        "refusal": "PlaceError: cell 's5l_a21oi_1': nets ['Y', 'n2'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_a21oi_2": {
+        "refusal": "PlaceError: cell 's5l_a21oi_2': nets ['Y', 'n1', 'n2'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_a22oi_1": {
+        "refusal": "PlaceError: cell 's5l_a22oi_1': nets ['Y', 'n3'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_a221oi_1": {
+        "refusal": "PlaceError: cell 's5l_a221oi_1': nets ['Y', 'n1', 'n2', 'n3', 'n4'] need 5 channel tracks, config allows 1"
+      },
+      "s5l_and2_1": {
+        "width_um": 3.36
+      },
+      "s5l_and2_2": {
+        "width_um": 3.36
+      },
+      "s5l_and3_1": {
+        "refusal": "PlaceError: cell 's5l_and3_1': no Metal1-clean spot for the gate contact of B on a grid point (neighbouring stubs/tracks in the way)"
+      },
+      "s5l_and3_2": {
+        "refusal": "PlaceError: cell 's5l_and3_2': no Metal1-clean spot for the gate contact of B on a grid point (neighbouring stubs/tracks in the way)"
+      },
+      "s5l_and4_1": {
+        "refusal": "PlaceError: cell 's5l_and4_1': nets ['n1', 'n2', 'n3', 'X_i'] need 4 channel tracks, config allows 1"
+      },
+      "s5l_buf_1": {
+        "width_um": 1.68
+      },
+      "s5l_buf_2": {
+        "width_um": 2.94
+      },
+      "s5l_buf_4": {
+        "width_um": 3.36
+      },
+      "s5l_inv_1": {
+        "width_um": 1.26
+      },
+      "s5l_inv_2": {
+        "width_um": 1.26
+      },
+      "s5l_inv_4": {
+        "width_um": 1.68
+      },
+      "s5l_mux2_1": {
+        "refusal": "PlaceError: cell 's5l_mux2_1': nets ['n3', 'S_b', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_mux2_2": {
+        "refusal": "PlaceError: cell 's5l_mux2_2': nets ['n3', 'S_b', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_mux4_1": {
+        "refusal": "PlaceError: cell 's5l_mux4_1': nets ['X', 'n1', 'n10', 'n11', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'S0_b', 'S1_b', 'X_i'] need 15 channel tracks, config allows 1"
+      },
+      "s5l_nand2_1": {
+        "width_um": 1.68
+      },
+      "s5l_nand2_2": {
+        "refusal": "PlaceError: cell 's5l_nand2_2': nets ['Y', 'n1'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_nand2b_1": {
+        "refusal": "PlaceError: cell 's5l_nand2b_1': nets ['Y', 'A_N_b'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_nand3_1": {
+        "width_um": 3.36
+      },
+      "s5l_nand3b_1": {
+        "refusal": "PlaceError: cell 's5l_nand3b_1': nets ['Y', 'A_N_b'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_nand4_1": {
+        "refusal": "PlaceError: cell 's5l_nand4_1': nets ['Y', 'n1', 'n2', 'n3'] need 4 channel tracks, config allows 1"
+      },
+      "s5l_nor2_1": {
+        "width_um": 2.94
+      },
+      "s5l_nor2_2": {
+        "width_um": 3.78
+      },
+      "s5l_nor2b_1": {
+        "width_um": 3.36
+      },
+      "s5l_nor3_1": {
+        "refusal": "PlaceError: cell 's5l_nor3_1': nets ['Y', 'n1', 'n2'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_nor3_2": {
+        "refusal": "PlaceError: cell 's5l_nor3_2': nets ['Y', 'n1', 'n2'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_nor4_1": {
+        "refusal": "PlaceError: cell 's5l_nor4_1': nets ['Y', 'n1', 'n2', 'n3'] need 4 channel tracks, config allows 1"
+      },
+      "s5l_o21ai_1": {
+        "refusal": "PlaceError: cell 's5l_o21ai_1': nets ['Y', 'n1'] need 2 channel tracks, config allows 1"
+      },
+      "s5l_or2_1": {
+        "width_um": 3.36
+      },
+      "s5l_or2_2": {
+        "width_um": 3.36
+      },
+      "s5l_or3_1": {
+        "refusal": "PlaceError: cell 's5l_or3_1': nets ['n1', 'n2', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_or3_2": {
+        "refusal": "PlaceError: cell 's5l_or3_2': nets ['n1', 'n2', 'X_i'] need 3 channel tracks, config allows 1"
+      },
+      "s5l_or4_1": {
+        "refusal": "PlaceError: cell 's5l_or4_1': nets ['n1', 'n2', 'n3', 'X_i'] need 4 channel tracks, config allows 1"
+      },
+      "s5l_xnor2_1": {
+        "refusal": "PlaceError: cell 's5l_xnor2_1': nets ['Y', 'n1', 'n3', 'A_b', 'B_b'] need 5 channel tracks, config allows 1"
+      },
+      "s5l_xor2_1": {
+        "refusal": "PlaceError: cell 's5l_xor2_1': gate net A drives the columns of devices that are not adjacent in the gate order; only side-by-side devices are joined (by a poly bridge), a Metal1 join would cross other nets' stubs"
+      }
+    }
+  },
+  "characterized": {
+    "740x1120": [
+      "s5l_and2_1",
+      "s5l_and2_2",
+      "s5l_buf_1",
+      "s5l_buf_2",
+      "s5l_buf_4",
+      "s5l_inv_1",
+      "s5l_inv_2",
+      "s5l_inv_4",
+      "s5l_nand2_1",
+      "s5l_nand2_2",
+      "s5l_nor2_1",
+      "s5l_nor2_2",
+      "s5l_nor2b_1",
+      "s5l_nor3_2",
+      "s5l_or2_2"
+    ],
+    "500x800": [
+      "s5l_and2_1",
+      "s5l_and2_2",
+      "s5l_buf_1",
+      "s5l_buf_2",
+      "s5l_buf_4",
+      "s5l_inv_1",
+      "s5l_inv_2",
+      "s5l_inv_4",
+      "s5l_nor3_2"
+    ],
+    "370x560": [
+      "s5l_and2_1",
+      "s5l_and2_2",
+      "s5l_buf_1",
+      "s5l_buf_2",
+      "s5l_buf_4",
+      "s5l_inv_2",
+      "s5l_inv_4",
+      "s5l_nor2_2",
+      "s5l_or2_2"
+    ],
+    "300x450": [
+      "s5l_and2_1",
+      "s5l_and2_2",
+      "s5l_buf_1",
+      "s5l_buf_2",
+      "s5l_inv_1",
+      "s5l_inv_2",
+      "s5l_nand2_1",
+      "s5l_nor2_2",
+      "s5l_nor2b_1"
+    ]
+  },
+  "finger_differences": {
+    "740x1120": {
+      "s5l_and2_1": [
+        {
+          "kind": "p",
+          "gate": "A",
+          "w_nm": 1120,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        },
+        {
+          "kind": "p",
+          "gate": "B",
+          "w_nm": 1120,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        }
+      ],
+      "s5l_and2_2": [
+        {
+          "kind": "p",
+          "gate": "A",
+          "w_nm": 1120,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        },
+        {
+          "kind": "p",
+          "gate": "B",
+          "w_nm": 1120,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        }
+      ],
+      "s5l_nand2_1": [
+        {
+          "kind": "p",
+          "gate": "A",
+          "w_nm": 1120,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        },
+        {
+          "kind": "p",
+          "gate": "B",
+          "w_nm": 1120,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        }
+      ],
+      "s5l_nand2_2": [
+        {
+          "kind": "p",
+          "gate": "A",
+          "w_nm": 2240,
+          "netlist_ng": 2,
+          "layout_ng": 4
+        },
+        {
+          "kind": "p",
+          "gate": "B",
+          "w_nm": 2240,
+          "netlist_ng": 2,
+          "layout_ng": 4
+        }
+      ],
+      "s5l_nor2_1": [
+        {
+          "kind": "n",
+          "gate": "A",
+          "w_nm": 740,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        },
+        {
+          "kind": "n",
+          "gate": "B",
+          "w_nm": 740,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        }
+      ],
+      "s5l_nor2_2": [
+        {
+          "kind": "n",
+          "gate": "A",
+          "w_nm": 1480,
+          "netlist_ng": 2,
+          "layout_ng": 4
+        },
+        {
+          "kind": "n",
+          "gate": "B",
+          "w_nm": 1480,
+          "netlist_ng": 2,
+          "layout_ng": 4
+        }
+      ],
+      "s5l_nor2b_1": [
+        {
+          "kind": "n",
+          "gate": "A",
+          "w_nm": 740,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        },
+        {
+          "kind": "n",
+          "gate": "B_N_b",
+          "w_nm": 740,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        }
+      ],
+      "s5l_or2_2": [
+        {
+          "kind": "n",
+          "gate": "A",
+          "w_nm": 740,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        },
+        {
+          "kind": "n",
+          "gate": "B",
+          "w_nm": 740,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        }
+      ]
+    },
+    "500x800": {
+      "s5l_and2_2": [
+        {
+          "kind": "n",
+          "gate": "X_i",
+          "w_nm": 1000,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        }
+      ],
+      "s5l_buf_2": [
+        {
+          "kind": "n",
+          "gate": "X_i",
+          "w_nm": 1000,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        }
+      ],
+      "s5l_buf_4": [
+        {
+          "kind": "n",
+          "gate": "X_i",
+          "w_nm": 2000,
+          "netlist_ng": 2,
+          "layout_ng": 4
+        },
+        {
+          "kind": "n",
+          "gate": "A",
+          "w_nm": 1000,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        }
+      ],
+      "s5l_inv_2": [
+        {
+          "kind": "n",
+          "gate": "A",
+          "w_nm": 1000,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        }
+      ],
+      "s5l_inv_4": [
+        {
+          "kind": "n",
+          "gate": "A",
+          "w_nm": 2000,
+          "netlist_ng": 2,
+          "layout_ng": 4
+        }
+      ]
+    },
+    "370x560": {
+      "s5l_nand2_2": [
+        {
+          "kind": "p",
+          "gate": "A",
+          "w_nm": 1120,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        },
+        {
+          "kind": "p",
+          "gate": "B",
+          "w_nm": 1120,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        }
+      ],
+      "s5l_nor2_2": [
+        {
+          "kind": "n",
+          "gate": "A",
+          "w_nm": 740,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        },
+        {
+          "kind": "n",
+          "gate": "B",
+          "w_nm": 740,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        }
+      ]
+    },
+    "300x450": {
+      "s5l_nor2_2": [
+        {
+          "kind": "n",
+          "gate": "A",
+          "w_nm": 600,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        },
+        {
+          "kind": "n",
+          "gate": "B",
+          "w_nm": 600,
+          "netlist_ng": 1,
+          "layout_ng": 2
+        }
+      ]
+    }
+  },
+  "not_characterized": {
+    "740x1120": [],
+    "500x800": [
+      "s5l_nand2_1",
+      "s5l_nand2_2"
+    ],
+    "370x560": [
+      "s5l_inv_1",
+      "s5l_nand2_1",
+      "s5l_nand2_2",
+      "s5l_nor2_1",
+      "s5l_nor2b_1",
+      "s5l_nor3_2"
+    ],
+    "300x450": [
+      "s5l_buf_4",
+      "s5l_inv_4",
+      "s5l_nor2_1",
+      "s5l_or2_2"
+    ]
+  },
+  "capacity_refusals": {
+    "500x800": [
+      "s5l_nand2_1",
+      "s5l_nand2_2"
+    ],
+    "370x560": [
+      "s5l_inv_1",
+      "s5l_nand2_1",
+      "s5l_nand2_2",
+      "s5l_nor2_1",
+      "s5l_nor2b_1",
+      "s5l_nor3_2"
+    ],
+    "300x450": [
+      "s5l_buf_4",
+      "s5l_inv_4",
+      "s5l_nor2_1",
+      "s5l_or2_2"
+    ]
+  },
+  "pdk_size_um": {
+    "sg13cmos5l_a21o_1": [
+      3.36,
+      3.78
+    ],
+    "sg13cmos5l_a21o_2": [
+      3.84,
+      3.78
+    ],
+    "sg13cmos5l_a21oi_1": [
+      2.4,
+      3.78
+    ],
+    "sg13cmos5l_a21oi_2": [
+      3.84,
+      3.78
+    ],
+    "sg13cmos5l_a221oi_1": [
+      3.84,
+      3.78
+    ],
+    "sg13cmos5l_a22oi_1": [
+      2.88,
+      3.78
+    ],
+    "sg13cmos5l_and2_1": [
+      2.4,
+      3.78
+    ],
+    "sg13cmos5l_and2_2": [
+      2.88,
+      3.78
+    ],
+    "sg13cmos5l_and3_1": [
+      3.36,
+      3.78
+    ],
+    "sg13cmos5l_and3_2": [
+      3.36,
+      3.78
+    ],
+    "sg13cmos5l_and4_1": [
+      3.84,
+      3.78
+    ],
+    "sg13cmos5l_buf_1": [
+      1.92,
+      3.78
+    ],
+    "sg13cmos5l_buf_2": [
+      2.4,
+      3.78
+    ],
+    "sg13cmos5l_buf_4": [
+      3.84,
+      3.78
+    ],
+    "sg13cmos5l_inv_1": [
+      1.44,
+      3.78
+    ],
+    "sg13cmos5l_inv_2": [
+      1.92,
+      3.78
+    ],
+    "sg13cmos5l_inv_4": [
+      2.88,
+      3.78
+    ],
+    "sg13cmos5l_mux2_1": [
+      4.8,
+      3.78
+    ],
+    "sg13cmos5l_mux2_2": [
+      5.28,
+      3.78
+    ],
+    "sg13cmos5l_mux4_1": [
+      10.08,
+      3.78
+    ],
+    "sg13cmos5l_nand2_1": [
+      1.92,
+      3.78
+    ],
+    "sg13cmos5l_nand2_2": [
+      2.88,
+      3.78
+    ],
+    "sg13cmos5l_nand2b_1": [
+      2.4,
+      3.78
+    ],
+    "sg13cmos5l_nand3_1": [
+      2.4,
+      3.78
+    ],
+    "sg13cmos5l_nand3b_1": [
+      3.36,
+      3.78
+    ],
+    "sg13cmos5l_nand4_1": [
+      2.88,
+      3.78
+    ],
+    "sg13cmos5l_nor2_1": [
+      1.92,
+      3.78
+    ],
+    "sg13cmos5l_nor2_2": [
+      2.88,
+      3.78
+    ],
+    "sg13cmos5l_nor2b_1": [
+      2.4,
+      3.78
+    ],
+    "sg13cmos5l_nor3_1": [
+      2.4,
+      3.78
+    ],
+    "sg13cmos5l_nor3_2": [
+      4.32,
+      3.78
+    ],
+    "sg13cmos5l_nor4_1": [
+      2.88,
+      3.78
+    ],
+    "sg13cmos5l_o21ai_1": [
+      2.4,
+      3.78
+    ],
+    "sg13cmos5l_or2_1": [
+      2.4,
+      3.78
+    ],
+    "sg13cmos5l_or2_2": [
+      2.88,
+      3.78
+    ],
+    "sg13cmos5l_or3_1": [
+      3.36,
+      3.78
+    ],
+    "sg13cmos5l_or3_2": [
+      3.84,
+      3.78
+    ],
+    "sg13cmos5l_or4_1": [
+      3.84,
+      3.78
+    ],
+    "sg13cmos5l_xnor2_1": [
+      3.84,
+      3.78
+    ],
+    "sg13cmos5l_xor2_1": [
+      3.84,
+      3.78
+    ]
+  },
+  "results": {
+    "C": {
+      "add16": {
+        "740x1120": {
+          "area_um2": 3000.2112,
+          "pdk_area_um2": 2086.56,
+          "delay_ns": 3.155,
+          "pdk_delay_ns": 3.705,
+          "area_ratio": 1.4379,
+          "delay_ratio": 0.8516
+        },
+        "500x800": {
+          "area_um2": 2139.3792,
+          "pdk_area_um2": 2086.56,
+          "delay_ns": 3.339,
+          "pdk_delay_ns": 3.705,
+          "area_ratio": 1.0253,
+          "delay_ratio": 0.9012
+        },
+        "370x560": {
+          "area_um2": 1948.8672,
+          "pdk_area_um2": 2086.56,
+          "delay_ns": 3.491,
+          "pdk_delay_ns": 3.705,
+          "area_ratio": 0.934,
+          "delay_ratio": 0.9422
+        },
+        "300x450": {
+          "area_um2": 1948.8672,
+          "pdk_area_um2": 2086.56,
+          "delay_ns": 3.543,
+          "pdk_delay_ns": 3.705,
+          "area_ratio": 0.934,
+          "delay_ratio": 0.9563
+        }
+      },
+      "ctrl": {
+        "740x1120": {
+          "area_um2": 1587.6,
+          "pdk_area_um2": 1039.6512,
+          "delay_ns": 0.943,
+          "pdk_delay_ns": 1.096,
+          "area_ratio": 1.5271,
+          "delay_ratio": 0.8604
+        },
+        "500x800": {
+          "area_um2": 1100.736,
+          "pdk_area_um2": 1039.6512,
+          "delay_ns": 1.019,
+          "pdk_delay_ns": 1.096,
+          "area_ratio": 1.0588,
+          "delay_ratio": 0.9297
+        },
+        "370x560": {
+          "area_um2": 1020.2976,
+          "pdk_area_um2": 1039.6512,
+          "delay_ns": 1.081,
+          "pdk_delay_ns": 1.096,
+          "area_ratio": 0.9814,
+          "delay_ratio": 0.9863
+        },
+        "300x450": {
+          "area_um2": 1020.2976,
+          "pdk_area_um2": 1039.6512,
+          "delay_ns": 1.12,
+          "pdk_delay_ns": 1.096,
+          "area_ratio": 0.9814,
+          "delay_ratio": 1.0219
+        }
+      },
+      "mult8x8": {
+        "740x1120": {
+          "area_um2": 10885.9968,
+          "pdk_area_um2": 7348.32,
+          "delay_ns": 3.509,
+          "pdk_delay_ns": 4.122,
+          "area_ratio": 1.4814,
+          "delay_ratio": 0.8513
+        },
+        "500x800": {
+          "area_um2": 7654.3488,
+          "pdk_area_um2": 7348.32,
+          "delay_ns": 3.714,
+          "pdk_delay_ns": 4.122,
+          "area_ratio": 1.0416,
+          "delay_ratio": 0.901
+        },
+        "370x560": {
+          "area_um2": 7033.4208,
+          "pdk_area_um2": 7348.32,
+          "delay_ns": 3.87,
+          "pdk_delay_ns": 4.122,
+          "area_ratio": 0.9571,
+          "delay_ratio": 0.9389
+        },
+        "300x450": {
+          "area_um2": 7033.4208,
+          "pdk_area_um2": 7348.32,
+          "delay_ns": 3.921,
+          "pdk_delay_ns": 4.122,
+          "area_ratio": 0.9571,
+          "delay_ratio": 0.9512
+        }
+      }
+    },
+    "A": {
+      "add16": {
+        "740x1120": {
+          "area_um2": 3000.2112,
+          "pdk_area_um2": 2086.56,
+          "delay_ns": 3.155,
+          "pdk_delay_ns": 3.705,
+          "area_ratio": 1.4379,
+          "delay_ratio": 0.8516
+        },
+        "500x800": {
+          "area_um2": 2139.3792,
+          "pdk_area_um2": 2086.56,
+          "delay_ns": 3.339,
+          "pdk_delay_ns": 3.705,
+          "area_ratio": 1.0253,
+          "delay_ratio": 0.9012
+        },
+        "370x560": {
+          "area_um2": 1948.8672,
+          "pdk_area_um2": 2086.56,
+          "delay_ns": 3.491,
+          "pdk_delay_ns": 3.705,
+          "area_ratio": 0.934,
+          "delay_ratio": 0.9422
+        }
+      },
+      "ctrl": {
+        "740x1120": {
+          "area_um2": 1587.6,
+          "pdk_area_um2": 1039.6512,
+          "delay_ns": 0.943,
+          "pdk_delay_ns": 1.096,
+          "area_ratio": 1.5271,
+          "delay_ratio": 0.8604
+        },
+        "500x800": {
+          "area_um2": 1100.736,
+          "pdk_area_um2": 1039.6512,
+          "delay_ns": 1.019,
+          "pdk_delay_ns": 1.096,
+          "area_ratio": 1.0588,
+          "delay_ratio": 0.9297
+        },
+        "370x560": {
+          "area_um2": 1020.2976,
+          "pdk_area_um2": 1039.6512,
+          "delay_ns": 1.081,
+          "pdk_delay_ns": 1.096,
+          "area_ratio": 0.9814,
+          "delay_ratio": 0.9863
+        }
+      },
+      "mult8x8": {
+        "740x1120": {
+          "area_um2": 10885.9968,
+          "pdk_area_um2": 7348.32,
+          "delay_ns": 3.509,
+          "pdk_delay_ns": 4.122,
+          "area_ratio": 1.4814,
+          "delay_ratio": 0.8513
+        },
+        "500x800": {
+          "area_um2": 7654.3488,
+          "pdk_area_um2": 7348.32,
+          "delay_ns": 3.714,
+          "pdk_delay_ns": 4.122,
+          "area_ratio": 1.0416,
+          "delay_ratio": 0.901
+        },
+        "370x560": {
+          "area_um2": 7033.4208,
+          "pdk_area_um2": 7348.32,
+          "delay_ns": 3.87,
+          "pdk_delay_ns": 4.122,
+          "area_ratio": 0.9571,
+          "delay_ratio": 0.9389
+        }
+      }
+    },
+    "B": {
+      "add16": {
+        "740x1120": {
+          "area_um2": 2218.4064,
+          "pdk_area_um2": 1313.6256,
+          "delay_ns": 2.162,
+          "pdk_delay_ns": 2.549,
+          "area_ratio": 1.6888,
+          "delay_ratio": 0.8482
+        },
+        "370x560": {
+          "area_um2": 1490.2272,
+          "pdk_area_um2": 1313.6256,
+          "delay_ns": 2.35,
+          "pdk_delay_ns": 2.549,
+          "area_ratio": 1.1344,
+          "delay_ratio": 0.9219
+        },
+        "300x450": {
+          "area_um2": 1490.2272,
+          "pdk_area_um2": 1313.6256,
+          "delay_ns": 2.373,
+          "pdk_delay_ns": 2.549,
+          "area_ratio": 1.1344,
+          "delay_ratio": 0.931
+        }
+      },
+      "ctrl": {
+        "740x1120": {
+          "area_um2": 1257.3792,
+          "pdk_area_um2": 742.0896,
+          "delay_ns": 0.756,
+          "pdk_delay_ns": 0.897,
+          "area_ratio": 1.6944,
+          "delay_ratio": 0.8428
+        },
+        "370x560": {
+          "area_um2": 819.9072,
+          "pdk_area_um2": 742.0896,
+          "delay_ns": 0.843,
+          "pdk_delay_ns": 0.897,
+          "area_ratio": 1.1049,
+          "delay_ratio": 0.9398
+        },
+        "300x450": {
+          "area_um2": 819.9072,
+          "pdk_area_um2": 742.0896,
+          "delay_ns": 0.863,
+          "pdk_delay_ns": 0.897,
+          "area_ratio": 1.1049,
+          "delay_ratio": 0.9621
+        }
+      },
+      "mult8x8": {
+        "740x1120": {
+          "area_um2": 8678.88,
+          "pdk_area_um2": 5013.1872,
+          "delay_ns": 2.419,
+          "pdk_delay_ns": 2.877,
+          "area_ratio": 1.7312,
+          "delay_ratio": 0.8408
+        },
+        "370x560": {
+          "area_um2": 5768.9856,
+          "pdk_area_um2": 5013.1872,
+          "delay_ns": 2.614,
+          "pdk_delay_ns": 2.877,
+          "area_ratio": 1.1508,
+          "delay_ratio": 0.9086
+        },
+        "300x450": {
+          "area_um2": 5768.9856,
+          "pdk_area_um2": 5013.1872,
+          "delay_ns": 2.638,
+          "pdk_delay_ns": 2.877,
+          "area_ratio": 1.1508,
+          "delay_ratio": 0.9169
+        }
+      }
+    }
+  },
+  "timing": {
+    "C": {
+      "740x1120": {
+        "delay_vs_base": 1.0,
+        "arcs": 14,
+        "worst_delay_ns": 1.371,
+        "worst_arc": "s5l_inv_2 Y<-A rise",
+        "points_over_limit": 0
+      },
+      "500x800": {
+        "delay_vs_base": 1.169,
+        "arcs": 14,
+        "worst_delay_ns": 1.6256,
+        "worst_arc": "s5l_inv_2 Y<-A rise",
+        "points_over_limit": 0
+      },
+      "370x560": {
+        "delay_vs_base": 1.38,
+        "arcs": 14,
+        "worst_delay_ns": 1.9634,
+        "worst_arc": "s5l_buf_1 X<-A rise",
+        "points_over_limit": 0
+      },
+      "300x450": {
+        "delay_vs_base": 1.543,
+        "arcs": 14,
+        "worst_delay_ns": 2.3494,
+        "worst_arc": "s5l_buf_1 X<-A rise",
+        "points_over_limit": 0
+      }
+    },
+    "A": {
+      "740x1120": {
+        "delay_vs_base": 1.0,
+        "arcs": 18,
+        "worst_delay_ns": 1.371,
+        "worst_arc": "s5l_inv_2 Y<-A rise",
+        "points_over_limit": 0
+      },
+      "500x800": {
+        "delay_vs_base": 1.157,
+        "arcs": 18,
+        "worst_delay_ns": 1.6256,
+        "worst_arc": "s5l_inv_2 Y<-A rise",
+        "points_over_limit": 0
+      },
+      "370x560": {
+        "delay_vs_base": 1.353,
+        "arcs": 18,
+        "worst_delay_ns": 1.9634,
+        "worst_arc": "s5l_buf_1 X<-A rise",
+        "points_over_limit": 0
+      }
+    },
+    "B": {
+      "740x1120": {
+        "delay_vs_base": 1.0,
+        "arcs": 18,
+        "worst_delay_ns": 1.371,
+        "worst_arc": "s5l_inv_2 Y<-A rise",
+        "points_over_limit": 0
+      },
+      "370x560": {
+        "delay_vs_base": 1.38,
+        "arcs": 18,
+        "worst_delay_ns": 1.9634,
+        "worst_arc": "s5l_buf_1 X<-A rise",
+        "points_over_limit": 0
+      },
+      "300x450": {
+        "delay_vs_base": 1.546,
+        "arcs": 18,
+        "worst_delay_ns": 2.3494,
+        "worst_arc": "s5l_buf_1 X<-A rise",
+        "points_over_limit": 0
+      }
+    }
+  },
+  "cross_check": {
+    "cells": 11,
+    "points": 1568,
+    "max_abs_delta_ns": 0.0
+  },
+  "characterization": {
+    "740x1120": {
+      "lib_sha256": "5b80e2acda6e43356fdbe0fc8ae7ed9f95c26a77363d429bb45f95642acc6843",
+      "request_sha256": "63dd4582c22d539faedc04b2d015fc8aa7c87c322338c4c53119c76190ab0be2",
+      "netlist_sha256": {
+        "s5l_and2_1": "13e62685656ae86c2673827c3560c8462c897596fbc2cb61e91f7b8eaf8106e2",
+        "s5l_and2_2": "fe95b8710c73cde974fce47c0e9704174c30af12a955a211da4fbb138f1670d9",
+        "s5l_buf_1": "c293aace8236945cfd5623e079f1a3f368a05940143941606435318d93fdd450",
+        "s5l_buf_2": "3845ca55a5feabc94a35718056126a7532686e6bbedcb4d38ddb333ab048f54c",
+        "s5l_buf_4": "e4154b74b01e38409176dda9e38779a69a56f4b2c5ce6b5f9b510edcab8d79f4",
+        "s5l_inv_1": "da0f2bdb80574e064185f28c79d204f2ad31fb09e29a7ed34af1b4fb55127c06",
+        "s5l_inv_2": "b12fc92998f4a736124b1db8f600c2d11d5d1ead0b20529b0427f4e48c474f73",
+        "s5l_inv_4": "a90695e76fe5f3854e20da5041efe37c8c64e6c2a8f2947a50cb5f440b0baff2",
+        "s5l_nand2_1": "476a1032e994d683feb329c4656ac44b8749c0485d759f48dee7b8936d9c38a4",
+        "s5l_nand2_2": "592c39067e76991f98d15eb18817f5d868659478c87e0340cf71ae19f4ff964a",
+        "s5l_nor2_1": "c88e31b29b4bb7ed8fda24967ab5f66b50aa0e99c6906191af285fbda2b42a0d",
+        "s5l_nor2_2": "f3ae32d8ac64c39f456da19e2fd2c58bc1c0c17548fb462c177bb17213d59145",
+        "s5l_nor2b_1": "a265e16b88f226d87fa5ffe42de54ab3c5181d7649bb91eb9f9a3bf63aa9bffd",
+        "s5l_nor3_2": "f3d7d611c2fb97a7ba372a7520ed63e72289ecf7bdd15215ce777ffb67cd43c0",
+        "s5l_or2_2": "a5cfd0d1dc4d837b87d959d435de59f4e96ed25602a700627ebc621aa659d5cd"
+      }
+    },
+    "500x800": {
+      "lib_sha256": "b6c06af2cf32518272fb2fafb660461ad67f73da87bd4123de989f6ad1193256",
+      "request_sha256": "005df15b03a8c8aed742a1fd6896b6cd4ebe2d8e2e78fbdd90f6de0c4412c75e",
+      "netlist_sha256": {
+        "s5l_and2_1": "7ccf9072b442cdc2cad2f04d9fe5d6d4f0abd26feab593172f0275835908b60f",
+        "s5l_and2_2": "921b751c74fb8ef5eb79ce980ac11ca4c1c176ede947ef0a483b02e6b03cc00c",
+        "s5l_buf_1": "6c7d398d7dff1e3a522720e745be31b07b131778f1d9027517fda5e0f62bfd75",
+        "s5l_buf_2": "ed1aaeafe27c304852a910d30513cd50505169954b822d77d679878fac922282",
+        "s5l_buf_4": "1aca459a8b37e224a11e08b6045d11a8e6ca16685c94ca91ef12e9bf7307cd97",
+        "s5l_inv_1": "d3131206911b1317944e30f560e427e42b4e3082a988b5f4b7aa1f1bd73dc401",
+        "s5l_inv_2": "1047cbb28818f38182c0df878ab8b7879da0bdf617f7413cfe5a96996affb40b",
+        "s5l_inv_4": "ba77066362c5606cf97e3db63e342592bfac9aedf4e51e804ab146b482b596cb",
+        "s5l_nor3_2": "18e7170029bc08eb864030ba24bbff2cf85baa28a350f50cc6d391309c452e9d"
+      }
+    },
+    "370x560": {
+      "lib_sha256": "b2d52be97c2a8db9549a5680bfaa523dc8f0539d0d2d082da153648d1cf86f31",
+      "request_sha256": "6ded875aca00ea9c2f2c93e43ab28c7ce801f21f8ce914f0c850e0f8447beae5",
+      "netlist_sha256": {
+        "s5l_and2_1": "399d600e818bb481001270e360d1dc5683bf1e58fcd0c7aaaa5350d7cf5e5b15",
+        "s5l_and2_2": "ee02442e89a551665e722180d2f412cd91a67c8fb35b8cd4d6fa5fdd91afaa83",
+        "s5l_buf_1": "b2f756442e402e5d0022718bec6d1a829f105311fcf25ff7f2ec05d65748366c",
+        "s5l_buf_2": "a817ad2000952f9992669a9b808fb4f1f81293ee47ddd80eee3589a7a6064bf0",
+        "s5l_buf_4": "2345c25f6a63fd4dac517bf15e510ef409a890a15c65f7a189a4a247e62b23a8",
+        "s5l_inv_2": "ead8e1da1020f5d1fa5e8dbabaef0a527d80faa0a72d64f709a4afbe82722091",
+        "s5l_inv_4": "ea58673f054a5759f4c12006f89ebc543c47b1f5d021544afcb35ebeee6a01e9",
+        "s5l_nor2_2": "8ea9f7a7f952e524ef09a23141968f64527bcb8fc026032dbc36efc30f0b7998",
+        "s5l_or2_2": "6394d09f062248e1b5fa58b97221de4bcfe1bc9f0f1c893fd794beba72d069d8"
+      }
+    },
+    "300x450": {
+      "lib_sha256": "87d402f9fd932c0cb9ec860cce0ba66d320ed4a339eca3290fc6b4cb3ae9cddb",
+      "request_sha256": "83fdd36f6c91912d100b4707eb5acb3141d520a5704c507bd5211cfb5d08cbd0",
+      "netlist_sha256": {
+        "s5l_and2_1": "a8e234405b8c9c898018be6ffcbc3b4c1388a64954c15dd434eb47d47e43146d",
+        "s5l_and2_2": "524fc3cd24b95e55fa5c56189cc30bbae4d407895a31b9d88acff15f557613ed",
+        "s5l_buf_1": "636093142b0540aeb1f49d8f8ff757f50d98d23b615b6a4cf9e8ce9103316bd2",
+        "s5l_buf_2": "5c9803b18f91f51b4c6a882f09a21efe924b0b4cb61f8a6be224595b19a9cfe2",
+        "s5l_inv_1": "8dc8bd4ddfafb47412e20a5ce95839cc1e9ffb21ab979bd7778544f228561881",
+        "s5l_inv_2": "8c2420d60df1a73f2c989bead0eb85ddc28944cffce4ac1a830925cf058bfe50",
+        "s5l_nand2_1": "656feac4c5122fb600c1f4e47e77cebcebd814bdb29d2c496a26d968a3c58362",
+        "s5l_nor2_2": "71cfe0a65762d708529c58b5988d412e55d614a3877b7f615db3db0090479872",
+        "s5l_nor2b_1": "eb218450434e5461cdf722550bd3e077780b340143340441b937ef58e2eb3236"
+      }
+    }
+  },
+  "committed_baseline": true
+}

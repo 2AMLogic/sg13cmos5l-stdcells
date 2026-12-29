@@ -1,0 +1,25 @@
+{
+ "area_mode": "lef",
+ "cell_area_um2": {
+  "s5l_and2_1": 11.2896,
+  "s5l_and2_2": 12.7008,
+  "s5l_buf_1": 5.6448,
+  "s5l_buf_2": 11.2896,
+  "s5l_buf_4": 15.5232,
+  "s5l_inv_2": 5.6448,
+  "s5l_inv_4": 8.4672
+ },
+ "eligible_cells": [
+  "s5l_and2_1",
+  "s5l_and2_2",
+  "s5l_buf_1",
+  "s5l_buf_2",
+  "s5l_buf_4",
+  "s5l_inv_2",
+  "s5l_inv_4"
+ ],
+ "excluded_cells": {
+  "s5l_inv_1": "not_in_allowlist",
+  "s5l_nor3_2": "not_in_allowlist"
+ }
+}

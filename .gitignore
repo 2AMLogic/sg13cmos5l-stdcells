@@ -4,6 +4,7 @@
 *.vvp
 # benchmark records keep their tool logs: they are the evidence (flow/benchmark/README.md)
 !flow/benchmark/records/**/*.log
+!flow/sizing_study/records/**/*.log
 !flow/routed/records/**/*.log
 __pycache__/
 .DS_Store
