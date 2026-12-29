@@ -141,16 +141,21 @@ def pair_netlists(pair, used: list[str]) -> dict:
                               config_name=gn.CONFIG_NAME)
 
 
+def tt_request(pair) -> dict:
+    request = gr.build("tt")
+    request["library"] = {"name": f"s5l_{key(pair)}_{request['corner']['name']}"}
+    return request
+
+
 def pair_request(record: Path, pair, used: list[str]) -> str:
     k = key(pair)
-    request = gr.build("tt")
+    request = tt_request(pair)
     request["_comment"] = (f"Issue #359 unit widths {label(pair)} nm: subset NLDM characterization at TT. "
                            "SIMULATED, never measured.")
     request["cells"] = [e for e in request["cells"] if e["name"] in used]
     for entry in request["cells"]:
         entry["netlist"] = f"netlists/{entry['name']}.spice"
     rel = "../" * len((record / "pairs" / k).relative_to(ROOT).parts)
-    request["library"] = {"name": f"s5l_{k}_tt_1p20v_25c"}
     request["output"] = {"outdir": f"{rel}flow/build/sizing/{record.name}/{k}", "lib": "tt.lib"}
     return json.dumps(request, indent=2) + "\n"
 
@@ -208,16 +213,40 @@ def prepare(record: Path) -> None:
         print(name, len(s["cells"]), " ".join(c[4:] for c in s["cells"]))
 
 
-def library_cells(record: Path, k: str) -> set[str]:
-    return {pt.cell for pt in margin.compute(margin.parse_liberty(
-        (record / "pairs" / k / "tt.lib").read_text()))[0]}
+def read_library(record: Path, pair, filename: str = "tt.lib") -> margin.Group:
+    """Validate the parsed Liberty header against the generated request before using any timing."""
+    path = record / "pairs" / key(pair) / filename
+    data = path.read_bytes()
+    lib = margin.parse_liberty(data.decode())
+    request = tt_request(pair)
+    name = request["library"]["name"]
+    committed = pair == BASE_PAIR and filename == "tt.lib" and data == (ROOT / COMMITTED_TT).read_bytes()
+    if not committed and lib.args != [name]:
+        raise SystemExit(f"{path}: expected library {name}, found {lib.args}")
+
+    corner = request["corner"]
+    conditions = [g for g in lib.children if g.name == "operating_conditions"]
+    if (lib.attrs.get("default_operating_conditions") != corner["name"]
+            or len(conditions) != 1 or conditions[0].args != [corner["name"]]):
+        raise SystemExit(f"{path}: expected single operating corner {corner['name']}")
+    for field, expected in (("process", 1), ("temperature", corner["temperature_c"]),
+                            ("voltage", corner["supply_v"])):
+        for attrs, attr in ((lib.attrs, f"nom_{field}"), (conditions[0].attrs, field)):
+            value = attrs.get(attr)
+            try:
+                actual = float(value)
+            except (TypeError, ValueError):
+                actual = None
+            if actual != expected:
+                raise SystemExit(f"{path}: expected {attr} = {expected} for {corner['name']}, found {value}")
+    return lib
 
 
 def subsets(record: Path, study: dict) -> dict:
     """The study's cell lists, derived from the requested cells and the Liberty
     files alone (never from a list an earlier `restrict` shrank)."""
     requested = {key(p): requested_cells(study["placement"], p) for p in PAIRS}
-    have = {k: library_cells(record, k) for k in requested}
+    have = {key(p): {pt.cell for pt in margin.compute(read_library(record, p))[0]} for p in PAIRS}
     return {
         "sets": {name: {"pairs": [key(p) for p in SETS[name]],
                         "cells": [c for c in placing if all(c in have[key(p)] for p in SETS[name])],
@@ -333,7 +362,16 @@ def benchmark(record: Path) -> None:
 
 def rerun(record: Path, name: str, out: str) -> int:
     """Repeat one saved comparison into a new directory and compare its ratios."""
-    summary = run_comparison(Path(out).resolve(), record / "bench" / f"{name}.config.json")
+    set_name, _, k = name.partition("_")
+    pair = next((p for p in SETS.get(set_name, []) if key(p) == k), None)
+    if pair is None:
+        raise SystemExit(f"{name}: unknown comparison")
+    study = json.loads((record / "study.json").read_text())
+    config = record / "bench" / f"{name}.config.json"
+    if json.loads(config.read_text()) != bench_config(record, study, set_name, k):
+        raise SystemExit(f"{name}: the saved configuration is not that of this pair and cell set")
+    read_library(record, pair)
+    summary = run_comparison(Path(out).resolve(), config)
     saved = json.loads((record / "bench" / name / "benchmark.json").read_text())
     ratios = {t: d["ratios"] for t, d in summary["designs"].items()}
     print(json.dumps(ratios))
@@ -383,9 +421,9 @@ def timing(record: Path, study: dict) -> dict:
     worst grid point against the timing-margin bound (decision record 0005)."""
     at = json.loads((ROOT / "flow/benchmark/config.json").read_text())["constraints"]
     points = {}
-    for pair in study["pairs"]:
+    for pair in PAIRS:
         lib = record / "pairs" / key(pair) / "tt.lib"
-        found, missing = margin.compute(margin.parse_liberty(lib.read_text()))
+        found, missing = margin.compute(read_library(record, pair))
         if missing or not set(study["characterized"][key(pair)]) <= {p.cell for p in found}:
             raise SystemExit(f"{lib}: cells or arc tables are missing")
         points[key(pair)] = found
@@ -421,10 +459,10 @@ def cross_check(record: Path) -> dict | None:
     if (pdir / "tt.lib").read_bytes() != (ROOT / COMMITTED_TT).read_bytes():
         raise SystemExit(f"{pdir / 'tt.lib'} is not {COMMITTED_TT}")
 
-    def table(path):
+    def table(filename):
         return {(p.cell, p.out_pin, p.related_pin, p.when, p.edge, p.slew_ns, p.load_pf): p.delay_ns
-                for p in margin.compute(margin.parse_liberty(path.read_text()))[0]}
-    a, b = table(fresh), table(pdir / "tt.lib")
+                for p in margin.compute(read_library(record, BASE_PAIR, filename))[0]}
+    a, b = table(fresh.name), table("tt.lib")
     if not a or not a.keys() <= b.keys():
         raise SystemExit("the fresh cells are not all in the committed record")
     return {"cells": len({k[0] for k in a}), "points": len(a),
@@ -451,9 +489,15 @@ def render(study: dict) -> str:
                      f"{len(s['cells'])} cells: {', '.join(c[4:] for c in s['cells'])}.")
     dropped = {k: v for k, v in study.get("not_characterized", {}).items() if v}
     if dropped:
-        lines += ["", "**Some cells were not characterized** (the batch fleet refused their launches for capacity), so a set",
-                  "holds only the cells that place **and** were characterized at all of its pairs. Missing: "
-                  + "; ".join(f"{name_of[k]}: {', '.join(c[4:] for c in v)}" for k, v in dropped.items()) + "."]
+        lines += ["", "Each set includes only cells that place and have timing at all of its pairs.", "",
+                  "**Missing timing**", ""]
+        refusals = study.get("capacity_refusals", {})
+        for k, cells in dropped.items():
+            lines.append(f"- {name_of[k]}: {', '.join(c[4:] for c in cells)}.")
+            refused = [c[4:] for c in cells if c in refusals.get(k, [])]
+            if refused:
+                lines.append(f"  The batch fleet refused launches for {', '.join(refused)} at its capacity limits.")
+        lines.append("")
         lines += [f"- Set {n} would hold {len(s['placing'])} cells by placement: "
                   f"{', '.join(c[4:] for c in s['placing'])}." for n, s in study["sets"].items()]
     lines += ["", "## Placement and cell width", "",
@@ -480,8 +524,8 @@ def render(study: dict) -> str:
               "own input manifests were not kept."]
     if c := study["cross_check"]:
         lines += [f"**Exception: {label(BASE_PAIR)}** uses the committed record `{COMMITTED_TT}`. Its netlists are",
-                  "byte-identical to this study's at that pair (`prepare` asserts it). The fresh run for this pair did",
-                  f"not finish for lack of fleet capacity; its {c['cells']} cells are kept in `tt.fresh-partial.lib` and agree with",
+                  "byte-identical to this study's at that pair (`prepare` asserts it). The fresh run's",
+                  f"{c['cells']} cells are kept in `tt.fresh-partial.lib` and agree with",
                   f"the committed record at {c['points']} delay points to within {c['max_abs_delta_ns']} ns."]
     lines += ["", "## Netlist against layout finger counts", "",
               "Characterized netlists come from the design generator, areas from the placed layout, which folds some",

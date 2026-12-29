@@ -58,6 +58,61 @@ class StudyRecordTest(unittest.TestCase):
                 st.restrict(self.copy)
             self.assertEqual(json.loads((self.copy / "study.json").read_text())["not_characterized"], missing)
 
+    def test_wrong_library_stops_restriction_mapping_reporting_and_replay(self):
+        target = self.copy / "pairs/370x560/tt.lib"
+        config = self.copy / "bench/C_370x560.config.json"
+        config.write_text(json.dumps(st.bench_config(self.copy, self.study, "C", "370x560")))
+        error = "expected library s5l_370x560_tt_1p20v_25c"
+        for source in (RECORD / "pairs/500x800/tt.lib",
+                       st.ROOT / "sim/characterize/records/s5l_ss_1p08v_125c.lib"):
+            with self.subTest(source=source):
+                shutil.copyfile(source, target)
+                with mock.patch.object(st, "run_comparison") as run, \
+                        mock.patch.object(st, "replay_physical", return_value=self.stored_claims()), \
+                        mock.patch.object(st, "counterpart_sizes", return_value=self.study["pdk_size_um"]):
+                    for command in (st.restrict, st.benchmark, st.report, st.check):
+                        with self.assertRaisesRegex(SystemExit, error):
+                            command(self.copy)
+                    with self.assertRaisesRegex(SystemExit, error):
+                        st.rerun(self.copy, "C_370x560", str(self.copy / "rerun"))
+                    run.assert_not_called()
+
+    def test_tt_name_alone_does_not_establish_the_operating_corner(self):
+        target = self.copy / "pairs/370x560/tt.lib"
+        text = target.read_text()
+        for original, replacement in (("    voltage : 1.2;", "    voltage : 1.08;"),
+                                      ("    temperature : 25;", "    temperature : 125;"),
+                                      ("    process : 1;", "    process : 0.9;"),
+                                      ("nom_temperature : 25;", "nom_temperature : 125;"),
+                                      ("operating_conditions (tt_1p20v_25c)", "operating_conditions (ss_1p08v_125c)"),
+                                      ('default_operating_conditions : "tt_1p20v_25c";',
+                                       'default_operating_conditions : "ss_1p08v_125c";')):
+            with self.subTest(field=original):
+                self.assertIn(original, text)
+                target.write_text(text.replace(original, replacement))
+                with self.assertRaisesRegex(SystemExit, "expected .*tt_1p20v_25c"):
+                    st.restrict(self.copy)
+
+    def test_committed_library_exception_requires_exact_baseline_bytes(self):
+        target = self.copy / "pairs/740x1120/tt.lib"
+        target.write_bytes(target.read_bytes() + b"\n")
+        with self.assertRaisesRegex(SystemExit, "expected library s5l_740x1120"):
+            st.restrict(self.copy)
+
+    def test_missing_timing_is_not_automatically_a_capacity_refusal(self):
+        target = self.copy / "pairs/370x560/tt.lib"
+        text = target.read_text()
+        target.write_text(text[:text.index("  cell (s5l_and2_2)")] + text[text.index("  cell (s5l_buf_1)"):])
+        with contextlib.redirect_stdout(io.StringIO()):
+            st.restrict(self.copy)
+        study = json.loads((self.copy / "study.json").read_text())
+        missing = st.render(study).split("**Missing timing**")[1].split("## Placement")[0]
+        self.assertIn("370/560: and2_2, inv_1", missing)
+        self.assertIn("refused launches for inv_1", missing)
+        self.assertNotIn("refused launches for and2_2", missing)
+        del study["capacity_refusals"]
+        self.assertNotIn("capacity", st.render(study))
+
     def test_the_width_comparison_has_one_cell_set(self):
         common = self.study["sets"]["C"]
         self.assertEqual(common["pairs"], [st.key(p) for p in st.PAIRS])
@@ -89,10 +144,23 @@ class StudyRecordTest(unittest.TestCase):
         self.assert_width_and_finger_edits_refused(built)
 
     def test_a_fully_characterized_study_needs_no_restrict(self):
-        full = (RECORD / "pairs/740x1120/tt.lib").read_bytes()  # every catalog cell
-        for pair in st.PAIRS:
-            (self.copy / "pairs" / st.key(pair) / "tt.lib").write_bytes(full)
+        # Keep the committed baseline and each resized pair's own header.
+        # Only cell coverage matters for this mocked mapping.
+        for pair in st.PAIRS[1:]:
+            path = self.copy / "pairs" / st.key(pair) / "tt.lib"
+            text = path.read_text()
+            cells = st.requested_cells(self.study["placement"], pair)
+            groups = [f"""  cell ({cell}) {{
+    pin (Y) {{
+      timing () {{
+        cell_rise (t) {{ index_1 ("1"); index_2 ("1"); values ("1"); }}
+        cell_fall (t) {{ index_1 ("1"); index_2 ("1"); values ("1"); }}
+      }}
+    }}
+  }}""" for cell in cells]
+            path.write_text(text[:text.index("  cell (")] + "\n".join(groups) + "\n}\n")
         del self.study["not_characterized"]
+        del self.study["capacity_refusals"]
         for s in self.study["sets"].values():
             s["cells"] = s.pop("placing")
         (self.copy / "study.json").write_text(json.dumps(self.study))

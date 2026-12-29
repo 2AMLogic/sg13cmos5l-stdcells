@@ -16,8 +16,17 @@ ratios from different sets are not comparable with each other.
 - **Set A** (pairs 740/1120, 500/800, 370/560), 7 cells: and2_1, and2_2, buf_1, buf_2, buf_4, inv_2, inv_4.
 - **Set B** (pairs 740/1120, 370/560, 300/450), 6 cells: and2_1, and2_2, buf_1, buf_2, inv_2, nor2_2.
 
-**Some cells were not characterized** (the batch fleet refused their launches for capacity), so a set
-holds only the cells that place **and** were characterized at all of its pairs. Missing: 500/800: nand2_1, nand2_2; 370/560: inv_1, nand2_1, nand2_2, nor2_1, nor2b_1, nor3_2; 300/450: buf_4, inv_4, nor2_1, or2_2.
+Each set includes only cells that place and have timing at all of its pairs.
+
+**Missing timing**
+
+- 500/800: nand2_1, nand2_2.
+  The batch fleet refused launches for nand2_1, nand2_2 at its capacity limits.
+- 370/560: inv_1, nand2_1, nand2_2, nor2_1, nor2b_1, nor3_2.
+  The batch fleet refused launches for inv_1, nand2_1, nand2_2, nor2_1, nor2b_1, nor3_2 at its capacity limits.
+- 300/450: buf_4, inv_4, nor2_1, or2_2.
+  The batch fleet refused launches for buf_4, inv_4, nor2_1, or2_2 at its capacity limits.
+
 - Set C would hold 9 cells by placement: and2_1, and2_2, buf_1, buf_2, buf_4, inv_1, inv_2, inv_4, nand2_1.
 - Set A would hold 11 cells by placement: and2_1, and2_2, buf_1, buf_2, buf_4, inv_1, inv_2, inv_4, nand2_1, nand2_2, nor3_2.
 - Set B would hold 13 cells by placement: and2_1, and2_2, buf_1, buf_2, buf_4, inv_1, inv_2, inv_4, nand2_1, nor2_1, nor2_2, nor2b_1, or2_2.
@@ -177,8 +186,8 @@ Each pair's `tt.lib` is a `klt characterize` run on the batch fleet at TT of the
 both from the widths. Those digests were recorded from the record's files after the runs; the fleet's
 own input manifests were not kept.
 **Exception: 740/1120** uses the committed record `sim/characterize/records/s5l_tt_1p20v_25c.lib`. Its netlists are
-byte-identical to this study's at that pair (`prepare` asserts it). The fresh run for this pair did
-not finish for lack of fleet capacity; its 11 cells are kept in `tt.fresh-partial.lib` and agree with
+byte-identical to this study's at that pair (`prepare` asserts it). The fresh run's
+11 cells are kept in `tt.fresh-partial.lib` and agree with
 the committed record at 1568 delay points to within 0.0 ns.
 
 ## Netlist against layout finger counts

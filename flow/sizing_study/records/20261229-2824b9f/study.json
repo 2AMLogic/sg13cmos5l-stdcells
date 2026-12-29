@@ -905,6 +905,26 @@
       "s5l_or2_2"
     ]
   },
+  "capacity_refusals": {
+    "500x800": [
+      "s5l_nand2_1",
+      "s5l_nand2_2"
+    ],
+    "370x560": [
+      "s5l_inv_1",
+      "s5l_nand2_1",
+      "s5l_nand2_2",
+      "s5l_nor2_1",
+      "s5l_nor2b_1",
+      "s5l_nor3_2"
+    ],
+    "300x450": [
+      "s5l_buf_4",
+      "s5l_inv_4",
+      "s5l_nor2_1",
+      "s5l_or2_2"
+    ]
+  },
   "pdk_size_um": {
     "sg13cmos5l_a21o_1": [
       3.36,

@@ -46,12 +46,21 @@ complete, skips a saved one only if it verifies against the current
 configuration, and otherwise stops. `rerun $R <set>_<N>x<P> <new dir>` repeats
 one saved comparison. `check` regenerates placement, cell widths, finger-count
 differences, LEFs, netlists and requests from the widths, and compares each
-run's configuration with its pair and cell set.
+run's configuration with its pair and cell set. Before using timing, the study
+checks the Liberty name, default corner, nominal values and operating conditions
+against the generated TT request. At 740/1120 it also accepts a byte-identical
+copy of the committed TT library.
 
 If the fleet cannot finish every cell, run `restrict $R` before `benchmark`:
 it shrinks each set to the cells characterized at all of its pairs. The
 committed record needed this (5, 7 and 6 cells in C, A and B), and uses the committed TT
 library for 740/1120; its `RECORD.md` says so.
+
+To document capacity refusals, record the affected launches in `study.json`
+under `capacity_refusals`, keyed by width pair, for example
+`{"500x800": ["s5l_nand2_1", "s5l_nand2_2"]}`. The report lists all missing
+timing and attributes a capacity refusal only to a listed cell still missing
+at that pair.
 
 `prepare` also asserts that the 740/1120 nm netlists reproduce
 `design/netlists/` byte for byte.
