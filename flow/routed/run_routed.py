@@ -351,6 +351,8 @@ def render(b: dict) -> str:
         f"- klt {b['tools']['klt']} (the repo pin), {b['tools']['openroad']}.",
         f"- PDK `ihp-sg13cmos5l` at commit `{b['pdk_commit']}`.",
         f"- Input netlists: the mapped netlists of `{c['synthesis_record']}`.",
+        *([f"- Netlists and project physical views taken from `{c['input_record']}/inputs/`."]
+          if c.get("input_record") else []),
         "",
         "## Shared request settings",
         "",
@@ -589,34 +591,48 @@ write_spef {work}/{design}.spef
 
 
 def hashes(root: Path) -> dict:
+    """Digest every file under `root`."""
+    return {str(p.relative_to(root)): sha256(p) for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+def artifact_hashes(record: Path) -> dict:
     """The input snapshot has its own digest map, separate from tool artifacts."""
-    return {str(p.relative_to(root)): sha256(p) for p in sorted(root.rglob("*"))
-            if p.is_file() and not p.is_relative_to(root / "inputs")}
+    return {path: digest for path, digest in hashes(record).items() if Path(path).parts[0] != "inputs"}
 
 
-def snapshot_inputs(record: Path) -> None:
+def snapshot_inputs(record: Path, config_path: Path = CONFIG) -> None:
     """Freeze the repo inputs before starting the flow."""
     inputs = record / "inputs"
-    (inputs / CONFIG_PATH).parent.mkdir(parents=True)
-    shutil.copyfile(CONFIG, inputs / CONFIG_PATH)
-    config = load(inputs / CONFIG_PATH)
-    project = config["legs"]["project"]
-    synthesis_dir = Path(config["synthesis_record"])
-    paths = [synthesis_dir / "benchmark.json", project["liberty"], project["cell_lef"]]
-    synthesis = load(ROOT / paths[0])
-    for design in config["designs"]:
-        for leg in LEGS:
-            netlist = synthesis["designs"][design]["legs"][leg]["netlist"]
-            paths.append(synthesis_dir / design / leg / netlist)
-    paths.extend(p.relative_to(ROOT) for p in sorted((ROOT / "layout/gds").glob("*.gds")))
-    for path in paths:
-        (inputs / path).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / path, inputs / path)
+    config_bytes = config_path.read_bytes()
+    config = json.loads(config_bytes)
+    if previous := config.get("input_record"):
+        # Keep the mapped netlists, LEF, Liberty and GDS from one run together.
+        archive = ROOT / previous
+        shutil.copytree(archive / "inputs", inputs)
+        if hashes(inputs) != load(archive / "routed.json")["inputs"]:
+            raise ValueError(f"{previous}: archived inputs differ from routed.json")
+    else:
+        project = config["legs"]["project"]
+        synthesis_dir = Path(config["synthesis_record"])
+        paths = [synthesis_dir / "benchmark.json", project["liberty"], project["cell_lef"]]
+        synthesis = load(ROOT / paths[0])
+        for design in config["designs"]:
+            for leg in LEGS:
+                netlist = synthesis["designs"][design]["legs"][leg]["netlist"]
+                paths.append(synthesis_dir / design / leg / netlist)
+        paths.extend(p.relative_to(ROOT) for p in sorted((ROOT / "layout/gds").glob("*.gds")))
+        for path in paths:
+            (inputs / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / path, inputs / path)
+
+    saved_config = inputs / CONFIG_PATH
+    saved_config.parent.mkdir(parents=True, exist_ok=True)
+    saved_config.write_bytes(config_bytes)
 
 
-def build(record: Path, work: Path) -> None:
+def build(record: Path, work: Path, config_path: Path = CONFIG) -> None:
     staged = work / "record"
-    snapshot_inputs(staged)
+    snapshot_inputs(staged, config_path)
     config, synthesis = read_inputs(staged / "inputs")
     synthesis_dir = staged / "inputs" / config["synthesis_record"]
     pinned = load(ROOT / "layout/toolchain.json")["klt"]["version_reported"]
@@ -663,7 +679,7 @@ def build(record: Path, work: Path) -> None:
             config["tech_lef"], config["rcx_rules"], config["legs"]["pdk_restricted"]["liberty"],
             config["legs"]["pdk_restricted"]["cell_lef"]]},
         **derive(staged),
-        "artifacts": hashes(staged),
+        "artifacts": artifact_hashes(staged),
     }
     (staged / "routed.json").write_text(json.dumps(summary, indent=2) + "\n")
     (staged / "RECORD.md").write_text(render(summary))
@@ -690,7 +706,7 @@ def publish(staged: Path, record: Path) -> None:
 def check_record(record: Path) -> list:
     summary = load(record / "routed.json")
     problems = []
-    saved = hashes(record)
+    saved = artifact_hashes(record)
     for path in sorted(saved.keys() - summary["artifacts"].keys() - {"routed.json", "RECORD.md"}):
         problems.append(f"file not in the record: {path}")
     for path, digest in summary["artifacts"].items():
@@ -718,10 +734,13 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--record", type=Path, required=True)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--config", type=Path, help="configuration for a new run (default flow/routed/config.json)")
     parser.add_argument("--scratch", type=Path, help="parent of this run's own working directory")
     args = parser.parse_args(argv)
     record = args.record.resolve()
     if args.check:
+        if args.config:
+            parser.error("--check reads the configuration saved with the record")
         problems = check_record(record)
         for problem in problems:
             print(f"check: {problem}", file=sys.stderr)
@@ -734,7 +753,7 @@ def main(argv=None) -> int:
         args.scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="routed-", dir=args.scratch) as tmp:
         try:
-            build(record, Path(tmp).resolve())
+            build(record, Path(tmp).resolve(), args.config or CONFIG)
         except OSError as error:
             if not isinstance(error, FileExistsError) and error.errno != errno.ENOTEMPTY:
                 raise

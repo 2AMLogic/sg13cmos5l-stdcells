@@ -91,6 +91,55 @@ class CommittedRecords(unittest.TestCase):
         shutil.copytree(BASELINE, record)
         return record
 
+    def test_default_run_stages_the_complete_pre_redraw_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = Path(tmp) / "new"
+            routed.snapshot_inputs(record, routed.CONFIG)
+            inputs = record / "inputs"
+            config, _ = routed.read_inputs(inputs)
+            self.assertEqual(config, routed.load(routed.CONFIG))
+            expected = routed.load(BASELINE / "routed.json")["inputs"]
+            expected[routed.CONFIG_PATH] = routed.sha256(routed.CONFIG)
+            self.assertEqual(routed.hashes(inputs), expected)
+
+    def test_input_digests_cover_a_snapshot_below_a_nested_inputs_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            nested = root / "inputs/inputs/synthesis"
+            nested.mkdir(parents=True)
+            (nested / "benchmark.json").write_text("{}")
+            (root / "tool.log").write_text("")
+            self.assertEqual(set(routed.hashes(root / "inputs")), {"inputs/synthesis/benchmark.json"})
+            self.assertEqual(set(routed.artifact_hashes(root)), {"tool.log"})
+
+    def test_fresh_run_refuses_a_changed_archived_gds(self):
+        archive = self.copy()
+        gds = archive / "inputs/layout/gds/s5l_nand3_1.gds"
+        gds.write_bytes(gds.read_bytes() + b"changed")
+        config = routed.load(routed.CONFIG)
+        config["input_record"] = archive.name
+        config_path = archive.parent / "changed.json"
+        config_path.write_text(json.dumps(config))
+        with patch.object(routed, "ROOT", archive.parent):
+            with self.assertRaisesRegex(ValueError, "archived inputs differ"):
+                routed.snapshot_inputs(archive.parent / "new", config_path)
+
+    def test_live_run_checks_the_lef_against_the_selected_synthesis(self):
+        archive = self.copy()
+        root = archive / "inputs"
+        config_path = root / routed.CONFIG_PATH  # original config uses the working tree
+        config = routed.load(config_path)
+        lef = root / config["legs"]["project"]["cell_lef"]
+        with patch.object(routed, "ROOT", root):
+            before = archive.parent / "before"
+            routed.snapshot_inputs(before, config_path)
+            routed.read_inputs(before / "inputs")
+            lef.write_text(lef.read_text() + "# redrawn pins\n")
+            after = archive.parent / "after"
+            routed.snapshot_inputs(after, config_path)
+            with self.assertRaisesRegex(ValueError, "lef: differs from the synthesis record"):
+                routed.read_inputs(after / "inputs")
+
     def test_edited_artifact_is_rejected(self):
         record = self.copy()
         netlist = record / "add16/project/add16.v"

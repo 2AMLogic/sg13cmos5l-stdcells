@@ -1,4 +1,5 @@
 {
+  "input_record": "flow/routed/records/20261228-9e674fe",
   "synthesis_record": "flow/benchmark/records/20261228-0770e09",
   "designs": ["add16", "mult8x8", "ctrl"],
   "legs": {

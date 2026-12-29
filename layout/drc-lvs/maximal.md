@@ -1,5 +1,8 @@
 # SG13CMOS5L maximal DRC census · 2026-12-29
 
+The first table records the pre-resize streams. The
+[output-stage redraw](#output-stage-redraw) has its own table and replay.
+
 All 39 standalone cells at `e3184f9` fail the PDK maximal deck. It reports
 2,901 violations across five rules. The 47-instance abutted row produces
 3,549 markers, including 171 for an additional rule, `pSD.b`. The curated
@@ -73,10 +76,13 @@ curl -fsSL "https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/$pin/$deck" 
 ```
 
 ```bash
-uv run --no-project --with "$(jq -r .klt.install_spec layout/toolchain.json)" \
-  --with klayout==0.30.14 python layout/drc-lvs/maximal.py
-git diff --exit-code -- layout/drc-lvs/maximal-counts.md
+layout/replay-pre-resize.sh maximal
 ```
+
+This command runs the original census in a temporary checkout of
+`2bcf44d3210eab8cd4dab2e3cf3505882450a7eb` and compares its table to
+[`maximal-counts.md`](maximal-counts.md). A shallow clone can fetch the pin
+with `git fetch origin 2bcf44d3210eab8cd4dab2e3cf3505882450a7eb`.
 
 The runner uses the same [35 original cells](cells.txt) and [four additions](added.txt)
 as the curated census. It keeps the deck's default rule switches and sets two threads. klt
@@ -86,3 +92,35 @@ reads the KLayout report database to give the violation verdict (exit 3).
 while retaining the full counts. The runner records that verdict and continues. Tool and assertion errors
 stop the census. The scratch GDS, JSON reports and per-input `report.lyrdb`
 files are under the ignored `layout/drc-lvs/.cache/maximal/`. [Runner](maximal.py)
+
+## Output-stage redraw
+
+On 2026-12-29 the maximal deck reported 13 additional markers on each
+redrawn NAND cell. The increase was 39 markers for the 39 standalone cells
+and 39 for the 47-instance row. Both runs used the same deck, tool versions,
+row placements and broken-inverter control.
+
+| Input | Pre-resize markers | Redraw markers |
+|---|---:|---:|
+| `s5l_nand3_1` | 54 | 67 |
+| `s5l_nand3b_1` | 66 | 79 |
+| `s5l_nand4_1` | 84 | 97 |
+| Standalone sum | 2,901 | 2,940 |
+| Abutted row | 3,549 | 3,588 |
+
+The increases came from `Cnt.f` (+6, +6, +5 in table order), `M1.c1`
+(+1, +1, 0) and `pSD.i` (+6, +6, +8). The 36 other standalone cells and
+the broken inverter reproduced their original counts. The five standalone
+rules contributed 3,417 row markers, including 477 from mirrored cells.
+The row also had 171 `pSD.b` markers. The standalone top cells, row digests and per-rule
+counts are in the two tables.
+[Pre-resize counts](maximal-counts.md) · [Pre-resize GDS](https://github.com/2AMLogic/sg13cmos5l-stdcells/tree/2bcf44d3210eab8cd4dab2e3cf3505882450a7eb/layout/gds) ·
+[Redraw counts](maximal-counts-output-stage.md) · [Redrawn GDS](https://github.com/2AMLogic/sg13cmos5l-stdcells/tree/cbe5f73687ff67cd7aa078423c4bddc39814b2c5/layout/gds)
+
+With the [pinned deck installed](#reproduce), this command compares the
+table generated from the working GDS with the published redraw table.
+
+```bash
+uv run --no-project --with "$(jq -r .klt.install_spec layout/toolchain.json)" \
+  --with klayout==0.30.14 python layout/drc-lvs/maximal.py
+```

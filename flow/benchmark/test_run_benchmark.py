@@ -151,6 +151,18 @@ class Report(unittest.TestCase):
         self.assertEqual(rb.family_deltas(a, b), {"nand2": 20.0, "inv": -4.0})
 
 
+class PublishedViews(unittest.TestCase):
+    def test_both_december_28_records_resolve_their_project_views(self):
+        for name in ("20261228-6993baa", "20261228-0770e09"):
+            record = rb.ROOT / "flow/benchmark/records" / name
+            summary = json.loads((record / "benchmark.json").read_text())
+            with self.subTest(record=name), rb.replay_project(record, summary) as project:
+                for design in summary["designs"].values():
+                    leg = design["legs"]["project"]
+                    for view in [leg["liberty"], *leg["lef"]]:
+                        self.assertEqual(shared.sha256(project / view["path"]), view["sha256"])
+
+
 @needs_yosys
 class SavedEvidence(unittest.TestCase):
     @classmethod
@@ -162,26 +174,28 @@ class SavedEvidence(unittest.TestCase):
         pdk = root / "test-pdk"
         repo.mkdir()
         pdk.mkdir()
-        (repo / "add16.v").write_text("module add16(input a, output y, z);\n"
-                                     "  assign y = ~a;\n  assign z = a;\nendmodule\n")
+        (repo / "flow").mkdir()
+        (repo / "flow/add16.v").write_text("module add16(input a, output y, z);\n"
+                                          "  assign y = ~a;\n  assign z = a;\nendmodule\n")
         catalog = repo / "cells.json"
         catalog.write_text(json.dumps({"cells": [
             {"name": f"s5l_inv_{drive}", "pdk_counterpart": f"sg13cmos5l_inv_{drive}"}
             for drive in (1, 2)
         ]}))
-        cls.write_views(repo, {"s5l_inv_1": "!A", "s5l_inv_2": "!A"})
+        (repo / "layout").mkdir()
+        cls.write_views(repo / "layout", {"s5l_inv_1": "!A", "s5l_inv_2": "!A"})
         cls.write_views(pdk, {"sg13cmos5l_inv_1": "!A", "sg13cmos5l_inv_2": "!A",
                               "sg13cmos5l_buf_1": "A"})
         (pdk / "synth_exclude.cells").touch()
         (pdk / ".fetched-version").write_text("test\n")
         config = repo / "config.json"
         config.write_text(json.dumps({
-            "designs": [{"rtl": "add16.v", "top": "add16", "why": "a fixture"}],
+            "designs": [{"rtl": "flow/add16.v", "top": "add16", "why": "a fixture"}],
             "pdk": {"variant": "test-pdk", "root": str(pdk), "commit": "test",
                     "baseline_liberty": "cells.lib", "cell_lef": "cells.lef",
                     "synth_exclude": "synth_exclude.cells"},
             "legs": {
-                "project": {"liberty": "cells.lib", "lef": ["cells.lef"]},
+                "project": {"liberty": "layout/cells.lib", "lef": ["layout/cells.lef"]},
                 "pdk_general": {"library": "pdk"},
                 "pdk_restricted": {"library": "pdk", "allowlist": ["sg13cmos5l_inv_1", "sg13cmos5l_inv_2"]},
                 "pdk_control": {"library": "pdk"},
@@ -301,6 +315,52 @@ class SavedEvidence(unittest.TestCase):
             self.assertNotIn(str(self.scratch), log.read_text())
         self.assertEqual(rb.normalize_log(f"ABC: + read_library {self.scratch}/cells.genlib\n", self.scratch),
                          "ABC: + read_library cells.genlib\n")
+
+    def test_published_record_and_renamed_copy_use_the_archived_lef(self):
+        archive = self.record.parent / "inputs"
+        shutil.copytree(rb.ROOT / "layout", archive / "layout")
+        published = rb.ROOT / "flow/benchmark/records" / rb.PRE_REDRAW_RECORDS[0]
+        shutil.copytree(self.record, published)
+        self.addCleanup(shutil.rmtree, published)
+        live_lef = rb.ROOT / "layout/cells.lef"
+        self.addCleanup(live_lef.write_bytes, live_lef.read_bytes())
+        live_lef.write_text(live_lef.read_text() + "# redrawn pins\n")
+
+        with mock.patch.object(rb, "PRE_REDRAW_INPUTS", archive):
+            for record in (published, self.record):
+                with self.subTest(record=record), contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(rb.main(["--record", str(record), "--check"]), 0)
+            # Relabelling the copy with today's digest cannot change which
+            # inputs produced its saved artifacts.
+            lef_entry = self.summary["designs"]["add16"]["legs"]["project"]["lef"][0]
+            original_digest = lef_entry["sha256"]
+            lef_entry["sha256"] = shared.sha256(live_lef)
+            self.save_summary()
+            self.assert_rejected("LEF layout/cells.lef changed since the run")
+
+            lef_entry["sha256"] = original_digest
+            self.save_summary()
+            shutil.copyfile(live_lef, archive / "layout/cells.lef")
+            self.assert_rejected("LEF layout/cells.lef changed since the run")
+
+    def test_independent_run_of_the_archived_views_replays_after_a_redraw(self):
+        archive = self.record.parent / "inputs"
+        shutil.copytree(rb.ROOT / "layout", archive / "layout")
+        live_lef = rb.ROOT / "layout/cells.lef"
+        self.addCleanup(live_lef.write_bytes, live_lef.read_bytes())
+        live_lef.write_text(live_lef.read_text() + "# redrawn pins\n")
+        # Another run of the same inputs: only its log, and so its digest, differs.
+        log = self.record / "add16/project/yosys.log"
+        log.write_text(log.read_text() + "End of script. Time spent: another run\n")
+        self.summary["designs"]["add16"]["legs"]["project"]["artifacts"]["yosys.log"] = shared.sha256(log)
+        self.save_summary()
+
+        with mock.patch.object(rb, "PRE_REDRAW_INPUTS", archive):
+            self.assertEqual(rb.check_record(self.record), [])
+            log.write_text(log.read_text() + "edited\n")
+            self.assert_rejected("yosys.log")
+            shutil.copyfile(live_lef, archive / "layout/cells.lef")
+            self.assert_rejected("LEF layout/cells.lef changed since the run")
 
     def test_rejects_swapped_legs_with_valid_artifact_hashes(self):
         design = self.record / "add16"

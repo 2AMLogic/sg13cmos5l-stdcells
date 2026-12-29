@@ -53,7 +53,7 @@ def write_summary(cells, row, broken, curated):
         f"klt {provenance['klt_version']}, KLayout application {provenance['klayout_version']}. "
         f"The deck declared {len(baseline['coverage']['rule_categories'])} rule categories. "
         "Every category omitted from the tables had zero markers on all inputs. "
-        "[Rule analysis and reproduction](maximal.md)",
+        "[Output-stage redraw and reproduction](maximal.md#output-stage-redraw)",
         "", "Command from the repository root for each input and top cell below.", "",
         "```bash", 'stem=$(basename "$input" .gds)',
         f'klt drc {" ".join(OPTIONS)} --keep-deck-artifacts "{CACHE}/$stem" --top "$top" "$input" --format json',
@@ -74,7 +74,12 @@ def write_summary(cells, row, broken, curated):
                       table_row(layout, report["violation_count"], report["rule_counts"])])
     lines.extend(["", f"The curated `{CURATED_DECK}` deck reports `{curated['status']}` "
                   f"({curated['violation_count']} violations) on the same broken GDS."])
-    (HERE / "maximal-counts.md").write_text("\n".join(lines) + "\n")
+    counts = CACHE / "maximal-counts-output-stage.md"
+    counts.write_text("\n".join(lines) + "\n")
+    published = HERE / counts.name
+    if counts.read_bytes() != published.read_bytes():
+        raise SystemExit(f"Maximal-deck counts differ: diff -u {published} {counts}")
+    print(f"Reproduced {published}")
 
 
 def main():

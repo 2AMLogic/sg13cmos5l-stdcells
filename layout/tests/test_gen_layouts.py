@@ -3,19 +3,23 @@
 layout/gen_layouts.py is the SG13CMOS5L layout adapter (issue #299): it
 resolves the cell names layout/sg13cmos5l-cells.config.json selects against
 design/cells.json and delegates to the pinned upstream generator
-(layout/vendor/sg13g2-stdcells/layout/gen_layouts.py, reuse.lock.json) and
-the netlist module vendored beside it from the same commit
-(layout/vendor/sg13g2-stdcells/layout/gen_netlists.py), which is not the
-design pin that generates design/netlists/ (issue #315). The engine tests
-pin that delegation -- both vendored files by hash and tied to one lock
-commit, the netlist module the engine holds by path, and each adapter
-keeping its own netlist module whichever is imported first -- and the
-scratch-tree tests drive the CLI end to end: a catalog edit must reach the
-GDS check, and a selection that is not a catalog name must fail before
-anything is drawn. The census tests hold layout/census.md to what the
-engines produce: the selection is every catalog cell that places, the
-refusal is verbatim, and the finger counts drawn differently from the
-committed SPICE are the nineteen cells the census names.
+(layout/vendor/sg13g2-stdcells/layout/gen_layouts.py, reuse.lock.json), the
+netlist module and the maze router vendored beside it from the same commit
+(layout/gen_netlists.py, layout/maze.py), which is not the design pin that
+generates design/netlists/ (issue #315). The engine tests pin that
+delegation -- the three vendored files by hash and tied to one lock commit,
+the netlist module and the maze router the engine holds by path, and each
+adapter keeping its own netlist module whichever is imported first -- and
+the scratch-tree tests drive the CLI end to end: a catalog edit must reach
+the GDS check, and a selection that is not a catalog name must fail before
+anything is drawn. The sizing tests hold the output-stage override
+(decision record 0008, issue #222) to what it does: the selectors follow the
+selection, and the three NAND cells place only with `keep_fingers`. The
+census tests hold layout/census.md to what the engines produce: the
+selection is every catalog cell that places, the refusal is verbatim, the
+devices are the committed SPICE's at the same widths, and the finger counts
+drawn differently from the committed SPICE are the nineteen cells the census
+names.
 """
 import hashlib
 import importlib.util
@@ -38,8 +42,11 @@ GDS = LAYOUT / "gds"
 VENDOR = LAYOUT / "vendor" / "sg13g2-stdcells"
 VENDORED = VENDOR / "layout" / "gen_layouts.py"
 VENDORED_NETLIST = VENDOR / "layout" / "gen_netlists.py"
+VENDORED_MAZE = VENDOR / "layout" / "maze.py"
 DESIGN_ENGINE = VENDOR / "design" / "gen_netlists.py"
 LOCK = json.loads((REPO / "reuse.lock.json").read_text())
+LAYOUT_PIN = "855f7a27d6c939c493e2d318b54e0f9c34732909"
+DESIGN_PIN = "b53b797f7040aea8c8e9bbf6e4e7fb92213058d3"
 
 # Loaded by path under its own name: the vendored engine is `gen_layouts` too.
 _spec = importlib.util.spec_from_file_location("sg13cmos5l_gen_layouts", ADAPTER)
@@ -140,31 +147,44 @@ class EngineTest(unittest.TestCase):
         _, recorded = lock_entry(rel(VENDORED_NETLIST))
         self.assertEqual(hashlib.sha256(VENDORED_NETLIST.read_bytes()).hexdigest(), recorded)
 
-    def test_the_two_layout_side_files_are_one_upstream_commit(self):
-        """The engine calls into its netlist module (`contact_floor_nm`), so
-        the two have to come from the same upstream commit: one lock element,
-        one commit, exactly those two files."""
+    def test_vendored_maze_router_matches_the_reuse_pin(self):
+        """And for the maze router the engine imports (the opt-in maze-routed plan)."""
+        _, recorded = lock_entry(rel(VENDORED_MAZE))
+        self.assertEqual(hashlib.sha256(VENDORED_MAZE.read_bytes()).hexdigest(), recorded)
+
+    def test_the_layout_side_files_are_one_upstream_commit(self):
+        """The engine calls into its netlist module (`contact_floor_nm`) and its
+        maze router (`maze.RouteError`, `maze.stages`), so the three have to
+        come from the same upstream commit: one lock element, one commit,
+        exactly those three files."""
         commit = lock_entry(rel(VENDORED))[0]
         self.assertEqual(lock_entry(rel(VENDORED_NETLIST))[0], commit)
+        self.assertEqual(lock_entry(rel(VENDORED_MAZE))[0], commit)
         elements = [imp for imp in LOCK["imports"] if imp["commit"] == commit]
         self.assertEqual(len(elements), 1)
         self.assertEqual(
-            {f["local"] for f in elements[0]["files"]}, {rel(VENDORED), rel(VENDORED_NETLIST)}
+            {f["local"] for f in elements[0]["files"]},
+            {rel(VENDORED), rel(VENDORED_NETLIST), rel(VENDORED_MAZE)},
         )
-        self.assertEqual(commit, "304a877b2ecd8fe54490af96d6909e5cd2846532")
+        self.assertEqual(commit, LAYOUT_PIN)
 
     def test_the_design_netlist_engine_is_a_separate_pin(self):
         """design/netlists/ comes from the b53b797f engine, vendored at its own
-        path under its own commit; the layout pin stays where the committed
-        GDS were drawn (issue #222 redraws them). Two local paths, two lock
-        commits, two different files."""
+        path under its own commit; the layout pin is the later revision that
+        draws the resized NAND cells (issue #222). Two local paths, two lock
+        commits. The bytes are the same, and that is a fact about upstream,
+        not a shared file: `design/gen_netlists.py` did not change between
+        the two pins (`git diff b53b797f 855f7a27 -- design/gen_netlists.py`
+        is empty), so the layout-side companion is that engine verbatim."""
         layout_commit, layout_sha = lock_entry(rel(VENDORED_NETLIST))
         design_commit, design_sha = lock_entry(rel(DESIGN_ENGINE))
         self.assertNotEqual(rel(VENDORED_NETLIST), rel(DESIGN_ENGINE))
         self.assertNotEqual(layout_commit, design_commit)
-        self.assertNotEqual(layout_sha, design_sha)
+        self.assertEqual(layout_commit, LAYOUT_PIN)
+        self.assertEqual(design_commit, DESIGN_PIN)
+        self.assertEqual(layout_sha, design_sha)
         self.assertEqual(hashlib.sha256(DESIGN_ENGINE.read_bytes()).hexdigest(), design_sha)
-        self.assertEqual(design_commit, "b53b797f7040aea8c8e9bbf6e4e7fb92213058d3")
+        self.assertEqual(VENDORED_NETLIST.read_bytes(), DESIGN_ENGINE.read_bytes())
 
     def test_engine_holds_the_layout_side_netlist_module_under_its_own_name(self):
         """The engine imports its netlist generator as `gen_netlists`, the name
@@ -172,14 +192,22 @@ class EngineTest(unittest.TestCase):
         putting `../design` on sys.path, which points at the separate design
         pin. The engine must hold the layout-side copy and restore the shared
         module name and sys.path so both adapters can run in either import
-        order."""
+        order. Its maze router is imported the same way, as `maze` from the
+        engine's own directory: bound to the vendored copy, then put back."""
         self.assertEqual(pathlib.Path(gl.engine.gn.__file__).resolve(), VENDORED_NETLIST.resolve())
         self.assertIs(gl.sync_outputs, gl.engine.gn.sync_outputs)
         self.assertTrue(callable(gl.engine.gn.contact_floor_nm))
+        self.assertEqual(pathlib.Path(gl.engine.maze.__file__).resolve(), VENDORED_MAZE.resolve())
+        self.assertTrue(callable(gl.engine.maze.RouteError) and callable(gl.engine.maze.stages))
         shared = sys.modules.get("gen_netlists")
         self.assertTrue(
             shared is None or pathlib.Path(shared.__file__).resolve() != VENDORED_NETLIST.resolve(),
             f"the vendored netlist engine is registered as `gen_netlists`: {shared}",
+        )
+        shared_maze = sys.modules.get("maze")
+        self.assertTrue(
+            shared_maze is None or pathlib.Path(shared_maze.__file__).resolve() != VENDORED_MAZE.resolve(),
+            f"the vendored maze router is registered as `maze`: {shared_maze}",
         )
         for directory in (VENDORED.parent, DESIGN_ENGINE.parent):
             self.assertNotIn(str(directory), sys.path)
@@ -271,97 +299,179 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(SELECTED, [c["name"] for c in CATALOG["cells"] if c["name"] in set(SELECTED)])
         self.assertEqual(set(BY_NAME) - set(SELECTED), set(REFUSED))
 
-    def test_config_is_the_selection_resolved_plus_process_and_layout(self):
+    def test_config_is_the_selection_resolved_plus_process_layout_and_sizing(self):
         config = gl.build_config()
         self.assertEqual(config["cells"], [BY_NAME[n] for n in SELECTED])
         for key in ("schema_version", "library", "scope", "process", "layout"):
             self.assertEqual(config[key], CONFIG[key], key)
-        self.assertEqual(set(config), set(CONFIG))
+        # The output-stage override follows the selection, as the engine's
+        # `sizing.output_stage`; nothing else is added or dropped.
+        self.assertEqual(set(config), set(CONFIG) | {"sizing"})
+        self.assertEqual(config["sizing"], {"output_stage": CONFIG["process"]["output_stage_sizing"]})
+
+    def test_a_per_cell_selection_takes_only_its_own_sizing(self):
+        """The per-cell census runs the adapter on one selected cell at a time."""
+        stage = CONFIG["process"]["output_stage_sizing"]["cells"]
+        for name in SELECTED:
+            with self.subTest(cell=name):
+                config = gl.build_config([name])
+                self.assertEqual(config["cells"], [BY_NAME[name]])
+                self.assertEqual(
+                    config.get("sizing"),
+                    {"output_stage": {"cells": {name: stage[name]}}} if name in stage else None,
+                )
 
 
-# Temporary, until issue #222 redraws these cells (layout/census.md, "Netlist
-# widths ahead of the layouts"): the ten output PMOS devices decision record
-# 0008 widens, committed at (w_nm, ng) = RESIZED_SPICE and still drawn at
-# RESIZED_DRAWN. No other device may differ in width.
-RESIZED = {
+# Decision record 0008 (issue #222): the three cells whose output PMOS the
+# config's `process.output_stage_sizing` widens, and the ten devices it
+# names. The committed SPICE and the committed GDS draw them alike, and the
+# cells keep the width they had at 1120 ng=1 (layout/census.md, 2026-12-29).
+SIZED = {
     "s5l_nand3_1": {"XMP0", "XMP1", "XMP2"},
     "s5l_nand3b_1": {"XMP1", "XMP2", "XMP3"},
     "s5l_nand4_1": {"XMP0", "XMP1", "XMP2", "XMP3"},
 }
-RESIZED_SPICE = (1680, 2)
-RESIZED_DRAWN = (1120, 1)
+SIZED_PMOS = (1680, 2)
+SIZED_WIDTH_NM = {"s5l_nand3_1": 4620, "s5l_nand3b_1": 6300, "s5l_nand4_1": 11340}
+# The NAND3B input inverter sits on its own gate and keeps the unit sizing.
+UNIT_PMOS = (1120, 1)
+# Widths alone do not place (sg13g2-stdcells#530): without `keep_fingers` the
+# engine folds each sized PMOS to the largest `ng` on its gate net -- the
+# stack's -- and that fold needs more than the one channel track the row allows.
+WIDTHS_ALONE_FOLD = {"s5l_nand3_1": 3, "s5l_nand3b_1": 3, "s5l_nand4_1": 4}
+WIDTHS_ALONE_REFUSED = {
+    "s5l_nand3_1": "nets ['Y', 'n1', 'n2'] need 3 channel tracks, config allows 1",
+    "s5l_nand3b_1": "nets ['Y', 'n1', 'n2', 'A_N_b'] need 4 channel tracks, config allows 1",
+    "s5l_nand4_1": "nets ['Y', 'n1', 'n2', 'n3'] need 4 channel tracks, config allows 1",
+}
+DEVICE_LINE = re.compile(
+    r"^(?P<tag>\S+) (?P<drain>\S+) (?P<gate>\S+) (?P<source>\S+) (?P<bulk>\S+) (?P<model>\S+) "
+    r"w=(?P<w>\d+)n l=(?P<l>\d+)n ng=(?P<ng>\d+) m=(?P<m>\d+)$"
+)
+
+
+def committed_devices(name):
+    """The committed SPICE's devices in file order: (tag, drain, gate, source, w_nm, ng)."""
+    lines = (REPO / "design" / "netlists" / f"{name}.spice").read_text().splitlines()
+    found = [m.groupdict() for m in map(DEVICE_LINE.match, lines) if m]
+    return [(d["tag"], d["drain"], d["gate"], d["source"], int(d["w"]), int(d["ng"])) for d in found]
+
+
+def drawn_devices(config):
+    """What the engine draws for the config's one cell, through the config's
+    sizing, tagged as the netlist renderer tags devices."""
+    proc, lay, cell = config["process"], config["layout"], config["cells"][0]
+    gn = gl.engine.gn
+    devices = gn.build(cell, proc, gn.contact_floor_nm(lay), gn.output_stage_units(config, cell)).devices
+    counters = {"n": 0, "p": 0}
+    out = []
+    for kind, drain, gate, source, w, ng in devices:
+        out.append((f"{proc[kind + 'mos_prefix']}{counters[kind]}", drain, gate, source, w, ng))
+        counters[kind] += 1
+    return out
+
+
+class SizingTest(unittest.TestCase):
+    """The output-stage override (decision record 0008), device for device."""
+
+    def one_cell(self, name, sizing=None):
+        config = gl.build_config([name])
+        if sizing is not None:
+            config["sizing"] = sizing
+        return config
+
+    def widths_alone(self, name):
+        return {"output_stage": {"cells": {name: {"unit_p_nm": SIZED_PMOS[0]}}}}
+
+    def test_sized_devices_are_drawn_as_committed(self):
+        """All ten output PMOS devices at 1680 nm in two fingers, as the SPICE has them;
+        every other device of the three cells too, finger count included."""
+        self.assertEqual(sum(map(len, SIZED.values())), 10)
+        for name, tags in SIZED.items():
+            committed = {d[0]: d[4:] for d in committed_devices(name)}
+            drawn = {d[0]: d[4:] for d in drawn_devices(self.one_cell(name))}
+            for tag in sorted(tags):
+                self.assertEqual(committed[tag], SIZED_PMOS, (name, tag))
+                self.assertEqual(drawn[tag], SIZED_PMOS, (name, tag))
+            self.assertEqual(
+                {tag: size for tag, size in drawn.items() if tag not in tags},
+                {tag: size for tag, size in committed.items() if tag not in tags},
+                name,
+            )
+        self.assertEqual({d[0]: d[4:] for d in committed_devices("s5l_nand3b_1")}["XMP0"], UNIT_PMOS)
+
+    def test_two_fingers_are_drawn_per_sized_device(self):
+        """1680 nm over two fingers is an 840 nm PMOS strip, and exactly two gate
+        columns of each sized device reach it: the stack's remaining columns stop
+        below the strip, so the cells keep the width they had at 1120 ng=1."""
+        finger = SIZED_PMOS[0] // SIZED_PMOS[1]
+        for name in SIZED:
+            with self.subTest(cell=name):
+                config = self.one_cell(name)
+                cell = config["cells"][0]
+                shapes, width, _ = gl.engine.layout_cell(
+                    cell, config["process"], config["layout"], gl.engine.gn.output_stage_units(config, cell)
+                )
+                self.assertEqual(width, SIZED_WIDTH_NM[name])
+                # The device strips: the active between the two tap bands.
+                strips = [b[1:] for b in shapes.boxes if b[0] == "activ" and 1000 < b[2] < 3000]
+                top = max(y1 for _, _, _, y1 in strips)
+                self.assertEqual(sorted(top - y0 for _, y0, _, _ in strips), sorted([finger] + ([UNIT_PMOS[0]] if name == "s5l_nand3b_1" else [])))
+                # Gate columns that reach the output strip: one per drawn PMOS finger.
+                poly = config["layout"]["rules"]["poly_width_nm"]
+                crossing = [b for b in shapes.boxes if b[0] == "gatpoly" and b[3] - b[1] == poly and b[2] <= top - finger and b[4] >= top]
+                self.assertEqual(len(crossing), sum(d[5] for d in drawn_devices(config) if d[0].startswith("XMP")))
+
+    def test_widths_alone_do_not_place(self):
+        """The `keep_fingers` key is load-bearing: with it dropped, each sized PMOS
+        takes the stack's finger count and the cell fails on the channel track
+        count, with the diagnostic sg13g2-stdcells#530 records."""
+        for name, reason in WIDTHS_ALONE_REFUSED.items():
+            with self.subTest(cell=name), self.assertRaises(gl.engine.PlaceError) as raised:
+                gl.engine.generate(self.one_cell(name, self.widths_alone(name)))
+            self.assertEqual(str(raised.exception), f"cell {name!r}: {reason}")
+            fold = {d[5] for d in drawn_devices(self.one_cell(name, self.widths_alone(name))) if d[0] in SIZED[name]}
+            self.assertEqual(fold, {WIDTHS_ALONE_FOLD[name]})
 
 
 class CensusTest(unittest.TestCase):
     """layout/census.md, held to what the pinned engines produce."""
-
-    SPICE_DEVICE = re.compile(
-        r"^(?P<tag>\S+) (?P<drain>\S+) (?P<gate>\S+) (?P<source>\S+) (?P<bulk>\S+) (?P<model>\S+) "
-        r"w=(?P<w>\d+)n l=(?P<l>\d+)n ng=(?P<ng>\d+) m=(?P<m>\d+)$"
-    )
-
-    def committed_devices(self, name):
-        """The committed SPICE's devices in file order: (tag, drain, gate, source, w_nm, ng)."""
-        lines = (REPO / "design" / "netlists" / f"{name}.spice").read_text().splitlines()
-        found = [m.groupdict() for m in map(self.SPICE_DEVICE.match, lines) if m]
-        return [(d["tag"], d["drain"], d["gate"], d["source"], int(d["w"]), int(d["ng"])) for d in found]
-
-    def drawn_devices(self, name):
-        """What the engine draws for one cell, tagged as the netlist renderer tags devices."""
-        proc, lay = CONFIG["process"], CONFIG["layout"]
-        cell = BY_NAME[name]
-        gn = gl.engine.gn
-        devices = gn.build(cell, proc, gn.contact_floor_nm(lay), gn.output_stage_units(CONFIG, cell)).devices
-        counters = {"n": 0, "p": 0}
-        out = []
-        for kind, drain, gate, source, w, ng in devices:
-            out.append((f"{proc[kind + 'mos_prefix']}{counters[kind]}", drain, gate, source, w, ng))
-            counters[kind] += 1
-        return out
 
     def test_every_cell_not_selected_is_refused_with_the_recorded_reason(self):
         """The selection is every catalog cell that places: each of the others
         raises, with the diagnostic the census records verbatim."""
         for name, reason in REFUSED.items():
             with self.subTest(cell=name), self.assertRaises(gl.engine.PlaceError) as raised:
-                gl.engine.generate(dict(gl.build_config(), cells=[BY_NAME[name]]))
+                gl.engine.generate(gl.build_config([name]))
             self.assertEqual(str(raised.exception), f"cell {name!r}: {reason}")
 
-    def test_resized_devices_are_netlist_1680_and_drawn_1120(self):
-        """The recorded width exception, device for device: all ten, no more."""
-        self.assertEqual(sum(map(len, RESIZED.values())), 10)
-        for name, tags in RESIZED.items():
-            committed = {d[0]: d[4:] for d in self.committed_devices(name)}
-            drawn = {d[0]: d[4:] for d in self.drawn_devices(name)}
-            for tag in sorted(tags):
-                self.assertEqual(committed[tag], RESIZED_SPICE, (name, tag))
-                self.assertEqual(drawn[tag], RESIZED_DRAWN, (name, tag))
-
-    def test_finger_counts_differ_from_the_committed_spice_exactly_where_recorded(self):
-        """Same devices, same order, same widths; `ng` is the one value the
-        layout pin may draw differently, and it does so in the nineteen cells
-        the census names -- nowhere else. The ten RESIZED devices are held by
-        the test above instead."""
-        differ = set()
+    def test_every_cell_is_the_committed_spice_in_width_and_order(self):
+        """Same devices, same order, same terminal nets, same total widths, in
+        every selected cell: the output-stage override reaches the GDS."""
         for name in SELECTED:
-            committed, drawn = self.committed_devices(name), self.drawn_devices(name)
+            committed, drawn = committed_devices(name), drawn_devices(gl.build_config([name]))
             self.assertTrue(committed, name)
             self.assertEqual(len(committed), len(drawn), name)
             for c, d in zip(committed, drawn):
-                self.assertEqual(c[:4], d[:4], (name, c, d))
-            pairs = [(c, d) for c, d in zip(committed, drawn) if c[0] not in RESIZED.get(name, ())]
-            for c, d in pairs:
-                self.assertEqual(c[4], d[4], (name, c, d))
-            if any(c[5] != d[5] for c, d in pairs):
+                self.assertEqual(c[:5], d[:5], (name, c, d))
+
+    def test_finger_counts_differ_from_the_committed_spice_exactly_where_recorded(self):
+        """`ng` is the one value the layout pin may draw differently, and it does
+        so in the nineteen cells the census names -- nowhere else."""
+        differ = set()
+        for name in SELECTED:
+            committed, drawn = committed_devices(name), drawn_devices(gl.build_config([name]))
+            if any(c[5] != d[5] for c, d in zip(committed, drawn)):
                 differ.add(name)
         self.assertEqual(differ, DRAWN_FINGERS_DIFFER)
+        self.assertFalse(differ & set(SIZED))
 
     def test_every_differing_device_takes_the_largest_count_on_its_gate(self):
         """The mechanism the census records: a device is drawn with more
         fingers than the committed SPICE only by taking the largest committed
         `ng` of the devices sharing its gate."""
         for name in sorted(DRAWN_FINGERS_DIFFER):
-            committed, drawn = self.committed_devices(name), self.drawn_devices(name)
+            committed, drawn = committed_devices(name), drawn_devices(gl.build_config([name]))
             largest = {}
             for _tag, _drain, gate, _source, _w, ng in committed:
                 largest[gate] = max(largest.get(gate, 1), ng)
@@ -377,8 +487,8 @@ class CensusTest(unittest.TestCase):
         def by_tag(devices):
             return {tag: ng for tag, _drain, _gate, _source, _w, ng in devices}
 
-        self.assertEqual(by_tag(self.committed_devices("s5l_nand2_1")), {"XMN0": 2, "XMN1": 2, "XMP0": 1, "XMP1": 1})
-        self.assertEqual(by_tag(self.drawn_devices("s5l_nand2_1")), {"XMN0": 2, "XMN1": 2, "XMP0": 2, "XMP1": 2})
+        self.assertEqual(by_tag(committed_devices("s5l_nand2_1")), {"XMN0": 2, "XMN1": 2, "XMP0": 1, "XMP1": 1})
+        self.assertEqual(by_tag(drawn_devices(gl.build_config(["s5l_nand2_1"]))), {"XMN0": 2, "XMN1": 2, "XMP0": 2, "XMP1": 2})
 
 
 class GeneratorTest(unittest.TestCase):
@@ -396,6 +506,21 @@ class GeneratorTest(unittest.TestCase):
         self.assertIn(f"wrote {len(SELECTED)} GDS to", r.stdout)
         for name in SELECTED:
             self.assertEqual((out / f"{name}.gds").read_bytes(), (GDS / f"{name}.gds").read_bytes(), name)
+
+
+class RedrawCensusTableTest(unittest.TestCase):
+    def test_gate_column_counts_match_the_devices(self):
+        """One column per finger of the widest fold on each gate net; NMOS and
+        PMOS share it."""
+        census = (LAYOUT / "census.md").read_text()
+        for name in SIZED:
+            with self.subTest(cell=name):
+                columns = {}
+                for _, _, gate, _, _, ng in committed_devices(name):
+                    columns[gate] = max(columns.get(gate, 0), ng)
+                row = next(line for line in census.splitlines()
+                           if line.startswith(f"| `{name}` |") and "nm |" in line)
+                self.assertEqual(int(row.split("|")[4]), sum(columns.values()))
 
 
 class ScratchTreeTest(unittest.TestCase):
@@ -475,6 +600,77 @@ class ScratchTreeTest(unittest.TestCase):
         self.assertEqual(r.returncode, 3, r.stderr)
         self.assertIn(f"gen_layouts: cannot place: cell 's5l_mux4_1': {REFUSED['s5l_mux4_1']}", r.stderr)
         self.assertEqual(r.stdout, "")
+
+    def test_unknown_sizing_selectors_fail_before_selection(self):
+        for form, selector in (("cells", "s5l_nand3_typo"), ("families", "missing_family")):
+            with self.subTest(form=form):
+                config = json.loads(json.dumps(CONFIG))
+                stage = config["process"]["output_stage_sizing"]
+                stage.setdefault(form, {})[selector] = {"unit_p_nm": 1680}
+                r = self.check(self.tree(config=config))
+                self.assertEqual(r.returncode, 2, r.stderr)
+                self.assertIn(f"sizing.output_stage.{form}[{selector!r}]", r.stderr)
+                self.assertEqual(r.stdout, "")
+
+    def test_a_top_level_sizing_is_refused_whatever_the_selection(self):
+        """A second sizing source would reach the engine only when no process
+        rule applied, so one input drew two different inverters."""
+        sizing = {"output_stage": {"cells": {"s5l_inv_1": {"unit_p_nm": 1680, "keep_fingers": True}}}}
+        for selected in (SELECTED, ["s5l_inv_1"], ["s5l_inv_1", "s5l_nand3_1"]):
+            with self.subTest(selected=len(selected)):
+                r = self.check(self.tree(config=dict(CONFIG, cells=selected, sizing=sizing)))
+                self.assertEqual(r.returncode, 2, r.stderr)
+                self.assertIn("top-level 'sizing' is not an input", r.stderr)
+                self.assertEqual(r.stdout, "")
+
+    def test_a_missing_or_non_object_process_is_an_invalid_config(self):
+        missing = {key: value for key, value in CONFIG.items() if key != "process"}
+        for label, config in (("missing", missing), ("null", dict(CONFIG, process=None)),
+                              ("number", dict(CONFIG, process=5))):
+            with self.subTest(process=label):
+                r = self.check(self.tree(config=config))
+                self.assertEqual(r.returncode, 2, r.stderr)
+                self.assertIn("config needs a 'process' object", r.stderr)
+                self.assertNotIn("Traceback", r.stderr)
+                self.assertEqual(r.stdout, "")
+
+    def test_family_sizing_with_valid_rules_outside_the_selection(self):
+        selected = ["s5l_inv_1", "s5l_nand3_1"]
+        config = dict(CONFIG, cells=selected, process=dict(CONFIG["process"]))
+        config["process"]["output_stage_sizing"] = {
+            "families": {
+                "nand3": {"unit_p_nm": 1680, "keep_fingers": True},
+                "nor3": {"unit_p_nm": 1680},
+            },
+            "cells": {"s5l_mux4_1": {"unit_p_nm": 1680}},
+        }
+        root = self.tree(config=config)
+        out = root / "layout/gds"
+        proc = subprocess.run(
+            [sys.executable, "-I", str(root / "layout/gen_layouts.py"), "--out", str(out)],
+            capture_output=True, text=True, cwd=root, timeout=300,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual({path.stem for path in out.glob("*.gds")}, set(selected))
+        for name in selected:
+            self.assertEqual((out / f"{name}.gds").read_bytes(), (GDS / f"{name}.gds").read_bytes())
+
+    def test_a_one_cell_shadow_tree_places_sized_and_unsized_alike(self):
+        """The per-cell census path (layout/census.md, "Reproduce"): a shadow tree
+        selecting one cell, with the config's sizing block naming three other
+        cells, places that cell; a sized one places with its override."""
+        for name in ("s5l_inv_1", "s5l_mux2_1", *SIZED):
+            with self.subTest(cell=name):
+                out = pathlib.Path(tempfile.mkdtemp())
+                self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+                root = self.tree(config=dict(CONFIG, cells=[name]))
+                r = subprocess.run(
+                    [sys.executable, "-I", str(root / "layout" / "gen_layouts.py"), "--out", str(out)],
+                    capture_output=True, text=True, timeout=300, cwd=str(root),
+                )
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertIn("wrote 1 GDS to", r.stdout)
+                self.assertEqual((out / f"{name}.gds").read_bytes(), (GDS / f"{name}.gds").read_bytes())
 
 
 if __name__ == "__main__":

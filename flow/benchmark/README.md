@@ -41,6 +41,15 @@ declaration (later records prove every output).
 it agrees with the current record and still passes `--check`, but holds one
 proof verdict per leg instead of one per output.
 
+For `20261228-0770e09` and `20261228-6993baa`, the same `--check`
+command reads the project LEF and Liberty from the December 28
+[routed input snapshot](../routed/records/20261228-9e674fe/inputs/).
+It verifies those files at the paths and SHA-256 digests recorded by
+synthesis. The LEF there carries the NAND pin geometry used for both
+comparisons. New synthesis runs read the working tree's library views.
+Any other record whose project LEF and Liberty digests match that snapshot,
+such as your own run from before the redraw, is checked against it too.
+
 ## What runs, and where it comes from
 
 The runner is `sg13g2-stdcells`' `flow/benchmark/run_benchmark.py`, vendored

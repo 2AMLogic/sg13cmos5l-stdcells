@@ -22,6 +22,17 @@ cell's drive, inputs and outputs are defined once, and a catalog edit
 reaches the GDS freshness check instead of leaving it green on geometry the
 catalog no longer defines.
 
+The `process` block goes to the engine as it is, `output_stage_sizing`
+included: design/gen_netlists.py hands that block to its engine as
+`sizing.output_stage`, and build_config does the same, so the layouts draw
+the same device widths as the committed netlists (decision record 0008;
+issue #222). The netlist engine validates the sizing rules against the full
+catalog. Only the selectors naming a selected cell are handed over,
+because the engine refuses a selector for a cell the config does not hold;
+so one cell per run (the census) still places every cell. The engine also
+imports its maze router (`maze.py`, the opt-in maze-routed plan), vendored
+beside it at the same pin and bound the same way as its netlist module.
+
 Default mode (re)writes one `<cell>.gds` per selected cell under --out.
 `--check` regenerates in memory and exits 1 on any difference against the
 files on disk (changed, missing, or stray `.gds` files). Output is
@@ -40,6 +51,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent
 VENDOR = REPO / "layout" / "vendor" / "sg13g2-stdcells" / "layout" / "gen_layouts.py"
 VENDOR_NETLIST = VENDOR.with_name("gen_netlists.py")
+VENDOR_MAZE = VENDOR.with_name("maze.py")
 CONFIG_NAME = "layout/sg13cmos5l-cells.config.json"
 CATALOG_NAME = "design/cells.json"
 CONFIG = REPO / CONFIG_NAME
@@ -63,16 +75,27 @@ def _load_engine():
     which in this tree holds the separate design pin. Binding the layout-side
     copy keeps the engine and its netlist module at the same pinned revision.
     That module gets its own name, `sg13g2_stdcells_layout_gen_netlists`.
+
+    The engine then imports its maze router as `maze`, from its own directory
+    on sys.path. That name is bound the same way, to the copy vendored beside
+    the engine, so a `maze` module already in the process cannot stand in for
+    the pinned one; afterwards `maze` and sys.path are put back too.
     """
     net_spec = importlib.util.spec_from_file_location("sg13g2_stdcells_layout_gen_netlists", VENDOR_NETLIST)
     net = importlib.util.module_from_spec(net_spec)
     sys.modules[net_spec.name] = net
     net_spec.loader.exec_module(net)
+    maze_spec = importlib.util.spec_from_file_location("sg13g2_stdcells_layout_maze", VENDOR_MAZE)
+    maze = importlib.util.module_from_spec(maze_spec)
+    sys.modules[maze_spec.name] = maze
+    maze_spec.loader.exec_module(maze)
     spec = importlib.util.spec_from_file_location("sg13g2_stdcells_gen_layouts", VENDOR)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     path, had = list(sys.path), sys.modules.get("gen_netlists")
+    had_maze = sys.modules.get("maze")
     sys.modules["gen_netlists"] = net
+    sys.modules["maze"] = maze
     try:
         spec.loader.exec_module(module)
     finally:
@@ -81,6 +104,10 @@ def _load_engine():
             sys.modules.pop("gen_netlists", None)
         else:
             sys.modules["gen_netlists"] = had
+        if had_maze is None:
+            sys.modules.pop("maze", None)
+        else:
+            sys.modules["maze"] = had_maze
     return module
 
 
@@ -124,11 +151,40 @@ def resolve_cells(selected, catalog):
     return rows
 
 
-def build_config():
-    """The config the pinned engine consumes: selected catalog cells + process + layout."""
+def selected_sizing(stage, cells):
+    """Keep the previously validated rules that apply to this layout selection."""
+    selected = {}
+    for form, key in (("cells", "name"), ("families", "family")):
+        names = {cell[key] for cell in cells}
+        rules = {name: rule for name, rule in stage.get(form, {}).items() if name in names}
+        if rules:
+            selected[form] = rules
+    return selected
+
+
+def build_config(selected=None):
+    """The config the pinned engine consumes: selected catalog cells + process + layout.
+
+    `selected` defaults to the config's `cells` list. `process.output_stage_sizing`
+    goes to the engine as `sizing.output_stage`, the same hand-off
+    design/gen_netlists.py makes, so the layouts and the committed netlists
+    draw the same devices. That block is the only sizing source: a top-level
+    `sizing` in the layout config is refused whatever the selection."""
     config = json.loads(CONFIG.read_text())
     catalog = json.loads(CATALOG.read_text()).get("cells")
-    config["cells"] = resolve_cells(config.get("cells"), catalog)
+    config["cells"] = resolve_cells(config.get("cells") if selected is None else selected, catalog)
+    if "sizing" in config:
+        raise ValueError("top-level 'sizing' is not an input; sizing comes from process.output_stage_sizing")
+    process = config.get("process")
+    # A missing or non-object `process` is left for the engine to refuse.
+    if isinstance(process, dict) and "output_stage_sizing" in process:
+        stage = process["output_stage_sizing"]
+        # The netlist engine owns selector, conflict and width validation. Give
+        # it the whole catalog before excluding valid rules for unselected cells.
+        engine.gn.validate(dict(config, cells=catalog, sizing={"output_stage": stage}))
+        rules = selected_sizing(stage, config["cells"])
+        if rules:
+            config["sizing"] = {"output_stage": rules}
     return config
 
 

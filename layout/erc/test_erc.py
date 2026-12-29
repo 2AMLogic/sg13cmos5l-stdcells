@@ -39,6 +39,8 @@ def in_channel(bbox):
 class ErcTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        sums = (HERE.parent / "drc-lvs/pre-resize.sha256").read_text().splitlines()
+        cls.historical = {path: checksum for checksum, path in (line.split() for line in sums)}
         cls.pin = read("../toolchain.json")["klt"]
         cls.spec = json.loads((HERE / "sg13cmos5l-supply.json").read_text())
         cls.names = (HERE / "cells.txt").read_text().splitlines()
@@ -99,7 +101,7 @@ class ErcTest(unittest.TestCase):
 
     def test_cells(self):
         self.assertEqual(self.names, sorted(set(self.names)))
-        self.assertEqual({p.stem for p in (ROOT / "layout/gds").glob("*.gds")}, set(self.names))
+        self.assertEqual({Path(path).stem for path in self.historical if path.startswith("layout/gds/")}, set(self.names))
         self.assertEqual(len(self.names), 39)
         self.assertEqual({p.stem for p in (HERE / "cells").glob("*.json")}, set(self.names))
         spec_hash = f"sha256:{digest(HERE / 'sg13cmos5l-supply.json')}"
@@ -107,7 +109,7 @@ class ErcTest(unittest.TestCase):
             with self.subTest(cell=name):
                 self.assertEqual(report["top"], name)
                 self.assertEqual(report["file"], {"path": f"layout/gds/{name}.gds", "scope": "repo"})
-                self.assertEqual(report["provenance"]["input"]["content_hash"], f"sha256:{digest(ROOT / f'layout/gds/{name}.gds')}")
+                self.assertEqual(report["provenance"]["input"]["content_hash"], f"sha256:{self.historical[f'layout/gds/{name}.gds']}")
                 self.assert_pinned_run(report, spec_hash)
                 self.assertEqual(report["erc_status"], "clean")
                 self.assertEqual(report["erc_findings"], [])
@@ -220,6 +222,8 @@ class ErcTest(unittest.TestCase):
         # Every Activ shape outside the wells: the 39 substrate taps and the NMOS diffusion.
         self.assertEqual(coverage["drawn_tap_area_um2"], 201.2556)
         self.assertTrue(0 < coverage["extent_uncovered_fraction"] < 1)
+        # The summary quotes the fraction the committed report carries.
+        self.assertIn(f"`extent_uncovered_fraction` `{coverage['extent_uncovered_fraction']}`", self.summary)
         self.assertEqual(self.row["erc_coverage"]["well_assertion_coverage"], [])
 
     def test_bars_are_internal_nets(self):
@@ -227,7 +231,7 @@ class ErcTest(unittest.TestCase):
         bars = record["bars"]
         self.assertEqual(record["provenance"]["klt_version"], self.pin["version_reported"])
         self.assertEqual(record["provenance"]["deck"], self.row["provenance"]["deck"])
-        self.assertEqual(record["layout_sha256"], {bar["cell"]: digest(ROOT / f"layout/gds/{bar['cell']}.gds") for bar in bars})
+        self.assertEqual(record["layout_sha256"], {bar["cell"]: self.historical[f"layout/gds/{bar['cell']}.gds"] for bar in bars})
         # One probe for every island the ungated control lists, in its own cell.
         self.assertEqual(len(bars), 67)
         for name, report in self.cells.items():
@@ -253,8 +257,8 @@ class ErcTest(unittest.TestCase):
         for report in (good, bad):
             self.assertEqual(report["status"], "match")
             self.assertEqual(report["layout"], {"path": "layout/gds/s5l_inv_1.gds", "scope": "repo"})
-            self.assertEqual(report["environment"]["layout_sha256"], digest(ROOT / "layout/gds/s5l_inv_1.gds"))
-            self.assertEqual(report["environment"]["reference_sha256"], digest(ROOT / "design/netlists/s5l_inv_1.spice"))
+            self.assertEqual(report["environment"]["layout_sha256"], self.historical["layout/gds/s5l_inv_1.gds"])
+            self.assertEqual(report["environment"]["reference_sha256"], self.historical["design/netlists/s5l_inv_1.spice"])
             self.assertEqual(report["provenance"]["klt_version"], self.pin["version_reported"])
             self.assertEqual(report["provenance"]["deck"], self.row["provenance"]["deck"])
             self.assertIs(report["options"]["combine_devices"], True)
@@ -271,6 +275,36 @@ class ErcTest(unittest.TestCase):
         self.assertEqual(bad["pin_set_difference"]["deck_synthesized_layout_pins"], ["vsubs"])
         self.assertEqual(bad["pin_set_difference"]["reference_only_pins"], ["A", "VDD", "VSS", "Y"])
 
+    def test_output_stage_records(self):
+        directory = HERE / "output-stage"
+        cells = ("s5l_nand3_1", "s5l_nand3b_1", "s5l_nand4_1")
+        paths = {"row.json", "controls/row.ungated.json", "controls/row.enclosing-substrate.json",
+                 "controls/row.bar-nets.json", *(f"cells/{name}.json" for name in cells)}
+        self.assertEqual({str(p.relative_to(directory)) for p in directory.rglob("*.json")}, paths)
+        for path in paths:
+            with self.subTest(report=path):
+                self.assertIn(f"](output-stage/{path})", self.summary)
+                self.assertNotEqual((directory / path).read_bytes(), (HERE / path).read_bytes())
+
+        for name in cells:
+            report = read(f"output-stage/cells/{name}.json")
+            self.assertEqual(report["top"], name)
+            self.assert_pinned_run(report, self.cells[name]["provenance"]["spec"]["content_hash"])
+            self.assertEqual(report["provenance"]["input"]["content_hash"], f"sha256:{digest(ROOT / f'layout/gds/{name}.gds')}")
+            self.assertEqual((report["erc_status"], report["erc_findings"]), ("clean", []))
+
+        row = read("output-stage/row.json")
+        self.assertEqual(row["erc_status"], "violations")
+        self.assertEqual(row["erc_findings"], self.row["erc_findings"])
+        self.assertNotEqual(row["provenance"]["input"], self.row["provenance"]["input"])
+        for control in ("row.ungated", "row.enclosing-substrate"):
+            report = read(f"output-stage/controls/{control}.json")
+            self.assertEqual(report["provenance"]["input"], row["provenance"]["input"])
+            self.assertEqual(report["erc_status"], self.controls[control]["erc_status"])
+        bars = read("output-stage/controls/row.bar-nets.json")
+        self.assertEqual(bars["layout_sha256"], {name: digest(ROOT / f"layout/gds/{name}.gds")
+                                                 for name in {bar["cell"] for bar in bars["bars"]}})
+
     def test_summary(self):
         self.assertEqual(self.summary.count("| `s5l_"), 39)
         for fact in (
@@ -279,7 +313,6 @@ class ErcTest(unittest.TestCase):
             "`missing_tie_checked` is `true`",
             "`erc.supply_short.substrate`",
             "label_text_count` `244`",
-            "`extent_uncovered_fraction` `0.510778`",
             "`body_verification` `verified`",
         ):
             self.assertIn(fact, self.summary)

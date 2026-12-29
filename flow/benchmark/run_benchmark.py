@@ -25,7 +25,7 @@ import json
 import re
 import sys
 import tempfile
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
 from decimal import Decimal
 from pathlib import Path
@@ -255,31 +255,87 @@ def render(b: dict) -> str:
     return "\n".join(lines)
 
 
-def load_saved_config(record: Path) -> dict:
-    """The record's configuration, its relative paths resolved as they were for the run.
+# These published records predate the NAND redraw. Their project library views
+# survive at their original relative paths in the December 28 routed snapshot.
+PRE_REDRAW_RECORDS = ("20261228-0770e09", "20261228-6993baa")
+PRE_REDRAW_INPUTS = ROOT / "flow/routed/records/20261228-9e674fe/inputs"
+_replay_root = ContextVar("replay_root", default=None)
+_shared_project_root = shared.project_root
 
-    The shared loader resolves them against the configuration's own directory when
-    that lies outside the checkout, which a copy of a record does.
-    """
-    original = shared.project_root
-    shared.project_root = lambda _: ROOT
+
+def project_root(config_path: Path) -> Path:
+    return _replay_root.get() or _shared_project_root(config_path)
+
+
+shared.project_root = project_root
+
+
+def artifact_digests(summary: dict) -> dict:
+    return {(top, name): leg["artifacts"] for top, design in summary["designs"].items()
+            for name, leg in design["legs"].items()}
+
+
+def archived_project_inputs(summary: dict) -> bool:
+    """Whether every repository view the project legs record is the archived one."""
     try:
-        return shared.load_config(record / "config.json")
-    finally:
-        shared.project_root = original
+        entries = [entry for design in summary["designs"].values()
+                   for entry in (design["legs"]["project"]["liberty"], *design["legs"]["project"]["lef"])]
+        return bool(entries) and all(
+            entry["in"] == "repo" and shared.sha256(PRE_REDRAW_INPUTS / entry["path"]) == entry["sha256"]
+            for entry in entries)
+    except (KeyError, TypeError, OSError):
+        return False  # not archived; the shared checker reports what is wrong
 
 
-def check_configured_inputs(record: Path, summary: dict, config: dict) -> list[str]:
+def pre_redraw_record(record: Path, summary: dict) -> bool:
+    records = ROOT / "flow/benchmark/records"
+    if record.parent == records and record.name in PRE_REDRAW_RECORDS:
+        return True
+    if summary.get("schema_version") not in (shared.COMPARISON_SCHEMA_VERSION, shared.LEGACY_SCHEMA_VERSION):
+        return False
+
+    # Recognize a moved record by the outputs of its run, independently of
+    # the input hashes we are about to check. The shared checker rehashes
+    # those artifacts from disk as well.
+    digests = artifact_digests(summary)
+    for name in PRE_REDRAW_RECORDS:
+        published = records / name / "benchmark.json"
+        if published.is_file() and digests == artifact_digests(json.loads(published.read_text())):
+            return True
+    # An independent run of the pre-redraw views differs from the published
+    # ones in its logs (run time, memory), so select it by its recorded inputs.
+    # Both checkers then rehash the archived files and the run's artifacts.
+    return archived_project_inputs(summary)
+
+
+@contextmanager
+def replay_project(record: Path, summary: dict):
+    """Give both checkers the same repository-relative paths as the run."""
+    with ExitStack() as stack:
+        project = ROOT
+        if pre_redraw_record(record, summary):
+            project = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="benchmark-inputs-")))
+            for name in ("layout", "sim"):
+                (project / name).symlink_to(PRE_REDRAW_INPUTS / name, target_is_directory=True)
+            (project / "flow").symlink_to(ROOT / "flow", target_is_directory=True)
+        token = _replay_root.set(project)
+        try:
+            yield project
+        finally:
+            _replay_root.reset(token)
+
+
+def check_configured_inputs(record: Path, summary: dict, config: dict, project: Path) -> list[str]:
     """Verify that the shared selection check used the inputs configured for each named leg."""
     pdk = shared.resolve_pdk(config["pdk"], record)
     installed = pdk["installed"]
 
     def entry(source):
-        return shared._file_entry(*source, installed, ROOT) if source else None
+        return shared._file_entry(*source, installed, project) if source else None
 
     # Use the same resolver as mapping to apply global and per-leg restrictions.
     expected_legs = {}
-    for name, leg in shared.comparison_legs(config, pdk, ROOT).items():
+    for name, leg in shared.comparison_legs(config, pdk, project).items():
         expected_legs[name] = {
             "liberty": entry(leg["liberty"]),
             "lef": [entry(source) for source in leg["lef"]],
@@ -300,7 +356,7 @@ def check_configured_inputs(record: Path, summary: dict, config: dict) -> list[s
             problems.append(f"PDK: {key} differs from the saved configuration")
     for source in config["designs"]:
         rtl_path, top, _ = shared.design_spec(source)
-        rtl = shared._read(rtl_path, ROOT)
+        rtl = shared._read(rtl_path, project)
         design = summary["designs"][top]
         if design["rtl"] != entry((rtl, "repo")):
             problems.append(f"{top}: RTL differs from the saved configuration")
@@ -333,15 +389,15 @@ def check_legacy_additions(summary: dict) -> list[str]:
 def check_record(record: Path) -> list[str]:
     """Verify the shared evidence, its configuration, and the local report."""
     try:
-        problems = shared.check_record(record)
-        if problems:
-            return problems
-
         summary = json.loads((record / "benchmark.json").read_text())
-        config = load_saved_config(record)
-        problems = check_configured_inputs(record, summary, config)
-        if problems:
-            return problems
+        with replay_project(record.resolve(), summary) as project:
+            problems = shared.check_record(record)
+            if problems:
+                return problems
+            config = shared.load_config(record / "config.json")
+            problems = check_configured_inputs(record, summary, config, project)
+            if problems:
+                return problems
 
         if summary.get("catalog") != shared._file_entry(CATALOG, "repo", ROOT, ROOT):
             problems.append("catalog: the path or digest differs from design/cells.json")

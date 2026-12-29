@@ -1,15 +1,16 @@
 # DRC and LVS census
 
-**Since issue #219 (2026-12-29):** the `s5l_nand3_1`, `s5l_nand3b_1` and
-`s5l_nand4_1` netlists have wider output PMOS than their layouts. Their LVS
-verdicts below are for the netlists from before that change, until #222
-([census note](../census.md#netlist-widths-ahead-of-the-layouts-temporary-until-222)).
-
 One dated section per run of the curated SG13CMOS5L deck, oldest first. Every
 verdict below comes from klt 0.10.9 and KLayout 0.30.14 at
 [the repository pin](../toolchain.json), and **clean covers only the modelled
 rules**: the [DRC coverage](#drc-coverage) and [LVS limits](#lvs-requests-and-limits)
 of the first run apply to every report here.
+
+The 2026-12-25 and 2026-12-28 sections report the streams as drawn before
+issue #222, with the 1120 nm output PMOS, against the netlists of that date.
+The [2026-12-29 section](#2026-12-29--three-cells-redrawn-with-the-1680-nm-output-pmos)
+reports the three redrawn NAND cells against the committed netlists; the
+other 36 streams are byte-identical in both.
 
 ## 2026-12-25 · 35 cells and one row
 
@@ -213,6 +214,70 @@ and options are those of the baseline. This repeats the first census's
 inverter control on a new cell: here too the comparison reports a changed
 width as `mismatch`.
 
+## 2026-12-29 · three cells redrawn with the 1680 nm output PMOS
+
+Issue #222 moved the layout pin to `855f7a27` and redrew `s5l_nand3_1`,
+`s5l_nand3b_1` and `s5l_nand4_1` through the generator with the output PMOS
+of [decision record 0008](../../spec/decision-records/0008-item-5-margin-gap.md):
+each of the ten devices is two 840 nm fingers, as the committed SPICE has
+drawn them since #219. The cells keep their widths (4620, 6300 and 11340 nm
+of rail) and their gate columns; the other 36 streams are byte-identical to
+the 2026-12-28 section's. This section's reports live under
+[`output-stage/`](output-stage/); the two sections above are unchanged.
+
+The streams went through the same deck, tool and options as the first
+census. The deck reported **zero DRC violations** on each of the three and
+on both rows, the 35-cell row and the 39-cell row, rebuilt from the
+committed streams. **All three LVS comparisons matched** their committed
+netlists with `combine_devices` on, each with the same two
+`device.body_unverified` warnings and the same `unchecked` power check as
+every other cell. Nothing failed, so nothing is waived. `s5l_mux4_1` is
+still unplaced (#24), so T1 items 3 and 4 stay `unmet` (#25, #26).
+
+### Per-cell results
+
+Same columns and the same request options as the first census. `ng` differs
+is `no` on all three: the layouts now draw every device with the committed
+finger count, the ten sized PMOS at `ng=2` and the `s5l_nand3b_1` input
+inverter at `ng=1`.
+
+| Cell | `ng` differs | DRC | Rule IDs | LVS | Finding types |
+|---|---|---|---|---|---|
+| `s5l_nand3_1` | no | [clean](output-stage/drc/s5l_nand3_1.json) | — | [match](output-stage/lvs/s5l_nand3_1.json) | device.body_unverified |
+| `s5l_nand3b_1` | no | [clean](output-stage/drc/s5l_nand3b_1.json) | — | [match](output-stage/lvs/s5l_nand3b_1.json) | device.body_unverified |
+| `s5l_nand4_1` | no | [clean](output-stage/drc/s5l_nand4_1.json) | — | [match](output-stage/lvs/s5l_nand4_1.json) | device.body_unverified |
+
+Each DRC input hash is the committed GDS and each LVS reference hash is the
+committed netlist under `design/netlists/`. The `coverage` blocks equal the
+first census's: 21 rules checked, 24 skipped for `no_applicable_geometry`,
+layer `8/25` without rules and the same `deck_scope`
+([DRC coverage](#drc-coverage)), deck
+`sha256:fabcfa5293acf50dcf62c6212dc74ad5af1a0830143e93a93615b0a19a63690d`.
+The [LVS requests and limits](#lvs-requests-and-limits) of the first census
+apply unchanged: `L` and `W` are compared, `ng` is not, and bodies and pin
+naming remain unverified. The three comparisons see 6, 8 and 8 devices on
+each side, all matched, with zero errors.
+
+### The rows
+
+The [35-cell row](output-stage/controls/row.json) and the
+[39-cell row](output-stage/controls/row39.json) are the same placements as
+before, built from the committed streams, so each of the three cells stands
+once between its neighbours (`s5l_nand2b_1 | s5l_nand3_1 | s5l_nand3b_1 |
+s5l_nand4_1 | s5l_nor2_1`). Both are `clean` with the first census's
+coverage. Their input hashes differ from the earlier rows' because three
+streams differ; the earlier reports stay as they were.
+
+### Widths alone did not place
+
+The override widens a device and `keep_fingers` keeps its fold. Without the
+key the engine folds each sized PMOS to the largest `ng` on its gate net,
+the NMOS stack's, and the fold needs more than the one channel track the
+row allows: `s5l_nand3_1` reports `nets ['Y', 'n1', 'n2'] need 3 channel
+tracks, config allows 1`, and the two others `need 4` (sg13g2-stdcells#530).
+The config carries the key, and `layout/tests/test_gen_layouts.py` holds
+the three refusals and the drawn fingers to it.
+
 ## Reproduce
 
 From the repository root, run the published census with Git, Python 3 and `uv`.
@@ -237,17 +302,29 @@ layout/drc-lvs/run.sh --current
 ```
 
 Each run prints its own output directory under `layout/drc-lvs/.cache/current-*/`,
-including the row streams and control references. Until #222 redraws the
-three resized NAND cells, their current LVS comparisons give `mismatch`.
-The published reports above describe the pre-resize references.
+including the row streams and control references. To replay the
+[2026-12-29 section](#2026-12-29--three-cells-redrawn-with-the-1680-nm-output-pmos)
+alone, on the working tree's streams, run
 
-Both runs use the [35 cell names](cells.txt) in their original abutment
+```bash
+layout/drc-lvs/run.sh --output-stage
+```
+
+It compares the three cell pairs and both row reports byte for byte with
+`output-stage/`. Each invocation uses a private scratch directory (the runner
+refuses a `--out` directory that already holds files). Run
+`python3 -I layout/drc-lvs/test_parallel_replay.py` to exercise two
+simultaneous comparisons.
+
+All runs use the [35 cell names](cells.txt) in their original abutment
 order and the [four added names](added.txt) in filename order. They use klt
 0.10.9 from [the repository pin](../toolchain.json) and KLayout 0.30.14.
 Exit 3 from klt records a `violations` or `mismatch` verdict and the census
 continues. Tool errors stop the run.
 
 To check the published reports, both tables, row placements and controlled
-pairs offline, run `python3 -I layout/drc-lvs/test_census.py`. It hashes the
-reference bytes, reversing only the ten documented output PMOS changes for
-the three pre-resize LVS reports.
+pairs offline, run `python3 -I layout/drc-lvs/test_census.py`. The first two
+sections use the GDS and SPICE checksums from the historical revision in
+[`pre-resize.sha256`](pre-resize.sha256). The historical replay also compares
+that file with the original inputs and the two generated width controls.
+The 2026-12-29 checks use the committed GDS and netlists.
