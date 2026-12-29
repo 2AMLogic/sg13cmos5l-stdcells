@@ -34,17 +34,23 @@ def names(file):
     return (HERE / file).read_text().splitlines()
 
 # Output PMOS devices resized in the netlists but not yet in the layouts.
-RESIZED = {"s5l_nand3_1": 3, "s5l_nand3b_1": 3, "s5l_nand4_1": 4}
+RESIZED = {
+    "s5l_nand3_1": ("XMP0", "XMP1", "XMP2"),
+    "s5l_nand3b_1": ("XMP1", "XMP2", "XMP3"),
+    "s5l_nand4_1": ("XMP0", "XMP1", "XMP2", "XMP3"),
+}
 NEW_SIZE, OLD_SIZE = b"w=1680n l=130n ng=2", b"w=1120n l=130n ng=1"
 
 
 class CensusTest(unittest.TestCase):
     def check_reference(self, path, expected_hash):
         reference = path.read_bytes()
-        if path.stem in RESIZED:
-            # Until #222, only undo the ten output PMOS changes since the census.
-            self.assertEqual(reference.count(NEW_SIZE), RESIZED[path.stem])
-            reference = reference.replace(NEW_SIZE, OLD_SIZE)
+        # Until #222, only undo the ten output PMOS changes since the census,
+        # each on its own named device.
+        for device in RESIZED.get(path.stem, ()):
+            line = rb"(?m)^(" + device.encode() + rb" .* )" + re.escape(NEW_SIZE) + rb"(?= )"
+            reference, count = re.subn(line, rb"\g<1>" + OLD_SIZE, reference)
+            self.assertEqual(count, 1, f"{path.name}: {device} is not resized")
         self.assertEqual(hashlib.sha256(reference).hexdigest(), expected_hash, path.name)
         return reference
 
@@ -58,6 +64,24 @@ class CensusTest(unittest.TestCase):
                     expected = read(f"lvs/{name}.json")["environment"]["reference_sha256"]
                     with self.assertRaisesRegex(AssertionError, expected):
                         self.check_reference(changed, expected)
+
+    def test_resize_on_the_wrong_device_is_rejected(self):
+        """Same width counts, but XMP1's sizing moved to the input inverter."""
+        original = ROOT / "design/netlists/s5l_nand3b_1.spice"
+        lines = original.read_bytes().split(b"\n")
+        for i, line in enumerate(lines):
+            if line.startswith(b"XMP0 "):
+                lines[i] = line.replace(OLD_SIZE, NEW_SIZE)
+            elif line.startswith(b"XMP1 "):
+                lines[i] = line.replace(NEW_SIZE, OLD_SIZE)
+        swapped = b"\n".join(lines)
+        self.assertEqual(swapped.count(NEW_SIZE), original.read_bytes().count(NEW_SIZE))
+        with tempfile.TemporaryDirectory() as tmp:
+            changed = Path(tmp) / original.name
+            changed.write_bytes(swapped)
+            expected = read("lvs/s5l_nand3b_1.json")["environment"]["reference_sha256"]
+            with self.assertRaisesRegex(AssertionError, "XMP1 is not resized"):
+                self.check_reference(changed, expected)
 
     def check_cells(self, cells, section):
         config = gen_layouts.build_config()

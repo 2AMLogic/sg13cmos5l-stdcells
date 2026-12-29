@@ -138,7 +138,7 @@ to be:
 |---|---|---|
 | `vendor/sg13g2-stdcells/layout/gen_layouts.py` | `304a877` | `layout/gen_layouts.py` |
 | `vendor/sg13g2-stdcells/layout/gen_netlists.py` | `304a877` | the layout engine above, which calls `contact_floor_nm` in it |
-| `vendor/sg13g2-stdcells/design/gen_netlists.py` | `b53b797f` | `design/gen_netlists.py`: the 40 committed netlists, the Liberty parser `rtl/gen_models.py` imports, and every characterization and functional record |
+| `vendor/sg13g2-stdcells/design/gen_netlists.py` | `b53b797f` | `design/gen_netlists.py`: the 40 committed netlists and the Liberty parser `rtl/gen_models.py` imports. The recorded characterization and functional results predate this pin's output-stage resize |
 
 The first two are one `imports[]` element in `reuse.lock.json`: the engine
 calls into its netlist module, so the two files must come from the same
