@@ -10,8 +10,8 @@ largest passing load at SS). All values are SIMULATED and pre-layout.
 
 The compound circuit is read from the existing library records, which older
 klt builds (and at TT an older ngspice) produced. control/control*.json rerun
-two grid points of it with today's tools, and comparison.md says how far the
-results moved.
+two of the 49 grid points with today's tools, and comparison.md says how far the
+results moved there.
 """
 import csv
 import hashlib
@@ -64,7 +64,11 @@ def sources():
                else f"{len(old['grid_legs'])} legs, see {CORNERS[corner].replace('.lib', '.provenance.json')}")
         ngspice = "ngspice-46" if corner.startswith("tt") else "ngspice-47"
         assert ngspice in json.dumps(old), f"{corner}: engine"
-        out[corner, "compound"] = (COMPOUND_NETLIST_SHA256, old["klt"].split()[0], ngspice, job)
+        # a note in the record's klt string (TT: versions varied across resumes) means
+        # the run-wide string does not identify this cell's build: carry it whole
+        klt = (f"exact build for this cell not recorded; run-wide record: {old['klt']}"
+               if "varied" in old["klt"] else old["klt"].split()[0])
+        out[corner, "compound"] = (COMPOUND_NETLIST_SHA256, klt, ngspice, job)
         new = read_json(HERE / "records" / f"{CELL}.tree.{corner}.provenance.json")
         lib = lib_paths(corner)["tree"]
         assert hashlib.sha256(lib.read_bytes()).hexdigest() == new["lib_sha256"], f"{lib}: hash"
@@ -132,14 +136,16 @@ def render():
     p("|---|---|---|---|---|---|")
     for (c, k), v in sources().items():
         p(f"| {c} | {k} | `{v[0][:16]}` | {v[1]} | {v[2]} | {v[3]} |")
-    p("\nThe two circuits were never run with the same klt build. **At tt_1p20v_25c they were also "
-      "run on different engines (compound ngspice-46, tree ngspice-47).** The control below bounds "
-      "what that changes.\n")
+    p("\nNo run of the two circuits is recorded as sharing a klt build. **At tt_1p20v_25c they were "
+      "also run on different engines (compound ngspice-46, tree ngspice-47).** The control below "
+      "samples what that changes at two grid points.\n")
     control = {n: read_json(HERE / "control" / f"{n}.json") for n in ("control", "control_first")}
     p("## Control: compound gate rerun with today's tools\n")
     first = control["control_first"]
     p(f"One grid point per run, on the batch fleet ({first['klt']}, {first['ngspice']}). Largest "
-      "|rerun / recorded - 1| over the 24 delays and output slews, and over the 64 leakage states.\n")
+      "|rerun / recorded - 1| over the 24 delays and output slews, and over the 64 leakage states. "
+      "These are observations at two of the 49 grid points; the other 47 have no measured toolchain "
+      "bound.\n")
     p("| corner | input slew ns | load pF | delay and slew | leakage |\n|---|---|---|---|---|")
     for rec in control.values():
         for c in rec["not_obtained"]:
@@ -171,7 +177,8 @@ def render():
         p("\n### Input capacitance per pin (pF)\n")
         p("klt takes capacitance at one point, the grid's first slew and load, for both circuits. "
           "The compound rerun is the control at that point with today's tools; the ratio is tree "
-          "over rerun.\n")
+          "over rerun. A one-point run at any other grid point moves the capacitance stimulus, so "
+          "the mid-grid control's capacitances are not comparable with these.\n")
         p("| pin | compound recorded | compound rerun | tree | tree / rerun |\n|---|---|---|---|---|")
         rerun = control["control_first"]["corners"].get(c)
         for pin in PINS:

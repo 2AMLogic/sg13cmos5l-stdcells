@@ -42,11 +42,17 @@ ngspice-47; no mismatch).
 - Netlist hash, klt and ngspice for every number are in the Sources table of
   `comparison.md`. Same PDK commit (`f7bca326...`), models and 7 x 7 grid.
 - **Engine mismatch at TT:** compound ngspice-46, tree ngspice-47. klt builds
-  differ at every corner.
-- The compound gate was rerun at two grid points per corner with today's tools
-  (`control/`). Delays and output slews move by at most 2.9 % at the mid-grid
-  point and 7.1 % at the smallest slew and load (A1-A3 fall delay); leakage and
-  input capacitance by at most 0.15 %. This is far smaller than the drive gap.
+  differ at FF and SS; at TT the compound cell's exact build is not recorded
+  (see the Sources table).
+- The compound gate was rerun at two of the 49 grid points per corner with
+  today's tools (`control/`). Observed delays and output slews moved by at most
+  2.9 % at the mid-grid point and 7.1 % at the smallest slew and load (A1-A3
+  fall delay), and leakage by at most 0.15 %. The other 47 grid points have no
+  measured toolchain bound.
+- Input capacitance moved by at most 0.15 % **at the first grid point only**,
+  where klt takes it for the 7 x 7 records. A one-point request at mid-grid
+  also moves the capacitance stimulus, so its values differ by up to 45 %
+  (FF A0: 0.0127442 pF against 0.0088046 pF) and are not a toolchain delta.
 - The `netlist_sha256` in the older mux4 provenance files is klt's hash of the
   generated testbench, not of the netlist file, so it does not match the file.
   The compound records were made from the file at sha256 `83c6755d...`, which
@@ -61,7 +67,7 @@ ngspice-47; no mismatch).
 | `comparison.md`, `comparison.csv` | per-arc delay and slew, capacitance, leakage per state, passing load, slews over the limit; written by `compare.py` (`--check` verifies) |
 | `records/` | tree Liberty and provenance per corner |
 | `requests/`, `gen_requests.py` | the six per-circuit requests; the `tree` three were run |
-| `control/` | `run_control.py` and its two result files |
+| `control/` | `run_control.py`, its test, and its two result files; reruns write to the scratch directory |
 | `functional/` | `check_functional.py` and its results |
 
 Liberty arcs hold one side-input state each; delays for other states were not

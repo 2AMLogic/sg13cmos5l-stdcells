@@ -33,7 +33,7 @@ python3 sim/characterize/gen_requests.py --check
 # `--check` writes nothing.
 python3 -I layout/gen_layouts.py --out layout/gds --check
 
-python3 -m unittest design/test_check_catalog.py layout/tests/test_gen_layouts.py design/tests/test_gen_netlists.py design/tests/test_gen_item1_inventory.py rtl/tests/test_gen_models.py sim/characterize/test_margin.py sim/characterize/test_check_lib_coverage.py
+python3 -m unittest design/test_check_catalog.py layout/tests/test_gen_layouts.py design/tests/test_gen_netlists.py design/tests/test_gen_item1_inventory.py rtl/tests/test_gen_models.py sim/characterize/test_margin.py sim/characterize/test_check_lib_coverage.py sim/characterize/mux_tree_360/control/test_run_control.py
 
 # The netlist side is the committed records/tt.report.json: no PDK, no SPICE
 # run.
