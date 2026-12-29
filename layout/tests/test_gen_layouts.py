@@ -154,27 +154,25 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(commit, "304a877b2ecd8fe54490af96d6909e5cd2846532")
 
     def test_the_design_netlist_engine_is_a_separate_pin(self):
-        """design/netlists/ comes from the 73c8294b engine, which stays
-        vendored at its own path under its own commit: moving it to the
-        layout pin changes finger counts in 24 committed netlists (issue
-        #315). Two local paths, two lock commits, two different files."""
+        """design/netlists/ comes from the b53b797f engine, vendored at its own
+        path under its own commit; the layout pin stays where the committed
+        GDS were drawn (issue #222 redraws them). Two local paths, two lock
+        commits, two different files."""
         layout_commit, layout_sha = lock_entry(rel(VENDORED_NETLIST))
         design_commit, design_sha = lock_entry(rel(DESIGN_ENGINE))
         self.assertNotEqual(rel(VENDORED_NETLIST), rel(DESIGN_ENGINE))
         self.assertNotEqual(layout_commit, design_commit)
         self.assertNotEqual(layout_sha, design_sha)
         self.assertEqual(hashlib.sha256(DESIGN_ENGINE.read_bytes()).hexdigest(), design_sha)
-        self.assertEqual(design_commit, "73c8294be16a063d9c79de6ecd2c9d63b65bed63")
+        self.assertEqual(design_commit, "b53b797f7040aea8c8e9bbf6e4e7fb92213058d3")
 
     def test_engine_holds_the_layout_side_netlist_module_under_its_own_name(self):
         """The engine imports its netlist generator as `gen_netlists`, the name
         this repo's design/gen_netlists.py adapter has too, and finds it by
-        putting `../design` on sys.path -- the directory of the older design
-        pin, which lacks what the engine calls. The engine must hold the
-        layout-side copy, and must leave neither it under the shared name nor
-        a vendored directory on sys.path: otherwise whichever of the two
-        adapters a process imports first decides which netlist module the
-        other one's later `import gen_netlists` returns."""
+        putting `../design` on sys.path, which points at the separate design
+        pin. The engine must hold the layout-side copy and restore the shared
+        module name and sys.path so both adapters can run in either import
+        order."""
         self.assertEqual(pathlib.Path(gl.engine.gn.__file__).resolve(), VENDORED_NETLIST.resolve())
         self.assertIs(gl.sync_outputs, gl.engine.gn.sync_outputs)
         self.assertTrue(callable(gl.engine.gn.contact_floor_nm))
@@ -281,6 +279,19 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(set(config), set(CONFIG))
 
 
+# Temporary, until issue #222 redraws these cells (layout/census.md, "Netlist
+# widths ahead of the layouts"): the ten output PMOS devices decision record
+# 0008 widens, committed at (w_nm, ng) = RESIZED_SPICE and still drawn at
+# RESIZED_DRAWN. No other device may differ in width.
+RESIZED = {
+    "s5l_nand3_1": {"XMP0", "XMP1", "XMP2"},
+    "s5l_nand3b_1": {"XMP1", "XMP2", "XMP3"},
+    "s5l_nand4_1": {"XMP0", "XMP1", "XMP2", "XMP3"},
+}
+RESIZED_SPICE = (1680, 2)
+RESIZED_DRAWN = (1120, 1)
+
+
 class CensusTest(unittest.TestCase):
     """layout/census.md, held to what the pinned engines produce."""
 
@@ -316,18 +327,32 @@ class CensusTest(unittest.TestCase):
                 gl.engine.generate(dict(gl.build_config(), cells=[BY_NAME[name]]))
             self.assertEqual(str(raised.exception), f"cell {name!r}: {reason}")
 
+    def test_resized_devices_are_netlist_1680_and_drawn_1120(self):
+        """The recorded width exception, device for device: all ten, no more."""
+        self.assertEqual(sum(map(len, RESIZED.values())), 10)
+        for name, tags in RESIZED.items():
+            committed = {d[0]: d[4:] for d in self.committed_devices(name)}
+            drawn = {d[0]: d[4:] for d in self.drawn_devices(name)}
+            for tag in sorted(tags):
+                self.assertEqual(committed[tag], RESIZED_SPICE, (name, tag))
+                self.assertEqual(drawn[tag], RESIZED_DRAWN, (name, tag))
+
     def test_finger_counts_differ_from_the_committed_spice_exactly_where_recorded(self):
         """Same devices, same order, same widths; `ng` is the one value the
         layout pin may draw differently, and it does so in the nineteen cells
-        the census names -- nowhere else."""
+        the census names -- nowhere else. The ten RESIZED devices are held by
+        the test above instead."""
         differ = set()
         for name in SELECTED:
             committed, drawn = self.committed_devices(name), self.drawn_devices(name)
             self.assertTrue(committed, name)
             self.assertEqual(len(committed), len(drawn), name)
             for c, d in zip(committed, drawn):
-                self.assertEqual(c[:5], d[:5], (name, c, d))
-            if any(c[5] != d[5] for c, d in zip(committed, drawn)):
+                self.assertEqual(c[:4], d[:4], (name, c, d))
+            pairs = [(c, d) for c, d in zip(committed, drawn) if c[0] not in RESIZED.get(name, ())]
+            for c, d in pairs:
+                self.assertEqual(c[4], d[4], (name, c, d))
+            if any(c[5] != d[5] for c, d in pairs):
                 differ.add(name)
         self.assertEqual(differ, DRAWN_FINGERS_DIFFER)
 

@@ -24,7 +24,7 @@
         "role": "source",
         "path": "design/gen_netlists.py",
         "passed": true,
-        "content_hash": "sha256:279da14eb2f8e96634763e6d6177cfedc6b8f571b2dacfc953a3ac3e282bea43"
+        "content_hash": "sha256:1f0e762cf09c6810a2610f2bc8c4cdb1b8bfde7577ef499e3e5787097e514b49"
       },
       {
         "check": "present",
@@ -199,21 +199,21 @@
         "role": "derived",
         "path": "design/netlists/s5l_nand3_1.spice",
         "passed": true,
-        "content_hash": "sha256:f943859b8efcf4d84fe9a381382c76b6a910c68addde2a5f778ff85bf046e65b"
+        "content_hash": "sha256:9b49f7140107c00737dc9e5c849cb3f49ad4d8df704a281ef4f6bbe8ca6c2be7"
       },
       {
         "check": "present",
         "role": "derived",
         "path": "design/netlists/s5l_nand3b_1.spice",
         "passed": true,
-        "content_hash": "sha256:e67025953aba0d58327f5e6342a5101c0beb9789334285192948fdb68f7c9954"
+        "content_hash": "sha256:af65a961b283760e8b34a6548cfb0c5425e245cea041acc1a04c7a07e1b0c30a"
       },
       {
         "check": "present",
         "role": "derived",
         "path": "design/netlists/s5l_nand4_1.spice",
         "passed": true,
-        "content_hash": "sha256:a9dd2f5984c5fc026a6dc7a23aebd20356e9f950323a0232261f361385260eca"
+        "content_hash": "sha256:d01dd7e3d419a2fece390728d1c683968b5dc2d8dbfbe6adae9ab2b266e14e49"
       },
       {
         "check": "present",
@@ -1793,11 +1793,14 @@
         "exit_status": 0,
         "passed": true
       }
-    ]
+    ],
+    "description": "T1 item 1 (design sources), full-custom digital sub-case: the ratified 40-cell catalog (design/cells.json) and the two generators that derive from it (design/gen_netlists.py, which merges the catalog with the process sizing of layout/sg13cmos5l-cells.config.json and drives the pinned upstream generator layout/vendor/sg13g2-stdcells/design/gen_netlists.py (reuse.lock.json, decision record 0006) for the SG13CMOS5L transistor-level netlists; rtl/gen_models.py for the functional Verilog models, which imports the shared Liberty-function parser that same pinned generator carries), plus every derived file. Each derived entry declares its generator's own --check as the freshness check (it rewrites nothing). No schematic capture and no synthesis step: the cells are generated, not hand-drawn."
   },
   "provenance": {
-    "klt_version": "0.9.2",
-    "klayout_version": null,
+    "klt_version": "0.10.9",
+    "klt_git_commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
+    "klt_reinstall_spec": "klayout-tools==0.10.9",
+    "klayout_version": "0.30.14",
     "pdk": null,
     "deck": null,
     "input": {
@@ -1814,7 +1817,7 @@
             "path": "design/gen_netlists.py",
             "scope": "repo"
           },
-          "content_hash": "sha256:279da14eb2f8e96634763e6d6177cfedc6b8f571b2dacfc953a3ac3e282bea43"
+          "content_hash": "sha256:1f0e762cf09c6810a2610f2bc8c4cdb1b8bfde7577ef499e3e5787097e514b49"
         },
         {
           "path": {
@@ -1989,21 +1992,21 @@
             "path": "design/netlists/s5l_nand3_1.spice",
             "scope": "repo"
           },
-          "content_hash": "sha256:f943859b8efcf4d84fe9a381382c76b6a910c68addde2a5f778ff85bf046e65b"
+          "content_hash": "sha256:9b49f7140107c00737dc9e5c849cb3f49ad4d8df704a281ef4f6bbe8ca6c2be7"
         },
         {
           "path": {
             "path": "design/netlists/s5l_nand3b_1.spice",
             "scope": "repo"
           },
-          "content_hash": "sha256:e67025953aba0d58327f5e6342a5101c0beb9789334285192948fdb68f7c9954"
+          "content_hash": "sha256:af65a961b283760e8b34a6548cfb0c5425e245cea041acc1a04c7a07e1b0c30a"
         },
         {
           "path": {
             "path": "design/netlists/s5l_nand4_1.spice",
             "scope": "repo"
           },
-          "content_hash": "sha256:a9dd2f5984c5fc026a6dc7a23aebd20356e9f950323a0232261f361385260eca"
+          "content_hash": "sha256:d01dd7e3d419a2fece390728d1c683968b5dc2d8dbfbe6adae9ab2b266e14e49"
         },
         {
           "path": {
@@ -2391,7 +2394,7 @@
           "content_hash": "sha256:d20ec6e795011b21b19b83091a1507eebfd61eddc93161fa4464a5f46547d7dc"
         }
       ],
-      "content_hash": "sha256:b330295419bb1cfd162fd482370650dbcc7a1498fce0f0a960ee13b60c090869"
+      "content_hash": "sha256:f449334e169da587ee1c83dd6844066e77e4fec93126478ae156aa224842e3c7"
     }
   }
 }

@@ -21,6 +21,12 @@ decision record). check_row_fit below is that rule, raised at import (a
 raise, not an assert, so `python -O` cannot strip it) and checked against the
 config so the two files cannot drift apart.
 
+Selective sizing (decision record 0008): `process.output_stage_sizing` in the
+same config widens the output PMOS of three cells; build_config hands it to
+the engine as `sizing.output_stage`. The engine would also share one finger
+count across a gate net, which this library's committed netlists do not do, so
+build_config turns that off (NO_SHARED_FOLD).
+
 Default mode (re)writes one `<cell>.spice` per catalog cell under --out.
 `--check` regenerates in memory and exits 1 on any difference against the
 files on disk (changed, missing, or stray `.spice` files); this is the
@@ -47,6 +53,14 @@ PROCESS_CONFIG = REPO / "layout" / "sg13cmos5l-cells.config.json"
 # Row-fit reserve for the N-P diffusion spacing, nm: part of the sizing rule
 # above, not a PDK rule, so it lives here and only here.
 DIFF_RESERVE_NM = 700
+
+# A netlist-only switch, NOT a PDK rule and never drawn. The engine shares the
+# largest finger count on a gate net across that net's devices unless a shared
+# finger would be shorter than the diffusion-contact height it reads from
+# layout.rules. A height above every device width makes each device keep its
+# own count, so the only netlist changes are the sized devices. Adopting shared
+# folding would change finger counts in other, already characterized cells.
+NO_SHARED_FOLD = {"rules": {"cont_nm": 100000, "activ_enc_cont_nm": 0}}
 
 
 def check_row_fit(layout, process):
@@ -108,8 +122,15 @@ def process():
 
 
 def build_config():
-    """The config the pinned engine consumes: catalog cells + process sizing."""
-    return dict(json.loads((HERE / "cells.json").read_text()), process=process())
+    """The config the pinned engine consumes: catalog cells + process sizing,
+    the selective output-stage widths (decision record 0008) and the
+    netlist-only NO_SHARED_FOLD switch."""
+    return dict(
+        json.loads((HERE / "cells.json").read_text()),
+        process=process(),
+        sizing={"output_stage": process()["output_stage_sizing"]},
+        layout=NO_SHARED_FOLD,
+    )
 
 
 def generate():

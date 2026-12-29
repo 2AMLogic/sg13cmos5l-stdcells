@@ -8,8 +8,12 @@ pinned reference and driven by this repo's SG13CMOS5L configuration. **39 of
 the 40 catalog cells place** on the ratified row at the current pin and their
 streams are committed. [`census.md`](census.md) is the dated record of all 40,
 with the `s5l_mux4_1` refusal and the finger counts each cell draws. The
-[DRC and LVS census](drc-lvs/README.md) covers the original 35 streams and, in
-its 2026-12-28 section, the four added ones and a row with 47 instances.
+[curated DRC deck](drc-lvs/README.md) reports zero violations on all 39
+standalone cells and the 47-instance test row. **All 39 cells fail the PDK
+maximal deck**, with 2,901 violations across five rules. The row reports
+3,549 violations, including 171 implant-spacing markers (`pSD.b`) seen only
+in abutment. [Maximal-deck counts and rule analysis](drc-lvs/maximal.md)
+
 The [first supply and body-tie ERC](erc/README.md) covers all 39 streams and
 an abutted row with one instance of each cell.
 Items 2, 3 and 4 remain `unmet` pending the full 40 cells (#24, #25, #26).
@@ -134,23 +138,25 @@ to be:
 |---|---|---|
 | `vendor/sg13g2-stdcells/layout/gen_layouts.py` | `304a877` | `layout/gen_layouts.py` |
 | `vendor/sg13g2-stdcells/layout/gen_netlists.py` | `304a877` | the layout engine above, which calls `contact_floor_nm` in it |
-| `vendor/sg13g2-stdcells/design/gen_netlists.py` | `73c8294b` | `design/gen_netlists.py`: the 40 committed netlists, the Liberty parser `rtl/gen_models.py` imports, and every characterization and functional record |
+| `vendor/sg13g2-stdcells/design/gen_netlists.py` | `b53b797f` | `design/gen_netlists.py`: the 40 committed netlists and the Liberty parser `rtl/gen_models.py` imports. The recorded characterization and functional results predate this pin's output-stage resize |
 
 The first two are one `imports[]` element in `reuse.lock.json`: the engine
 calls into its netlist module, so the two files must come from the same
 commit. The third is the design pin, at its own local path and its own lock
 entry.
 
-**Why the design pin does not move with it.** The newer netlist module folds
-the devices on one gate net to the gate's largest `ng` (upstream issue #385).
-Generating the netlists with it changes finger counts in 24 of the 40
-netlists and breaks the electrical identities of the three functional
-simulation reports; decision record 0006 keeps the characterized design, so
-`design/netlists/` stays at `73c8294b`. The layouts draw through the newer
-module. In 19 placed cells at this pin, devices sharing a gate draw a larger
-`ng` than in the committed SPICE, with the same total width.
-[`census.md`](census.md) names the devices and the counts. The [LVS controls](drc-lvs/README.md#finger-count-controls)
-isolate the effect of changing `ng` on comparison. Its effect on post-layout
+**Why the two pins differ.** The design pin is `b53b797f`, the revision with
+per-cell output-stage sizing, which
+[decision record 0008](../spec/decision-records/0008-item-5-margin-gap.md)
+needs. Both engines can share the largest finger count across the devices on
+one gate net (upstream issue #385). `design/gen_netlists.py` turns that off
+with a netlist-only switch (`NO_SHARED_FOLD`), so the committed netlists keep
+the characterized finger counts. The layouts share it: in 19 placed cells,
+devices on one gate draw a larger `ng` than in the committed SPICE, with the
+same total width. The ten resized output PMOS devices of three NAND cells also
+differ in width until #222. [`census.md`](census.md) names the devices and the
+counts. The [LVS controls](drc-lvs/README.md#finger-count-controls) isolate the
+effect of changing `ng` on comparison. Its effect on post-layout
 characterization remains open (#29).
 
 **How the adapter keeps the two apart.** `layout/gen_layouts.py` loads the
@@ -253,6 +259,6 @@ Each of the probe's 15 rule values carries its citation in the config's
 (the well-tie enclosure the tap needs) and `pSD.c` — have values in
 `sg13cmos5l_tech_default.json` and rule text in `sg13cmos5l_maximal.drc`, but no
 implementation in the default deck's rule files. The config uses the documented
-values; which rules the deck does not cover on a real cell is the open question
-`spec/target-spec.md` already defers to the DRC run, and this is one more
-datapoint for it — expected, on a PDK where the deck is least exercised.
+values. The maximal deck reported zero for all four on the 39 standalone
+cells and the test row. Its failing rules are listed in the
+[maximal-deck census](drc-lvs/maximal.md).

@@ -60,12 +60,9 @@ def _load_engine():
     netlist module.
 
     The engine finds that module by putting its own `../design` on sys.path,
-    which in this tree is the directory of the design pin -- an older engine
-    revision without the functions this engine calls. So the binding here is
-    what makes the vendored pair run, and the engine's module is registered
-    under a name of its own (`sg13g2_stdcells_layout_gen_netlists`), not the
-    design adapter's `sg13g2_stdcells_gen_netlists`. This adapter is the one
-    entry point; running the vendored engine directly imports the wrong file.
+    which in this tree holds the separate design pin. Binding the layout-side
+    copy keeps the engine and its netlist module at the same pinned revision.
+    That module gets its own name, `sg13g2_stdcells_layout_gen_netlists`.
     """
     net_spec = importlib.util.spec_from_file_location("sg13g2_stdcells_layout_gen_netlists", VENDOR_NETLIST)
     net = importlib.util.module_from_spec(net_spec)

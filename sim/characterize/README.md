@@ -18,10 +18,36 @@ complete (40/40 cells each).**
 | `records/probe.s5l_nand2_1.tt_1p20v_25c.lib` | probe: `s5l_nand2_1` alone, TT / 1.20 V / 25 C, local run |
 | `mux_tree_360/` | issue #360: `s5l_mux4_1` compound gate vs the upstream mux tree, **SIMULATED**, pre-layout; recommends keeping the compound gate |
 
-Run a corner (the requests set `output.lib` into `records/`):
+### Which revision to run
+
+The recorded `.lib` files predate the output-PMOS resize of `s5l_nand3_1`,
+`s5l_nand3b_1` and `s5l_nand4_1`
+([decision record 0008](../../spec/decision-records/0008-item-5-margin-gap.md)).
+The requests read the live netlists and set `output.lib` to those records, so
+**run the recorded commands below only in a pre-resize checkout**; in this
+tree they would overwrite the records with results for a different circuit.
+From the repo root:
+
+```
+source .cache/env.sh    # absolute paths, so it stays valid after the cd
+git worktree add --detach .cache/pre-resize 2bcf44d3210eab8cd4dab2e3cf3505882450a7eb
+cd .cache/pre-resize
+```
+
+For the **current design**, stay in this tree and send both outputs to fresh
+paths with `-o` and `--lib` (shown for TT; likewise FF and SS). A current-design
+`s5l_mux4_1` split run needs its own `-o` and `--lib` too.
 
 ```
 source .cache/env.sh
+klt characterize sim/characterize/requests/tt.request.json --backend batch \
+    --wait-for-capacity 600 --timeout-s 3000 --resume --keep-going \
+    -o .cache/current/tt --lib .cache/current/tt/s5l_tt_1p20v_25c.lib
+```
+
+### Run a recorded corner (pre-resize checkout)
+
+```
 python3 sim/characterize/gen_requests.py
 klt characterize sim/characterize/requests/tt.request.json --backend batch \
     --wait-for-capacity 600 --timeout-s 3000 --resume --keep-going
@@ -59,6 +85,7 @@ A cell whose whole grid outruns the fleet's 3600 s whole-job ceiling needs
 `--split-grid N` (one fleet job per input-slew row, merged into one table):
 
 ```
+# pre-resize checkout, as above
 klt characterize sim/characterize/requests/ff.request.json --cell s5l_mux4_1 \
     --backend batch --wait-for-capacity 600 --split-grid 7 --timeout-s 3000 \
     --resume --lib sim/characterize/records/s5l_mux4_1.ff_1p32v_m40c.lib
@@ -97,7 +124,7 @@ either a ratified delay budget or a grid change, both decision records.
 The operator ruling of 2026-11-18 (#129) chose closing the five-arc gap by
 drive strengths; the feasibility probe lived in
 [`probe_item5_sizing/`](probe_item5_sizing/) — variant netlists derived from
-`design/netlists` (never edited), one single-corner local `klt sim` run per
+the [pre-resize inputs](probe_item5_sizing/baseline/), one single-corner local `klt sim` run per
 variant, outcome **(i): a resized `_1` clears the bound** — output PMOS
 1120n → 1680n ng=2 on the three failing cells passes all their arcs at all
 three corners, worst margin +0.4113 ns at the failing point, with the
