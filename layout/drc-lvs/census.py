@@ -42,6 +42,7 @@ def record(path, command, *args):
     path.write_bytes(proc.stdout)
     findings = report["rule_counts" if command == "drc" else "category_counts"]
     print(path, report["status"], findings, flush=True)
+    return report
 
 
 def drc(layout, top, output):
@@ -71,7 +72,7 @@ def write_gds(layout, path):
     layout.write(str(path), options)
 
 
-def abut(placements, path, output):
+def write_row(placements, path):
     """Place (cell, mirrored) pairs left to right at y = 0, each after the last rail span."""
     layout = db.Layout()
     row = layout.create_cell("row")
@@ -96,7 +97,12 @@ def abut(placements, path, output):
         row.insert(db.CellInstArray(cells[name].cell_index(), trans))
         x += rails.width()
     write_gds(layout, path)
-    drc(path, row.name, output)
+    return row.name
+
+
+def abut(placements, path, output):
+    top = write_row(placements, path)
+    drc(path, top, output)
 
 
 def row39(names, added):
