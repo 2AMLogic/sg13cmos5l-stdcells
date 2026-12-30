@@ -9,6 +9,12 @@ Maintained by the Guide triage role.
 
 ## Entries
 
+### 2026-12-30
+
+- **PR #378**: flow/benchmark: add seeded-vector switching energy and record the redrawn-LEF comparison
+- **PR #380**: sim/characterize: 2x-output mux-tree study harness (#377, characterization pending)
+- **PR #381**: docs: Guide document maintenance update
+
 ### 2026-12-29
 
 - **PR #373**: spec: amend decision record 0002 for the three resized cells' output PMOS sizing
