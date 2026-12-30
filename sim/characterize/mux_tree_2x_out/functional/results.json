@@ -1,0 +1,34 @@
+{
+  "label": "SIMULATED (never measured); pre-layout; append-only",
+  "issue": 377,
+  "function": "(A0*(!S0*!S1))+(A1*(S0*!S1))+(A2*(!S0*S1))+(A3*(S0*S1))",
+  "analysis": "64 DC operating points",
+  "ngspice": "ngspice-47",
+  "klt": "not used (ngspice run directly)",
+  "pdk_commit": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+  "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+  "netlist_sha256": "fd3161e31c62de0265c90b6b0e85515d5ecd24bd2788fcefc66e5ff5c6e717b6",
+  "runs": [
+    {
+      "corner": "tt_1p20v_25c",
+      "states": 64,
+      "mismatches": [],
+      "min_high_over_vdd": 1.0,
+      "max_low_over_vdd": 0.0
+    },
+    {
+      "corner": "ff_1p32v_m40c",
+      "states": 64,
+      "mismatches": [],
+      "min_high_over_vdd": 1.0,
+      "max_low_over_vdd": 0.0
+    },
+    {
+      "corner": "ss_1p08v_125c",
+      "states": 64,
+      "mismatches": [],
+      "min_high_over_vdd": 1.0,
+      "max_low_over_vdd": 0.0
+    }
+  ]
+}
