@@ -4,7 +4,7 @@ Roadmap generated from GitHub label state by the Guide triage role.
 Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-29T23:59:32Z (snapshot; compare against live labels)_
+_Generated: 2026-12-30T05:37:56Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -26,7 +26,7 @@ _None._
 - **#27**: T1 item 5 (corner verification): Liberty characterization of the 40 cells at the ratified corners with a per-corner timing-margin metric *(held)*
 - **#220**: Characterize the three resized cells at all three ratified corners (append-only) *(held)*
 - **#221**: Re-run the three-corner timing-arc sweep and record the new corners report after the sizing change *(held)*
-- **#377**: sim/characterize: evaluate doubled-output-stage mux-tree s5l_mux4_1 across TT, FF, and SS
+- **#377**: sim/characterize: evaluate doubled-output-stage mux-tree s5l_mux4_1 across TT, FF, and SS *(held)*
 
 ## Ready
 
@@ -38,20 +38,19 @@ _None._
 
 `loom:issue` issues an open linked PR already holds — native admission would refuse them (`OPEN_PR`); listed with the PR and its stage, not counted above.
 
-- **#377**: sim/characterize: evaluate doubled-output-stage mux-tree s5l_mux4_1 across TT, FF, and SS — open PR #380 (fix in progress)
+_None._
 
 ## In Progress
 
 Issues currently being built (`loom:building`).
 
-- **#376**: flow/benchmark: re-pin run_benchmark.py for seeded-vector switching energy and record redrawn-LEF comparison
+_None._
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#378**: flow/benchmark: add seeded-vector switching energy and record the redrawn-LEF comparison
-- **#380**: sim/characterize: 2x-output mux-tree study harness (#377, characterization pending)
+_None._
 
 ## Approved (Awaiting Merge)
 
@@ -67,8 +66,7 @@ Issues carrying `loom:curated`.
 - **#24**: T1 item 2 (layout): retargeted generator output, committed GDS for the 40 cells on the 8-track SG13CMOS5L row *(curated)* *(held)*
 - **#26**: T1 item 4 (LVS clean): klt lvs match of every generated cell against its item-1 netlist *(curated)* *(held)*
 - **#220**: Characterize the three resized cells at all three ratified corners (append-only) *(curated)* *(held)*
-- **#376**: flow/benchmark: re-pin run_benchmark.py for seeded-vector switching energy and record redrawn-LEF comparison *(curated)*
-- **#377**: sim/characterize: evaluate doubled-output-stage mux-tree s5l_mux4_1 across TT, FF, and SS *(curated)*
+- **#377**: sim/characterize: evaluate doubled-output-stage mux-tree s5l_mux4_1 across TT, FF, and SS *(curated)* *(held)*
 
 ## Proposed (Architect / Hermit)
 
@@ -76,6 +74,7 @@ Issues carrying `loom:curated`.
 - **#371**: Share one vendored netlist module between the layout and netlist generators *(hermit)*
 - **#375**: Share the rail-based row writer across layout censuses *(hermit)*
 - **#379**: Use the shared Liberty parser in the mux-tree functional check *(hermit)*
+- **#382**: Share mux characterization request data before rendering *(hermit)*
 
 ## Epics
 
@@ -89,11 +88,11 @@ _None._
 | Very important | 1 |
 | Important | 6 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 1 |
+| In Progress (`loom:building`) | 0 |
 | Held, no other bucket | 4 |
-| PRs awaiting review | 2 |
+| PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 6 |
-| Architect / Hermit proposals | 4 |
+| Curated | 5 |
+| Architect / Hermit proposals | 5 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
