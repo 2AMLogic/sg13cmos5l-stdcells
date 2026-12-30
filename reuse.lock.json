@@ -37,12 +37,24 @@
     },
     {
       "from": "2AMLogic/sg13g2-stdcells",
-      "commit": "5d7ce398e4df56cf9613af2f3bbecbc2084e711d",
+      "commit": "e0c6a0cf8837b3db3af4929fe392a7427d04c309",
       "mode": "vendored",
       "files": [
         {
           "upstream": "flow/benchmark/run_benchmark.py",
           "local": "flow/vendor/sg13g2-stdcells/flow/benchmark/run_benchmark.py",
+          "sha256": "f434b55e86c1f9da180075376f98623189909b04cfec270227ed86610ae35a46"
+        }
+      ]
+    },
+    {
+      "from": "2AMLogic/sg13g2-stdcells",
+      "commit": "5d7ce398e4df56cf9613af2f3bbecbc2084e711d",
+      "mode": "vendored",
+      "files": [
+        {
+          "upstream": "flow/benchmark/run_benchmark.py",
+          "local": "flow/vendor/sg13g2-stdcells-5d7ce39/flow/benchmark/run_benchmark.py",
           "sha256": "339d92e3a24ec18e15b418a3a0d65ab07b4c6a9c99c67b0be7274b059770d3f3"
         }
       ]

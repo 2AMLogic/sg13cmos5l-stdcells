@@ -14,7 +14,9 @@ whose last vendored file has been removed or updated.
 | `b1773cd40f95d546ceae380941e9e4b0b9ff1a46` | 2026-12-07 | layout generator pin of PR #297 (6 of 40 cells), superseded on 2026-12-22 by the row below and now in `historical_pins[]` |
 | `233aaf6140a99d729eb77936060ae7ebb47801b8` | 2026-12-22 | layout generator and layout-only netlist module of #315, now in `historical_pins[]` |
 | `73c8294be16a063d9c79de6ecd2c9d63b65bed63` | 2026-12-07 | netlist generator of `design/netlists/` until #219, now in `historical_pins[]` |
-| `304a877b2ecd8fe54490af96d6909e5cd2846532` | 2026-12-27 | layout generator and layout-only netlist module from PR #346 (issue #24), superseded on 2026-12-29 by the row below and now in `historical_pins[]` |
+| `304a877b2ecd8fe54490af96d6909e5cd2846532` | 2026-12-27 | layout generator and layout-only netlist module from PR #346 (issue #24), superseded on 2026-12-29 by `855f7a27` and now in `historical_pins[]` |
+| `5d7ce398e4df56cf9613af2f3bbecbc2084e711d` | 2026-12-28 | synthesis benchmark runner from #352. `e0c6a0c` superseded it for new benchmarks (#376). It remains in `imports[]` under `flow/vendor/sg13g2-stdcells-5d7ce39/` because `flow/sizing_study/run_study.py` uses it to render schema 3 reports. |
+| `e0c6a0cf8837b3db3af4929fe392a7427d04c309` | 2026-12-29 | current synthesis benchmark runner, with switching energy (decision record 0012) |
 | `855f7a27d6c939c493e2d318b54e0f9c34732909` | 2026-12-29 | current layout generator, its layout-only netlist module and its maze router (issue #222) |
 | `b53b797f7040aea8c8e9bbf6e4e7fb92213058d3` | 2026-12-29 | current netlist generator behind `design/netlists/`, with per-cell output-stage sizing (decision record 0008) |
 

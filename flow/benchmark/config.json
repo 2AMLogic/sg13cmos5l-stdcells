@@ -93,6 +93,10 @@
     "pdk_control"
   ],
   "area_mode": "lef",
+  "stimulus": {
+    "seed": 1,
+    "vector_count": 1000
+  },
   "constraints": {
     "input_transition_ns": 0.0966,
     "output_load_pf": 0.0234

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import importlib.util
 import io
 import itertools
 import json
@@ -381,10 +382,23 @@ def bench_config(record: Path, study: dict, set_name: str, k: str) -> dict:
     }
 
 
+def report_runner(summary: dict):
+    """The pinned runner that words this comparison's report. Schema 3 comparisons predate
+    switching energy, which the current renderer requires (spec/decision-records/0012)."""
+    if summary["schema_version"] != rb.shared.PROOF_SCHEMA_VERSION:
+        return rb.shared
+    spec = importlib.util.spec_from_file_location(
+        "sg13g2_run_benchmark_schema3",
+        ROOT / "flow/vendor/sg13g2-stdcells-5d7ce39/flow/benchmark/run_benchmark.py")
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    return runner
+
+
 def render_bench(summary: dict, record: Path, name: str) -> str:
     """The shared report, with this study's commands: the shared ones name an
     entry point that neither checks nor repeats a study comparison."""
-    text = rb.shared.render_comparison(summary)
+    text = report_runner(summary).render_comparison(summary)
     head = text[:text.index("## Checking this record")]
     rel = record.relative_to(ROOT).as_posix()
     return head + "\n".join([
@@ -467,6 +481,16 @@ def benchmark(record: Path) -> None:
             print(set_name, k, {t: d["ratios"] for t, d in summary["designs"].items()})
 
 
+def compared_ratios(summary: dict, schema_version: int) -> dict:
+    """The ratios that schema records. Schema 3 predates switching energy, which the
+    current runner adds to every repeat of such a comparison."""
+    metrics = ["area", "delay"]
+    if schema_version != rb.shared.PROOF_SCHEMA_VERSION:
+        metrics.append("energy")
+    return {top: {pair: {m: ratio[m] for m in metrics} for pair, ratio in design["ratios"].items()}
+            for top, design in summary["designs"].items()}
+
+
 def rerun(record: Path, name: str, out: str) -> int:
     """Repeat one saved comparison into a new directory and compare its ratios."""
     set_name, _, k = name.partition("_")
@@ -477,9 +501,9 @@ def rerun(record: Path, name: str, out: str) -> int:
     config = record / "bench" / f"{name}.config.json"
     saved = read_comparison(record, study, set_name, k)
     summary = run_comparison(Path(out).resolve(), config)
-    ratios = {t: d["ratios"] for t, d in summary["designs"].items()}
-    print(json.dumps(ratios))
-    return 0 if ratios == {t: d["ratios"] for t, d in saved["designs"].items()} else 1
+    print(json.dumps({t: d["ratios"] for t, d in summary["designs"].items()}))
+    schema = saved["schema_version"]
+    return 0 if compared_ratios(summary, schema) == compared_ratios(saved, schema) else 1
 
 
 # ---------------------------------------------------------------- report

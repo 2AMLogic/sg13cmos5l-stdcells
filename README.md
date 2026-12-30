@@ -54,13 +54,15 @@ which open issue each waits on:
   ([`spec/target-spec.md`](spec/target-spec.md)), each bound by content hash.
   The spec's `Status: ratified` line is metadata from decision record
   [0010](spec/decision-records/0010-spec-status-line.md); it changes no row.
-- **Synthesis-stage benchmark (issue #352):** the first area and delay
+- **Synthesis-stage benchmark (issues #352, #376):** an area, delay and
+  switching-energy
   comparison against `sg13cmos5l_stdcell`, before placement and routing, is
   recorded under [`flow/benchmark/`](flow/benchmark/README.md): three
   combinational designs, the same Yosys + ABC mapping and OpenSTA timing on
   both libraries, every netlist proved equivalent to its RTL. On the
   committed views this library is about 2x the PDK's area at 0.63-0.71x its
-  delay. These are **preliminary synthesis results**; the ratified benchmark
+  delay and 1.24-1.37x its energy (the Liberty predates the resize of three
+  NAND cells). These are **preliminary synthesis results**; the ratified benchmark
   rows are graded by the routed comparison (#30).
 - **Preliminary routed comparison (issue #362):** the same three designs placed,
   routed and timed with extracted wires, under

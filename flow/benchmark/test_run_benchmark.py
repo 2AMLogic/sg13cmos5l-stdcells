@@ -151,6 +151,97 @@ class Report(unittest.TestCase):
         self.assertEqual(rb.family_deltas(a, b), {"nand2": 20.0, "inv": -4.0})
 
 
+class CommittedRecords(unittest.TestCase):
+    RECORDS = rb.ROOT / "flow/benchmark/records"
+
+    def assert_publication(self, record):
+        """What `20261229-b320b4f` publishes, beyond being a self-consistent record."""
+        self.assertEqual(shared.record_links(record), [])
+        designs = json.loads((record / "benchmark.json").read_text())["designs"]
+        self.assertEqual(set(designs), {"add16", "mult8x8", "ctrl"})
+        pairs = {"project/pdk_general", "project/pdk_restricted", "pdk_general/pdk_restricted",
+                 "pdk_control/pdk_general"}
+        for top, design in designs.items():
+            self.assertEqual(set(design["legs"]), {"project", "pdk_general", "pdk_restricted", "pdk_control"}, top)
+            self.assertEqual(set(design["ratios"]), pairs, top)
+            for pair, ratios in design["ratios"].items():
+                self.assertEqual(set(ratios), {"area", "delay", "energy"}, f"{top} {pair}")
+            self.assertEqual(design["ratios"]["pdk_control/pdk_general"],
+                             {"area": 1.0, "delay": 1.0, "energy": 1.0}, top)
+
+    def test_publication_requires_every_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = pathlib.Path(tmp) / "record"
+            shutil.copytree(self.RECORDS / "20261229-b320b4f", record)
+            config = json.loads((record / "config.json").read_text())
+            config["comparisons"] = [["pdk_control", "pdk_general"]]
+            (record / "config.json").write_text(json.dumps(config))
+            summary = json.loads((record / "benchmark.json").read_text())
+            summary["settings"]["comparisons"] = config["comparisons"]
+            summary["config"]["sha256"] = shared.sha256(record / "config.json")
+            for design in summary["designs"].values():
+                for key in ("ratios", "family_deltas_um2"):
+                    design[key] = {"pdk_control/pdk_general": design[key]["pdk_control/pdk_general"]}
+            (record / "benchmark.json").write_text(json.dumps(summary, sort_keys=True))
+            (record / "RECORD.md").write_text(rb.render(json.loads((record / "benchmark.json").read_text())))
+            self.assertEqual(rb.check_record(record, record_local=True), [])
+            with self.assertRaisesRegex(AssertionError, "project/pdk_general"):
+                self.assert_publication(record)
+
+    def test_a_linked_summary_is_rejected_before_it_is_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = pathlib.Path(tmp) / "record"
+            record.mkdir()
+            outside = pathlib.Path(tmp) / "outside.json"
+            outside.write_text("not JSON")
+            (record / "benchmark.json").symlink_to(outside)
+            for local in (True, False):
+                with self.subTest(record_local=local):
+                    self.assertEqual(rb.check_record(record, record_local=local),
+                                     ["benchmark.json is a symbolic link; a record holds its own files"])
+
+    def test_energy_record_checks_without_the_pdk_or_any_tool(self):
+        record = self.RECORDS / "20261229-b320b4f"
+        self.assert_publication(record)
+        forbidden = AssertionError("record-local checking reached outside the record")
+        with mock.patch.dict(os.environ), \
+                mock.patch.object(shared, "find_pdk", side_effect=forbidden), \
+                mock.patch.object(shared, "run", side_effect=forbidden), \
+                contextlib.redirect_stdout(io.StringIO()):
+            os.environ.pop("PDK_ROOT", None)
+            self.assertEqual(rb.check_record(record, record_local=True), [])
+            self.assertEqual(rb.main(["--record", str(record), "--check", "--record-local"]), 0)
+
+    def test_record_local_requires_at_least_one_design(self):
+        published = self.RECORDS / "20261229-b320b4f"
+        for tops in ([], ["add16"]):
+            with self.subTest(tops=tops), tempfile.TemporaryDirectory() as tmp:
+                record = pathlib.Path(tmp)
+                config = json.loads((published / "config.json").read_text())
+                config["designs"] = [d for d in config["designs"] if d["top"] in tops]
+                (record / "config.json").write_text(json.dumps(config))
+                summary = json.loads((published / "benchmark.json").read_text())
+                summary["designs"] = {top: summary["designs"][top] for top in tops}
+                summary["config"]["sha256"] = shared.sha256(record / "config.json")
+                (record / "benchmark.json").write_text(json.dumps(summary))
+                (record / "RECORD.md").write_text(rb.render(summary))
+                shutil.copyfile(published / "cells.json", record / "cells.json")
+                for top in tops:
+                    shutil.copytree(published / top, record / top)
+
+                problems = rb.check_record(record, record_local=True)
+                if tops:
+                    self.assertEqual(problems, [])
+                else:
+                    self.assertIn("designs must be a non-empty list", "\n".join(problems))
+
+    def test_earlier_reports_render_as_published(self):
+        for name in ("20261228-6993baa", "20261228-0770e09"):
+            with self.subTest(record=name):
+                summary = json.loads((self.RECORDS / name / "benchmark.json").read_text())
+                self.assertEqual(rb.render(summary), (self.RECORDS / name / "RECORD.md").read_text())
+
+
 class PublishedViews(unittest.TestCase):
     def test_both_december_28_records_resolve_their_project_views(self):
         for name in ("20261228-6993baa", "20261228-0770e09"):
@@ -169,7 +260,8 @@ class SavedEvidence(unittest.TestCase):
     def setUpClass(cls):
         resources = contextlib.ExitStack()
         cls.addClassCleanup(resources.close)
-        root = pathlib.Path(resources.enter_context(tempfile.TemporaryDirectory()))
+        # Resolved: the runner compares resolved paths, and TMPDIR may be a link.
+        root = pathlib.Path(resources.enter_context(tempfile.TemporaryDirectory())).resolve()
         repo = root / "repo"
         pdk = root / "test-pdk"
         repo.mkdir()
@@ -211,6 +303,7 @@ class SavedEvidence(unittest.TestCase):
         cls.scratch = root / "private-scratch"
         cls.scratch.mkdir()
         with mock.patch.object(shared, "tool_version", return_value="test"), \
+                mock.patch.object(shared, "simulate_activity", cls.stub_activity), \
                 mock.patch.object(shared, "sta_clockless", cls.stub_timing):
             rb.build(cls.original, cls.scratch)
 
@@ -225,11 +318,22 @@ class SavedEvidence(unittest.TestCase):
                                                      for cell in cells))
 
     @staticmethod
-    def stub_timing(liberty, lefs, netlist, top, constraints, work):
-        transcript = timing_json("2.000000000e-09", "3.000000000e-09", "5.000000000e-09")
+    def stub_activity(netlist, work, vectors, top, inputs, vector_count):
+        """In place of Icarus: every instance pin stays low."""
+        (work / f"{shared.testbench_name(top)}.v").write_text(shared.stimulus_testbench(top, inputs, vector_count))
+        pins = shared.netlist_pins(netlist.read_text(), (work / "cells_func.v").read_text())
+        return {pin: {"toggles": 0, "activity": 0.0, "duty": 0.0} for pin in sorted(pins)}
+
+    @staticmethod
+    def stub_timing(liberty, lefs, netlist, top, constraints, work, activity=None):
+        power = {"internal": 1e-6, "switching": 2e-6, "leakage": 1e-9, "total": 3.001e-6}
+        transcript = (timing_json("2.000000000e-09", "3.000000000e-09", "5.000000000e-09")
+                      + f"\ninput {len(activity)}\nunannotated 0\n{shared.POWER_MARKER}\n"
+                      + json.dumps({"Combinational": power, "Total": power}))
         (work / "openroad.log").write_text(transcript)
         lef_names = [f"{i}_{p.name}" for i, p in enumerate(lefs)]
-        return shared.report_json(transcript), shared.sta_script(liberty.name, lef_names, netlist.name, top, constraints)
+        script = shared.sta_script(liberty.name, lef_names, netlist.name, top, constraints, activity)
+        return shared.report_json(transcript), script
 
     def setUp(self):
         holder = tempfile.TemporaryDirectory()
@@ -250,6 +354,7 @@ class SavedEvidence(unittest.TestCase):
     def run_with_config(self, config, rejection=None):
         with (tempfile.TemporaryDirectory(dir=rb.ROOT) as holder,
               mock.patch.object(shared, "tool_version", return_value="test"),
+              mock.patch.object(shared, "simulate_activity", self.stub_activity),
               mock.patch.object(shared, "sta_clockless", self.stub_timing),
               contextlib.redirect_stdout(io.StringIO())):
             work = pathlib.Path(holder)
@@ -307,6 +412,8 @@ class SavedEvidence(unittest.TestCase):
         design["control"]["identical"] = False
         self.assertNotIn(conclusion, rb.render(self.summary))
         design["control"] = None
+        self.assertNotIn(conclusion, rb.render(self.summary))
+        self.summary["designs"].clear()
         self.assertNotIn(conclusion, rb.render(self.summary))
 
     def test_valid_record_and_normalized_logs(self):
@@ -373,7 +480,7 @@ class SavedEvidence(unittest.TestCase):
         legs = self.summary["designs"]["add16"]["legs"]
         legs["pdk_general"], legs["pdk_restricted"] = legs["pdk_restricted"], legs["pdk_general"]
         self.save_summary(render=False)
-        self.assert_rejected("add16/pdk_restricted: allowlist differs")
+        self.assert_rejected("add16/pdk_restricted: the recorded allowlist differs")
 
     def test_rejects_wrong_catalog_digest(self):
         self.summary["catalog"]["sha256"] = "0" * 64
@@ -419,6 +526,98 @@ class SavedEvidence(unittest.TestCase):
         self.summary["designs"]["add16"]["family_deltas_um2"]["project/pdk_general"]["inv"] = -1000000.0
         self.save_summary()
         self.assert_rejected("family area deltas differ from the verified leg areas")
+
+    def test_record_local_check_ignores_later_changes_to_the_live_inputs(self):
+        for view in (rb.ROOT / "layout/cells.lef", rb.CATALOG):
+            self.addCleanup(view.write_bytes, view.read_bytes())
+            view.write_text(view.read_text() + "\n")
+        self.assertNotEqual(rb.check_record(self.record), [])
+        self.assertEqual(rb.check_record(self.record, record_local=True), [])
+        (self.record / rb.RECORD_CATALOG).write_text('{"cells": []}')
+        self.assertIn("catalog: the path or digest differs from design/cells.json",
+                      rb.check_record(self.record, record_local=True))
+
+    def test_record_local_cli_reads_the_archived_catalog_and_requires_it(self):
+        args = ["--record", str(self.record), "--check", "--record-local"]
+        kept = self.record / rb.RECORD_CATALOG
+        for missing, status in ((rb.CATALOG, 0), (kept, 1)):
+            with self.subTest(missing=missing.name, status=status):
+                saved = missing.read_bytes()
+                missing.unlink()
+                errors = io.StringIO()
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+                        self.assertEqual(rb.main(args), status, errors.getvalue())
+                finally:
+                    missing.write_bytes(saved)
+                if status:
+                    self.assertIn("the record's cells.json is missing", errors.getvalue())
+
+    def test_record_local_cli_sends_a_schema_three_record_without_a_catalog_to_the_full_check(self):
+        args = ["--record", str(self.record), "--check", "--record-local"]
+        self.summary["schema_version"] = shared.PROOF_SCHEMA_VERSION
+        self.save_summary(render=False)
+        (self.record / rb.RECORD_CATALOG).unlink()
+        self.assertTrue(rb.CATALOG.is_file())
+        errors = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+            self.assertEqual(rb.main(args), 1)
+        self.assertIn("run --check without --record-local", errors.getvalue())
+
+    def test_both_modes_refuse_configurations_the_runner_would_not_run(self):
+        config_path = self.record / "config.json"
+        original, summary = config_path.read_text(), json.dumps(self.summary)
+
+        def no_comparisons(config, b):
+            config["comparisons"] = b["settings"]["comparisons"] = []
+            for design in b["designs"].values():
+                design["ratios"] = design["family_deltas_um2"] = {}
+
+        def duplicate_design(config, b):
+            config["designs"] *= 2
+
+        def negative_seed(config, b):
+            config.setdefault("stimulus", {})["seed"] = -1
+            b["settings"]["stimulus"]["seed"] = -1
+            for design in b["designs"].values():
+                design["stimulus"]["seed"] = -1
+
+        for mutate, message in ((no_comparisons, "comparisons must name at least one"),
+                                (duplicate_design, "two designs share the top name add16"),
+                                (negative_seed, "stimulus may only set seed")):
+            config, self.summary = json.loads(original), json.loads(summary)
+            mutate(config, self.summary)
+            config_path.write_text(json.dumps(config))
+            self.summary["config"]["sha256"] = shared.sha256(config_path)
+            self.save_summary()
+            for local in (True, False):
+                with self.subTest(mutate.__name__, record_local=local):
+                    self.assertIn(message, "\n".join(rb.check_record(self.record, record_local=local)))
+
+    def test_rejects_an_energy_definition_other_than_the_runners(self):
+        self.summary["settings"]["energy"] = dict(
+            self.summary["settings"]["energy"], derivation="energy excludes internal and leakage power")
+        self.save_summary()
+        problems = rb.check_record(self.record, record_local=True)
+        self.assertIn("the energy definition differs from that of the pinned runner", problems)
+
+    def test_record_local_check_recomputes_energy(self):
+        leg = self.summary["designs"]["add16"]["legs"]["project"]
+        leg["energy_pj"] *= 0.5
+        self.save_summary()
+        problems = rb.check_record(self.record, record_local=True)
+        self.assertTrue(any("energy differs from the power report" in p for p in problems), problems)
+
+    def test_report_names_the_stale_liberty_only_when_it_was_used(self):
+        note = "predates the 1680 nm resize"
+        self.assertNotIn(note, rb.render(self.summary))
+        digest = self.summary["designs"]["add16"]["legs"]["project"]["liberty"]["sha256"]
+        with mock.patch.object(rb, "PRE_RESIZE_TT_LIBERTY", digest):
+            self.assertIn(note, rb.render(self.summary))
+            self.assertNotIn("redrawn", rb.render(self.summary))
+            lef = self.summary["designs"]["add16"]["legs"]["project"]["lef"][0]["sha256"]
+            with mock.patch.object(rb, "REDRAWN_LEF", lef):
+                self.assertIn("is the redrawn one", rb.render(self.summary))
 
     def test_rejects_edited_report(self):
         path = self.record / "RECORD.md"

@@ -23,6 +23,25 @@ diff -u "$tmp/want" "$tmp/got" >"$tmp/diff" 2>&1
 check "covers every local path the lock lists" "$?" "0"
 [[ -s "$tmp/diff" ]] && sed -n '1,20p' "$tmp/diff"
 
+# Check explicit references to lock sections in the porting plan's pin table.
+python3 -I - "$ROOT" <<'PY'
+import json
+import re
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+lock = json.loads((root / "reuse.lock.json").read_text())
+plan = (root / "spec/porting-plan.md").read_text()
+rows = re.findall(r"^\|\s*`([0-9a-f]{40})`\s*\|(.+)$", plan, re.MULTILINE)
+for section in ("imports", "historical_pins"):
+    commits = {entry["commit"] for entry in lock[section]}
+    for commit, description in rows:
+        if f"`{section}[]`" in description and commit not in commits:
+            sys.exit(f"spec/porting-plan.md lists {commit} in {section}[], but reuse.lock.json does not")
+PY
+check "porting plan's pin classifications agree with the lock" "$?" "0"
+
 # ROOT comes from __file__, so the gate runs from a subdirectory.
 ( cd "$ROOT/sim" && python3 -I "../scripts/check_reuse_lock.py" ) >"$tmp/log_sub" 2>&1
 check "runs from a subdirectory" "$?" "0"
