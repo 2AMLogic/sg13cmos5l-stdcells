@@ -4,7 +4,7 @@ Roadmap generated from GitHub label state by the Guide triage role.
 Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-30T05:26:59Z (snapshot; compare against live labels)_
+_Generated: 2026-12-30T05:37:56Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -26,6 +26,7 @@ _None._
 - **#27**: T1 item 5 (corner verification): Liberty characterization of the 40 cells at the ratified corners with a per-corner timing-margin metric *(held)*
 - **#220**: Characterize the three resized cells at all three ratified corners (append-only) *(held)*
 - **#221**: Re-run the three-corner timing-arc sweep and record the new corners report after the sizing change *(held)*
+- **#377**: sim/characterize: evaluate doubled-output-stage mux-tree s5l_mux4_1 across TT, FF, and SS *(held)*
 
 ## Ready
 
@@ -65,8 +66,7 @@ Issues carrying `loom:curated`.
 - **#24**: T1 item 2 (layout): retargeted generator output, committed GDS for the 40 cells on the 8-track SG13CMOS5L row *(curated)* *(held)*
 - **#26**: T1 item 4 (LVS clean): klt lvs match of every generated cell against its item-1 netlist *(curated)* *(held)*
 - **#220**: Characterize the three resized cells at all three ratified corners (append-only) *(curated)* *(held)*
-- **#376**: flow/benchmark: re-pin run_benchmark.py for seeded-vector switching energy and record redrawn-LEF comparison *(curated)*
-- **#377**: sim/characterize: evaluate doubled-output-stage mux-tree s5l_mux4_1 across TT, FF, and SS *(curated)*
+- **#377**: sim/characterize: evaluate doubled-output-stage mux-tree s5l_mux4_1 across TT, FF, and SS *(curated)* *(held)*
 
 ## Proposed (Architect / Hermit)
 

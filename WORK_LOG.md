@@ -13,7 +13,7 @@ Maintained by the Guide triage role.
 
 - **PR #378**: flow/benchmark: add seeded-vector switching energy and record the redrawn-LEF comparison
 - **PR #380**: sim/characterize: 2x-output mux-tree study harness (#377, characterization pending)
-- **PR #381**: docs: Guide document maintenance update
+- **Issue #376** (closed): flow/benchmark: re-pin run_benchmark.py for seeded-vector switching energy and record redrawn-LEF comparison
 
 ### 2026-12-29
 
