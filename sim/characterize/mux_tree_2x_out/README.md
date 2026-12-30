@@ -16,14 +16,20 @@ finish.
   the diagnostic is `the maze-routed plan draws one finger width per strip`. The
   same settings place the 1x tree at 16.8 um with upstream's GDS sha256.
 
+In all four 2x trials the generator also drew both devices of the S1 inverter
+with two fingers, where the simulated netlist uses one (`netlist_differences`
+in `placement/results.json`). The trials therefore did not place exactly the
+simulated circuit, and they do not show whether a one-finger S1 inverter would
+change the result.
+
 ## Not done
 
 1. Characterize the three corners, from the repository root:
 
    ```sh
-   PDK_ROOT=<pdk root> <klt python> sim/characterize/mux_tree_2x_out/launch_legs.py \
+   PDK_ROOT=<pdk root> <klt python> sim/characterize/mux_tree_360/parallel_legs.py \
        characterize sim/characterize/mux_tree_2x_out/requests/<tt|ff|ss>.request.json \
-       --backend batch --wait-for-capacity 1800 --split-grid <2 for tt/ff, 4 for ss> \
+       --backend batch --wait-for-capacity 600 --split-grid <2 for tt/ff, 4 for ss> \
        --timeout-s 3000 --resume --format json -o <scratch> --lib <scratch lib>
    ```
 
@@ -31,9 +37,9 @@ finish.
    (`compare.py` `sources()` lists the fields it reads).
 3. Run `compare.py`, then write the recommendation here.
 
-`--wait-for-capacity` above klt's 900 s launch timeout is safe **only** through
-`launch_legs.py`, which raises `batch.launch_timeout_s`. With plain
-`klt characterize` it can leave a job in an unknown-launch state
+Keep `--wait-for-capacity` at 600. The pinned klt 0.10.9 gives each launch
+command a fixed 900 s and ignores `batch.launch_timeout_s`; a launch that
+outlasts it can leave a job in an unknown-launch state
 (`2AMLogic/klayout-tools#11835`).
 
 Some SS launch refusals in the 2026-12-29 attempt also printed

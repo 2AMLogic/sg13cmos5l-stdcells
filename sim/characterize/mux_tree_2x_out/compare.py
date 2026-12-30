@@ -74,6 +74,27 @@ def lib_paths(corner):
             "tree 2x": HERE / "records" / f"{CELL}.tree2x.{corner}.lib"}
 
 
+def check_conditions(path, corner):
+    """Raise ValueError unless the .lib at `path` declares the corner, voltage
+    and temperature of this study's request for `corner`. A file name and a
+    matching hash do not show which run produced the tables. (nom_process is 1
+    at every corner, so the process shows only in the condition's name.)"""
+    want = json.loads((HERE / "requests" / f"{corner.split('_')[0]}.request.json").read_text())["corner"]
+    lib = base.margin.parse_liberty(path.read_text())
+    named = [g for g in lib.children if g.name == "operating_conditions" and g.args == [corner]]
+    declared = (lib.attrs.get("default_operating_conditions"), len(named),
+                *(float(lib.attrs[k]) for k in ("nom_voltage", "nom_temperature")),
+                *(float(g.attrs[k]) for g in named for k in ("voltage", "temperature")))
+    volt, temp = float(want["supply_v"]), float(want["temperature_c"])
+    if want["name"] != corner or declared != (corner, 1, volt, temp, volt, temp):
+        raise ValueError(f"{path}: not a {corner} library ({volt} V, {temp} C); declares {declared}")
+
+
+def engine_note(src):
+    """The recorded ngspice version of every circuit at every corner."""
+    return "; ".join(f"{c}: " + ", ".join(f"{k} {src[c, k][3]}" for k in CIRCUITS) for c in CORNERS)
+
+
 def sources():
     """Per (corner, circuit): netlist sha256, klt, runner klt, ngspice, PDK commit, fleet jobs."""
     out = {}
@@ -136,6 +157,9 @@ def render():
     p = lambda *a: print(*a, file=out)
     check_variant()
     src = sources()
+    for c in CORNERS:
+        for path in lib_paths(c).values():
+            check_conditions(path, c)
     data = {c: {k: base.load(v) for k, v in lib_paths(c).items()} for c in CORNERS}
     func = json.loads((HERE / "functional" / "results.json").read_text())
     assert func["netlist_sha256"] == sha(NETLIST), "functional check ran on another netlist"
@@ -162,8 +186,8 @@ def render():
     p("|---|---|---|---|---|---|---|---|")
     for (c, k), v in src.items():
         p(f"| {c} | {k} | `{v[0][:16]}` | {v[1]} | {v[2]} | {v[3]} | `{v[4][:8]}` | {v[5]} |")
-    p("\n**Toolchain mismatch:** the three circuits were not characterized with one klt build, and at "
-      "tt_1p20v_25c the compound record used ngspice-46 against ngspice-47 for both trees. "
+    p("\n**Toolchain mismatch:** the three circuits were not characterized with one klt build. "
+      f"Recorded engines: {engine_note(src)}. "
       "`../mux_tree_360/comparison.md` bounds the compound drift at two grid points only; no control "
       "bounds the 1x-to-2x tool drift.\n")
     p("## Function\n")

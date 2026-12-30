@@ -38,6 +38,15 @@ def evaluate(values, vdd, expect):
             "max_low_over_vdd": round(max(v / vdd for s, v in zip(states, values) if not expect(s)), 4)}
 
 
+def pdk_commit(pdk):
+    """Installed PDK revision: the pinned fetch script writes .fetched-version
+    (scripts/setup-env.sh); a store-managed install has .pdk-store.json."""
+    marker = pdk / ".fetched-version"
+    if marker.is_file():
+        return marker.read_text().strip()
+    return json.loads((pdk / ".pdk-store.json").read_text())["version"]
+
+
 def main():
     pdk = pathlib.Path(os.environ["PDK_ROOT"]) / "ihp-sg13cmos5l"
     text, expect = base.function()
@@ -47,7 +56,7 @@ def main():
         "label": "SIMULATED (never measured); pre-layout; append-only", "issue": 377,
         "function": text, "analysis": "64 DC operating points", "ngspice": ngspice,
         "klt": "not used (ngspice run directly)",
-        "pdk_commit": json.loads((pdk / ".pdk-store.json").read_text())["version"],
+        "pdk_commit": pdk_commit(pdk),
         "models_lib_sha256": hashlib.sha256(
             (pdk / "libs.tech/ngspice/models/cornerMOSlv.lib").read_bytes()).hexdigest(),
         "netlist_sha256": hashlib.sha256(NETLIST.read_bytes()).hexdigest(), "runs": []}

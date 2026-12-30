@@ -4,6 +4,7 @@ import importlib.util
 import json
 import pathlib
 import sys
+import tempfile
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -60,6 +61,51 @@ class FunctionalTest(unittest.TestCase):
         bad = list(good)
         bad[0] = 0.6
         self.assertEqual(len(functional.evaluate(bad, 1.2, expect)["mismatches"]), 1)
+
+
+class PdkMarkerTest(unittest.TestCase):
+    def test_reads_either_install_layout(self):
+        for name, text in ((".fetched-version", "abc123\n"), (".pdk-store.json", '{"version": "abc123"}')):
+            with tempfile.TemporaryDirectory() as tmp:
+                pdk = pathlib.Path(tmp)
+                (pdk / name).write_text(text)
+                self.assertEqual(functional.pdk_commit(pdk), "abc123", name)
+
+
+class LibraryConditionsTest(unittest.TestCase):
+    """Uses the committed #360 tree libraries as real Liberty inputs."""
+
+    def lib(self, corner):
+        return compare.base.lib_paths(corner)["tree"]
+
+    def test_accepts_each_corner(self):
+        for corner in compare.CORNERS:
+            compare.check_conditions(self.lib(corner), corner)
+
+    def test_refuses_a_swapped_corner(self):
+        with self.assertRaises(ValueError):
+            compare.check_conditions(self.lib("ff_1p32v_m40c"), compare.SS)
+
+    def test_refuses_one_wrong_condition(self):
+        text = self.lib(compare.SS).read_text()
+        for old, new in (("nom_voltage : 1.08", "nom_voltage : 1.2"),
+                         ("nom_temperature : 125", "nom_temperature : 25"),
+                         ("    voltage : 1.08", "    voltage : 1.2"),
+                         ("    temperature : 125", "    temperature : 25"),
+                         ('default_operating_conditions : "ss', 'default_operating_conditions : "tt')):
+            self.assertIn(old, text)
+            with tempfile.TemporaryDirectory() as tmp:
+                path = pathlib.Path(tmp) / "x.lib"
+                path.write_text(text.replace(old, new))
+                with self.assertRaises(ValueError, msg=old):
+                    compare.check_conditions(path, compare.SS)
+
+
+class EngineNoteTest(unittest.TestCase):
+    def test_reports_the_recorded_engine(self):
+        src = {(c, k): (None, None, None, f"ngspice-{n}") for c in compare.CORNERS
+               for n, k in enumerate(compare.CIRCUITS, 46)}
+        self.assertIn("tree 2x ngspice-48", compare.engine_note(src))
 
 
 class PlacementRecordTest(unittest.TestCase):
