@@ -9,8 +9,27 @@ Maintained by the Guide triage role.
 
 ## Entries
 
+### 2026-12-29
+
+- **PR #373**: spec: amend decision record 0002 for the three resized cells' output PMOS sizing
+- **PR #374**: chore(loom): resync installed Loom to v0.20.203
+- **PR #368**: Measure area and delay at smaller unit device widths (#359)
+- **PR #372**: Redraw the three NAND cells with the 1680 nm output PMOS and re-run the physical checks
+- **PR #369**: Simulate the mux-tree s5l_mux4_1 against the compound gate
+- **PR #370**: Widen output PMOS of s5l_nand3_1/nand3b_1/nand4_1 to 1680n ng=2
+- **PR #367**: Record maximal-deck DRC for 39 SG13CMOS5L cells and the abutted row
+- **PR #366**: chore(loom): resync installed Loom to v0.20.200
+- **PR #365**: Preliminary routed comparison of the three benchmark designs
+- **Issue #359** (closed): Measure how much area smaller unit devices save, and what they cost in delay
+- **Issue #222** (closed): Layout: re-fit s5l_nand3_1/s5l_nand3b_1/s5l_nand4_1 with the wider output PMOS and re-run DRC/LVS
+- **Issue #360** (closed): Simulate the smaller mux-tree s5l_mux4_1 before the library adopts it
+- **Issue #219** (closed): Generator: widen the output PMOS of s5l_nand3_1/s5l_nand3b_1/s5l_nand4_1 to 1680n ng=2 and regenerate the netlists
+- **Issue #361** (closed): Run the PDK's maximal DRC deck on the 39 cells and the test row
+- **Issue #362** (closed): Compare the three benchmark designs after routing, not only after synthesis
+
 ### 2026-12-28
 
+- **PR #363**: chore(loom): resync installed Loom to v0.20.199
 - **PR #358**: feat(flow): record the first synthesis-stage benchmark against sg13cmos5l_stdcell
 - **PR #354**: fix(signoff): check functional reports against their archived netlists so #219 can land
 - **PR #355**: feat(layout): first supply and body-tie ERC on the 39 cells and a row
@@ -328,9 +347,4 @@ Maintained by the Guide triage role.
 - **Issue #23** (closed): T1 item 1 (design sources): transistor-level schematics and derived netlists for the 40-cell combinational set on sg13_lv
 - **PR #55**: feat(verification): attest T1 item 1 design sources and declare digital kind
 - **Issue #36** (closed): T1 item 1d: item-1 inventory, klt signoff --attest 1, manifest evidence
-
-### 2026-10-29
-
-- **PR #8**: ci: validate JSON evidence and graded klt signoff record
-- **Issue #5** (closed): Repo hygiene and CI (T1 item 10): real CI checks, a graded klt signoff manifest, README spec-issue fix
 
