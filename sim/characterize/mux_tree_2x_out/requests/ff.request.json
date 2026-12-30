@@ -32,7 +32,9 @@
   },
   "options": {
     "osdi_preload": [
-      "$PDK_ROOT/ihp-sg13cmos5l/libs.tech/ngspice/osdi/psp103.osdi"
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
     ],
     "stage_model_inputs": true
   },

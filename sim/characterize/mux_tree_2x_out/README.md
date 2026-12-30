@@ -24,22 +24,38 @@ change the result.
 
 ## Not done
 
-1. Characterize the three corners, from the repository root:
+1. From the repository root, load the environment from `scripts/setup-env.sh`
+   and set a scratch directory. Run the launcher once for each of `tt`, `ff`
+   and `ss`.
 
    ```sh
-   PDK_ROOT=<pdk root> <klt python> sim/characterize/mux_tree_360/parallel_legs.py \
-       characterize sim/characterize/mux_tree_2x_out/requests/<tt|ff|ss>.request.json \
-       --backend batch --wait-for-capacity 600 --split-grid <2 for tt/ff, 4 for ss> \
-       --timeout-s 3000 --resume --format json -o <scratch> --lib <scratch lib>
+   source .cache/env.sh
+   study=sim/characterize/mux_tree_2x_out
+   scratch=$(mktemp -d)
+   corner=tt
+   .venv/bin/python "$study/launch_legs.py" "$study/requests/$corner.request.json" \
+       --scratch "$scratch" > "$scratch/$corner.characterize.json"
    ```
 
+   The launcher uses two parallel legs at TT and FF and four at SS, with a
+   600 s capacity wait per leg. Each batch job ships the model library, its
+   dependencies and the submitter's PSP103 OSDI binary. Use the Linux x86-64
+   OSDI build compatible with the fleet's ngspice.
+
+   Keep the same scratch directory when retrying. The launcher stores leg
+   reports and `characterized.lib` under a fingerprint of the request, circuit
+   and staged model files. Changed inputs select a new directory. The
+   characterization report gives the Liberty path.
+
 2. Add `records/s5l_mux4_1.tree2x.<corner>.lib` and `.provenance.json`
-   (`compare.py` `sources()` lists the fields it reads).
+   (`compare.py` `sources()` lists the fields it reads). Use each grid leg's
+   `sim-report.json` to record the worker tool versions, job ID and staged
+   model hashes. The source hash of the model library is in
+   `environment.staged_model_inputs`.
 3. Run `compare.py`, then write the recommendation here.
 
-Keep `--wait-for-capacity` at 600. The pinned klt 0.10.9 gives each launch
-command a fixed 900 s and ignores `batch.launch_timeout_s`; a launch that
-outlasts it can leave a job in an unknown-launch state
+The pinned klt 0.10.9 gives each launch command a fixed 900 s. A launch
+that outlasts it can leave a job in an unknown-launch state
 (`2AMLogic/klayout-tools#11835`).
 
 Some SS launch refusals in the 2026-12-29 attempt also printed
@@ -52,3 +68,7 @@ not been investigated.
 placement record. The comparison test in `test_study.py` is skipped while there
 is no `records/` directory and no comparison file. Once any of them exists it
 runs `compare.py --check`, which needs all three corners.
+
+With the pinned klt environment, run the offline launch regressions with
+`.venv/bin/python -m unittest sim.characterize.mux_tree_2x_out.test_study.BatchLaunchTest`.
+They use fixture files and build batch job specifications locally.

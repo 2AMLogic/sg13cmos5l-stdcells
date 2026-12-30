@@ -2,10 +2,14 @@
 """Unit tests and committed-file checks of the issue #377 study. No PDK, no SPICE."""
 import importlib.util
 import json
+import os
 import pathlib
 import sys
 import tempfile
 import unittest
+from contextlib import ExitStack
+from importlib import metadata
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -20,6 +24,7 @@ def load(name, path):
 compare = load("mux_tree_2x_compare", HERE / "compare.py")
 requests = load("mux_tree_2x_gen_requests", HERE / "gen_requests.py")
 functional = load("mux_tree_2x_functional", HERE / "functional" / "check_functional.py")
+launcher = load("mux_tree_2x_launch_legs", HERE / "launch_legs.py")
 
 ONE = "* c\nXMN10 X a n VSS m w=740n l=130n ng=1 m=1\n"
 TWO = "* other\nXMN10 X a n VSS m w=1480n l=130n ng=2 m=1\n"
@@ -138,6 +143,109 @@ class FreshnessTest(unittest.TestCase):
                          "no 2x-tree characterization record yet (issue #377)")
     def test_comparison_is_fresh(self):
         self.assertEqual(compare.main(["--check"]), 0)
+
+
+def has_pinned_klt():
+    try:
+        return metadata.version("klayout-tools") == launcher.KLT_VERSION
+    except metadata.PackageNotFoundError:
+        return False
+
+
+@unittest.skipUnless(has_pinned_klt(), f"requires klayout-tools {launcher.KLT_VERSION}")
+class BatchLaunchTest(unittest.TestCase):
+    """Build real klt batch job specs against fixture files, with no submission."""
+
+    def setUp(self):
+        from klayout_tools import characterize, sim
+
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        self.root = pathlib.Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        pdk_root = self.root / "pdks"
+        stack.enter_context(mock.patch.dict(os.environ, {
+            "PDK_ROOT": str(pdk_root), "PARALLEL_LEGS_DEADLINE_S": "0",
+        }))
+        tech = pdk_root / "ihp-sg13cmos5l" / "libs.tech" / "ngspice"
+        (tech / "models").mkdir(parents=True)
+        (tech / "osdi").mkdir()
+        self.model = tech / "models" / "mos.inc"
+        self.model.write_text("* fixture model\n")
+        (tech / "models" / "cornerMOSlv.lib").write_text('.include "mos.inc"\n')
+        self.osdi = tech / "osdi" / "psp103.osdi"
+        self.osdi.write_bytes(b"fixture OSDI")
+        self.netlist = self.root / "s5l_mux4_1.spice"
+        self.netlist.write_bytes(compare.NETLIST_1X.read_bytes())
+        self.sim = stack.enter_context(mock.patch.object(sim, "run_sim", side_effect=self.simulate))
+        stack.enter_context(mock.patch.object(characterize, "roundtrip_check_cells", return_value={
+            "engine": "mock", "status": "pass", "message": "", "probe_netlist": None,
+        }))
+
+    def request(self, corner):
+        request = json.loads((HERE / "requests" / f"{corner}.request.json").read_text())
+        request["cells"][0]["netlist"] = self.netlist.name
+        path = self.root / f"{corner}.request.json"
+        path.write_text(json.dumps(request))
+        return path
+
+    def simulate(self, request_path, *, backend, capacity_wait_s, **kwargs):
+        from klayout_tools.sim_batch_contract_jobspec import _build_batch_job_spec
+        from klayout_tools.sim_remote import _build_remote_request
+
+        self.assertEqual(backend, "batch")
+        self.assertEqual(capacity_wait_s, 600)
+        request = json.loads(pathlib.Path(request_path).read_text())
+        remote = _build_remote_request(request, timeout_s=3000, keep_artifacts=False, want_waveforms=False)
+        job = _build_batch_job_spec(
+            remote, request["netlist"], corner_count=1, timeout_s=3000,
+            request_dir=str(pathlib.Path(request_path).parent),
+        )
+        inputs = {f.name: f for f in job.inputs}
+        worker = json.loads(inputs["request.json"].content)
+        self.assertIs(worker["options"]["stage_model_inputs"], True)
+        self.assertIn(worker["models"]["lib"], inputs)
+        self.assertIn("mos.inc", inputs)
+        self.assertEqual(worker["options"]["osdi_preload"], ["psp103.osdi"])
+        self.assertEqual(pathlib.Path(inputs["psp103.osdi"].local_path).read_bytes(), self.osdi.read_bytes())
+        included = inputs[self.netlist.name]
+        netlist = included.content if included.content is not None else pathlib.Path(included.local_path).read_bytes()
+        value = 2e-10 if b"w=1480n" in netlist else 1e-10
+        return {"corners": [{"status": "pass", "corner_id": "fixture", "runtime_s": 1,
+                             "measurements": [{"name": m["name"], "value": value}
+                                              for m in request["measurements"]]}]}
+
+    def test_every_grid_leg_ships_model_library_dependency_and_osdi(self):
+        for corner, legs in (("tt", 2), ("ff", 2), ("ss", 4)):
+            with self.subTest(corner=corner):
+                self.sim.reset_mock()
+                launcher.run(self.request(corner), self.root / "scratch")
+                self.assertEqual(self.sim.call_count, legs)
+
+    def test_retry_reuses_legs_until_an_input_changes(self):
+        request = self.request("tt")
+        scratch = self.root / "scratch"
+        first = launcher.run(request, scratch)
+        self.assertEqual(self.sim.call_count, 2)
+        self.sim.reset_mock()
+        retry = launcher.run(request, scratch)
+        self.assertEqual(self.sim.call_count, 0)
+        self.assertEqual(retry["liberty"], first["liberty"])
+
+        self.netlist.write_bytes(compare.NETLIST.read_bytes())
+        resized = launcher.run(request, scratch)
+        self.assertEqual(self.sim.call_count, 2)
+        self.assertNotEqual(resized["liberty"]["sha256"], first["liberty"]["sha256"])
+        self.assertEqual(resized["provenance"]["input"]["content_hash"], "sha256:" + compare.sha(self.netlist))
+
+        last = resized["liberty"]["path"]
+        for source in (request, self.model, self.osdi):
+            with self.subTest(source=source.name):
+                source.write_bytes(source.read_bytes() + b"\n")
+                self.sim.reset_mock()
+                changed = launcher.run(request, scratch)
+                self.assertEqual(self.sim.call_count, 2)
+                self.assertNotEqual(changed["liberty"]["path"], last)
+                last = changed["liberty"]["path"]
 
 
 if __name__ == "__main__":
