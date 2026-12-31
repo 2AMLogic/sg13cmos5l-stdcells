@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "variant": "ihp-sg13cmos5l",
+  "assets": {
+    "libs_ref": "files",
+    "klayout": null
+  },
+  "liberty": {
+    "s5l": {
+      "typ_1p20V_25C": "files/project.lib"
+    },
+    "sg13cmos5l_stdcell": {
+      "typ_1p20V_25C": "files/pdk_restricted.lib"
+    }
+  },
+  "views": {
+    "s5l": {
+      "cell_lef": "files/project.lef",
+      "gds": "files/project.gds",
+      "tech_lef": {
+        "nom": "files/tech.lef"
+      }
+    },
+    "sg13cmos5l_stdcell": {
+      "cell_lef": "files/pdk_restricted.lef",
+      "gds": "files/pdk_restricted.gds",
+      "tech_lef": {
+        "nom": "files/tech.lef"
+      }
+    }
+  }
+}

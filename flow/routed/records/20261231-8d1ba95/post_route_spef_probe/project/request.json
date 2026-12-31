@@ -1,0 +1,46 @@
+{
+  "schema": "klt.place_and_route.request/1",
+  "engine": "openroad",
+  "netlist": "add16_synth.v",
+  "hdl_toplevel": "add16",
+  "pdk": {
+    "cell_library": "s5l",
+    "corner": "typ_1p20V_25C",
+    "sweep_corners": []
+  },
+  "floorplan": {
+    "method": "utilization",
+    "utilization_pct": 50,
+    "aspect_ratio": 1.0,
+    "core_margin_um": 2.0,
+    "site": "S5LCore"
+  },
+  "placement_density": 0.6,
+  "io": {
+    "layer_h": "Metal3",
+    "layer_v": "Metal2"
+  },
+  "library": {
+    "cts_buffer": "s5l_buf_4",
+    "antenna_diode": null,
+    "route_layers": {
+      "low": "Metal2",
+      "high": "TopMetal1"
+    },
+    "dont_use": [
+      "s5l_mux4_1"
+    ]
+  },
+  "seed": 1,
+  "target_stage": "route",
+  "portable_paths": true,
+  "outputs": {
+    "dir": "out"
+  },
+  "constraints": {
+    "clock_period_ns": 10.0,
+    "input_delay_ns": 2.0,
+    "output_delay_ns": 2.0
+  },
+  "post_route_spef": true
+}

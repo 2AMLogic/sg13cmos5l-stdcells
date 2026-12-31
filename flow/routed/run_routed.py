@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,6 +35,8 @@ CONFIG_PATH = "flow/routed/config.json"
 CONFIG = ROOT / CONFIG_PATH
 LEGS = ("project", "pdk_restricted")
 STAGES = ("floorplan", "place", "cts", "route")
+STAGED_LIBERTY = "staged/project.lib"
+PROJECT_GDS = Path("layout/gds")
 
 
 def sha256(path: Path) -> str:
@@ -42,6 +45,94 @@ def sha256(path: Path) -> str:
 
 def load(path: Path) -> dict:
     return json.loads(path.read_text())
+
+
+def lef_areas(lef: Path) -> dict:
+    """Read the single SIZE of each project MACRO (the SITE also has a SIZE)."""
+    areas = {}
+    name = None
+    length = r"(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
+    for line in lef.read_text().splitlines():
+        words = line.partition("#")[0].strip().split()
+        if words[:1] == ["MACRO"]:
+            if name or len(words) != 2 or words[1] in areas:
+                raise ValueError(f"{lef}: invalid or duplicate MACRO {words}")
+            name, area = words[1], None
+        elif name and words[:1] == ["SIZE"]:
+            size = re.fullmatch(rf"SIZE\s+(\+?{length})\s+BY\s+(\+?{length})\s*;", " ".join(words))
+            if not size or area is not None:
+                raise ValueError(f"{lef}: invalid or duplicate SIZE for {name}")
+            area = Decimal(size[1]) * Decimal(size[2])
+        elif name and words == ["END", name]:
+            if not area:
+                raise ValueError(f"{lef}: missing or zero SIZE for {name}")
+            areas[name] = format(area.normalize(), "f")
+            name = None
+    if name:
+        raise ValueError(f"{lef}: unterminated MACRO {name}")
+    return areas
+
+
+def liberty_with_areas(liberty: Path, lef: Path, eligible: set) -> bytes:
+    """Splice only direct cell area attributes. Keep all characterized bytes."""
+    areas = lef_areas(lef)
+    source = liberty.read_bytes()
+    # Ignore comments between tokens and keep source offsets for the edits.
+    lexer = re.compile(rb'''
+        /\* .*? \*/ | // [^\r\n]*
+        | (?P<word> "(?:\\.|[^"\\])*" | [^\s(){}:;,/"]+ )
+        | (?P<symbol> [(){}:;,/"] )
+    ''', re.S | re.X)
+    tokens = [token for token in lexer.finditer(source) if token.lastgroup]
+    seen, edits = set(), []
+    depth, name = 0, None
+    for index, token in enumerate(tokens):
+        if token[0] == b"cell":
+            header = tokens[index + 1:index + 5]
+            if len(header) != 4 or header[0][0] != b"(" or not header[1]["word"]:
+                continue
+            if header[2][0] != b")" or header[3][0] != b"{":
+                continue
+            name = header[1][0].strip(b'"').decode()
+            if name in seen:
+                raise ValueError(f"{liberty}: duplicate cell {name}")
+            seen.add(name)
+            cell_depth, insert_at, has_area = depth + 1, header[3].end(), False
+        elif token[0] == b"{":
+            depth += 1
+        elif token[0] == b"}":
+            if name and depth == cell_depth:
+                if name in areas and not has_area:
+                    edits.append((insert_at, insert_at, f"\n    area : {areas[name]};".encode()))
+                name = None
+            depth -= 1
+        elif token[0] == b"area" and name in areas and depth == cell_depth:
+            assignment = tokens[index + 1:index + 4]
+            if not assignment or assignment[0][0] != b":":
+                continue
+            if len(assignment) != 3 or not assignment[1]["word"] or assignment[2][0] != b";":
+                raise ValueError(f"{liberty}: unreadable cell area for {name}")
+            if has_area:
+                raise ValueError(f"{liberty}: duplicate area for {name}")
+            edits.append((*assignment[1].span(), areas[name].encode()))
+            has_area = True
+    if depth or name:
+        raise ValueError(f"{liberty}: unclosed group")
+    missing = eligible - (areas.keys() & seen)
+    if missing:
+        raise ValueError(f"eligible cells missing from LEF or Liberty: {sorted(missing)}")
+    parts, start = [], 0
+    for begin, end, replacement in edits:
+        parts.extend((source[start:begin], replacement))
+        start = end
+    return b"".join([*parts, source[start:]])
+
+
+def project_deck(inputs: Path, config: dict, synthesis: dict) -> bytes:
+    spec = config["legs"]["project"]
+    eligible = {cell for design in config["designs"]
+                for cell in synthesis["designs"][design]["legs"]["project"]["eligible_cells"]}
+    return liberty_with_areas(inputs / spec["liberty"], inputs / spec["cell_lef"], eligible)
 
 
 # ---------------------------------------------------------------- derivation
@@ -92,6 +183,15 @@ def stage_error(log: str, stage: str) -> str | None:
     if exit_code and exit_code[1] != "0":
         return f"{stage} exited {exit_code[1]}\n{diagnostic}"
     return diagnostic if error else None
+
+
+def extract_script(files: Path, work: Path, design: str, leg: str) -> str:
+    return f"""read_liberty {files}/{leg}.lib
+read_db {work}/out/{design}_route.odb
+define_process_corner -ext_model_index 0 X
+extract_parasitics -ext_model_file {files}/rcx.rules
+write_spef {work}/{design}.spef
+"""
 
 
 def sta_script(files: Path, work: Path, design: str, leg: str, k: dict) -> str:
@@ -231,7 +331,7 @@ def request(config: dict, design: str, leg: str, excluded: dict, clocked: bool) 
     return request
 
 
-def validate_request(folder: Path, expected: dict, source: dict) -> None:
+def validate_request(folder: Path, expected: dict, source: dict, deck_sha256: str) -> None:
     if load(folder / "request.json") != expected:
         raise ValueError(f"{folder}/request.json differs from the archived inputs")
     response = load(folder / "response.json")
@@ -241,11 +341,15 @@ def validate_request(folder: Path, expected: dict, source: dict) -> None:
         raise ValueError(f"{folder}: cell exclusions differ from the request")
     if response["applied"]["placement_density"] != expected["placement_density"]:
         raise ValueError(f"{folder}: requested density differs from the klt report")
+    if response["stage_reached"] != expected["target_stage"]:
+        raise ValueError(f"{folder}: klt did not reach the requested stage")
+    if "constraints" in expected and response["timing_status"] != "constrained":
+        raise ValueError(f"{folder}: tool reports unconstrained timing for the clocked request")
     provenance = response["provenance"]
     if provenance["input"]["content_hash"] != "sha256:" + source["netlist_sha256"]:
         raise ValueError(f"{folder}: netlist differs from the synthesis record")
-    if provenance["deck"]["content_hash"] != "sha256:" + source["liberty"]["sha256"]:
-        raise ValueError(f"{folder}: Liberty differs from the synthesis record")
+    if provenance["deck"]["content_hash"] != "sha256:" + deck_sha256:
+        raise ValueError(f"{folder}: tool deck differs from the routing Liberty")
 
 
 def read_inputs(inputs: Path) -> tuple:
@@ -270,6 +374,14 @@ def read_inputs(inputs: Path) -> tuple:
             for path, view in ((spec["liberty"], source["liberty"]), (spec["cell_lef"], source["lef"][0])):
                 if path != view["path"] or (leg == "project" and sha256(inputs / path) != view["sha256"]):
                     raise ValueError(f"{path}: differs from the synthesis record")
+    gds_dir = inputs / PROJECT_GDS
+    project_lef = inputs / config["legs"]["project"]["cell_lef"]
+    expected_gds = {f"{name}.gds" for name in lef_areas(project_lef)}
+    actual_gds = {path.name for path in gds_dir.glob("*.gds") if path.is_file()}
+    if actual_gds != expected_gds:
+        raise ValueError(f"{gds_dir}: GDS streams differ from project LEF "
+                         f"(missing: {sorted(expected_gds - actual_gds)}, "
+                         f"unexpected: {sorted(actual_gds - expected_gds)})")
     return config, synthesis
 
 
@@ -277,12 +389,19 @@ def derive(record: Path) -> dict:
     """Derive claims from archived inputs and tool evidence, never from routed.json."""
     inputs = record / "inputs"
     config, synthesis = read_inputs(inputs)
+    clocked = config.get("clocked_comparison", False)
+    project_sha = None
+    if clocked:
+        staged_lib = record / STAGED_LIBERTY
+        if staged_lib.read_bytes() != project_deck(inputs, config, synthesis):
+            raise ValueError(f"{STAGED_LIBERTY} differs from the archived Liberty with LEF areas")
+        project_sha = sha256(staged_lib)
     allowed, areas, synthesis_ratios = {}, {}, {}
     runs, attempts, probe = {}, {}, {}
     for design in config["designs"]:
         mapped = synthesis["designs"][design]
         synthesis_ratios[design] = mapped["ratios"]["project/pdk_restricted"]
-        allowed[design], runs[design], attempts[design] = {}, {}, {}
+        allowed[design], runs[design] = {}, {}
         for leg in LEGS:
             base = record / design / leg
             source = mapped["legs"][leg]
@@ -290,21 +409,27 @@ def derive(record: Path) -> dict:
             areas.setdefault(leg, source["cell_area_um2"])
             if areas[leg] != source["cell_area_um2"]:
                 raise ValueError(f"{design}/{leg}: inconsistent synthesis cell areas")
-            untimed = request(config, design, leg, source["excluded_cells"], False)
-            clocked = request(config, design, leg, source["excluded_cells"], True)
-            validate_request(base, untimed, source)
-            validate_request(base / "clocked_attempt", clocked, source)
+            comparison = request(config, design, leg, source["excluded_cells"], clocked)
+            deck_sha = project_sha if project_sha and leg == "project" else source["liberty"]["sha256"]
+            validate_request(base, comparison, source, deck_sha)
+            if not clocked:
+                attempt = base / "clocked_attempt"
+                clock_request = request(config, design, leg, source["excluded_cells"], True)
+                validate_request(attempt, clock_request, source, deck_sha)
+                attempts.setdefault(design, {})[leg] = derive_attempt(attempt)
             runs[design][leg] = derive_run(base, design, allowed[design][leg], areas[leg], config["constraints"])
-            if (base / "sta.tcl").is_file():
-                scratch = Path("$SCRATCH")
-                script = sta_script(scratch / "ihp-sg13cmos5l/files", scratch / f"{design}-{leg}",
-                                    design, leg, config["constraints"])
+            files = Path("$SCRATCH/ihp-sg13cmos5l/files")
+            work = Path("$SCRATCH") / f"{design}-{leg}"
+            if clocked and runs[design][leg]["status"] == "routed":
+                if (base / "extract.tcl").read_text() != extract_script(files, work, design, leg):
+                    raise ValueError(f"{base}/extract.tcl differs from the routed inputs")
+            if (base / "sta.log").is_file() or (base / "sta.tcl").is_file():
+                script = sta_script(files, work, design, leg, config["constraints"])
                 if (base / "sta.tcl").read_text() != script:
                     raise ValueError(f"{base}/sta.tcl differs from the archived settings")
-            attempts[design][leg] = derive_attempt(base / "clocked_attempt")
             if design == config["designs"][0]:
                 folder = record / "post_route_spef_probe" / leg
-                validate_request(folder, {**untimed, "post_route_spef": True}, source)
+                validate_request(folder, {**comparison, "post_route_spef": True}, source, deck_sha)
                 answer = load(folder / "response.json")
                 probe[leg] = (answer["error"]["message"].split(" -- openroad invocation:")[0]
                               if "error" in answer else
@@ -317,7 +442,7 @@ def derive(record: Path) -> dict:
         "synthesis_ratios": synthesis_ratios,
         "post_route_spef_probe": probe,
         "runs": runs,
-        "clocked_attempts": attempts,
+        **({"clocked_attempts": attempts} if attempts else {}),
         "ratios": ratios(runs, synthesis_ratios),
     }
 
@@ -337,40 +462,8 @@ def no_wire_note(table: dict) -> str:
     return "Without wires, the delay ratios **differ from** the synthesis record's on at least one design."
 
 
-def render(b: dict) -> str:
-    c, k = b["config"], b["config"]["constraints"]
-    f = c["floorplan"]
+def historical_attempts(b: dict) -> list:
     lines = [
-        "# Routed comparison record (issue #362): PRELIMINARY",
-        "",
-        "Written by `flow/routed/run_routed.py`; `routed.json` is the machine-readable copy.",
-        "**Preliminary**: typical corner only (tt / 1.20 V / 25 C), pre-layout cell timing (the project",
-        "Liberty is characterized from schematic netlists), and the abutment and coverage limits below.",
-        "Every number is **simulated**, not measured. It grades no spec row; #30 owns the graded comparison.",
-        "",
-        f"- klt {b['tools']['klt']} (the repo pin), {b['tools']['openroad']}.",
-        f"- PDK `ihp-sg13cmos5l` at commit `{b['pdk_commit']}`.",
-        f"- Input netlists: the mapped netlists of `{c['synthesis_record']}`.",
-        *([f"- Netlists and project physical views taken from `{c['input_record']}/inputs/`."]
-          if c.get("input_record") else []),
-        "",
-        "## Shared request settings",
-        "",
-        "| Setting | Value |",
-        "|---|---|",
-        f"| Clock | {k['clock_period_ns']} ns virtual clock; input delay {k['input_delay_ns']} ns, output delay "
-        f"{k['output_delay_ns']} ns; input slew {k['input_transition_ns']} ns; output load {k['output_load_pf']} pF |",
-        "| Where the clock applies | extracted-wire timing only; **not** given to place-and-route (see below) |",
-        f"| Target utilization | {f['utilization_pct']} % |",
-        f"| Requested placement density | {c['placement_density']:.2f} |",
-        f"| Floorplan | `{f['method']}`, aspect ratio {f['aspect_ratio']}, core margin {f['core_margin_um']} um, "
-        "snapped by OpenROAD to each library's site (`S5LCore` 0.42 x 3.36 um, `CoreSite` 0.48 x 3.78 um) |",
-        f"| IO pins | {c['io']['layer_h']} horizontal edges, {c['io']['layer_v']} vertical |",
-        f"| Signal routing layers | {c['route_layers']['low']} to {c['route_layers']['high']} |",
-        "| Power grid | none on either leg: no rails, straps, taps, fill or endcaps (`request.power` omitted) |",
-        "| Antenna repair | off on both legs (`antenna_diode: null`); the antenna check still runs |",
-        f"| Seed | {c['seed']} |",
-        f"| Wire extraction | OpenRCX with the PDK's `{c['rcx_rules']}` |",
         "",
         "## The clock is not given to place-and-route",
         "",
@@ -406,6 +499,75 @@ def render(b: dict) -> str:
                   "loop; why it does so on these views and not on the PDK's is **not established**. To treat both",
                   "legs alike, the six runs below give place-and-route no clock: placement is not timing-driven and",
                   "the tool inserts and resizes nothing."]
+    return lines
+
+
+def clocked_placement_notes(b: dict) -> list:
+    project = b["config"]["legs"]["project"]
+    original = project["liberty"]
+    lines = [
+        "",
+        "## Placement areas and cell timing",
+        "",
+        "The December 28 clocked project runs stopped at legalization (DPL-0038).",
+        "OpenROAD's rebuffering pass had assigned zero area cost to buffers.",
+        "This run supplies the LEF macro width × height in µm² for each matching project Liberty cell.",
+        "Both place-and-route and extracted-wire STA read that staged Liberty. The PDK leg uses its synthesis Liberty.",
+        "[Earlier comparison](../20261228-9e674fe/RECORD.md) · "
+        "[Clocked placement diagnosis](../../diagnostics/20261231-fa40bce/RECORD.md)",
+        "",
+        f"- [Characterized project Liberty](inputs/{original}), SHA-256 `{b['inputs'][original]}`.",
+        f"- [Staged project Liberty]({STAGED_LIBERTY}), SHA-256 `{b['artifacts'][STAGED_LIBERTY]}`.",
+    ]
+    if b["inputs"][project["cell_lef"]] == "eea21acaa91c882cd0312432c71c0705260aec2d0f5a2ee653173ea951269304":
+        lines.append("- The redrawn LEF supplies 39 cell footprints. MUX4 has no macro and is excluded.")
+    if b["inputs"][original] == "5b80e2acda6e43356fdbe0fc8ae7ed9f95c26a77363d429bb45f95642acc6843":
+        lines.append("- The TT timing and power tables predate the 1680 nm output PMOS resize in "
+                     "`s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1` (#220).")
+    return lines
+
+
+def render(b: dict) -> str:
+    c, k = b["config"], b["config"]["constraints"]
+    f = c["floorplan"]
+    clocked = c.get("clocked_comparison", False)
+    lines = [
+        ("# Clocked routed comparison (issue #393)" if clocked else "# Routed comparison record (issue #362): PRELIMINARY"),
+        "",
+        "Written by `flow/routed/run_routed.py`; `routed.json` is the machine-readable copy.",
+        "**Preliminary**: typical corner only (tt / 1.20 V / 25 C), pre-layout cell timing (the project",
+        "Liberty is characterized from schematic netlists), and the abutment and coverage limits below.",
+        "Every number is **simulated**, not measured. It grades no spec row; #30 owns the graded comparison.",
+        "",
+        f"- klt {b['tools']['klt']} (the repo pin), {b['tools']['openroad']}.",
+        f"- PDK `ihp-sg13cmos5l` at commit `{b['pdk_commit']}`.",
+        f"- Input netlists: the mapped netlists of `{c['synthesis_record']}`.",
+        *([f"- Netlists and project physical views taken from `{c['input_record']}/inputs/`."]
+          if c.get("input_record") else []),
+        "",
+        "## Shared request settings",
+        "",
+        "| Setting | Value |",
+        "|---|---|",
+        f"| Clock | {k['clock_period_ns']} ns virtual clock; input delay {k['input_delay_ns']} ns, output delay "
+        f"{k['output_delay_ns']} ns; input slew {k['input_transition_ns']} ns; output load {k['output_load_pf']} pF |",
+        ("| Where the clock applies | place-and-route and extracted-wire STA on both legs |" if clocked else
+         "| Where the clock applies | extracted-wire timing only; **not** given to place-and-route (see below) |"),
+        f"| Target utilization | {f['utilization_pct']} % |",
+        f"| Requested placement density | {c['placement_density']:.2f} |",
+        f"| Floorplan | `{f['method']}`, aspect ratio {f['aspect_ratio']}, core margin {f['core_margin_um']} um, "
+        "snapped by OpenROAD to each library's site (`S5LCore` 0.42 x 3.36 um, `CoreSite` 0.48 x 3.78 um) |",
+        f"| IO pins | {c['io']['layer_h']} horizontal edges, {c['io']['layer_v']} vertical |",
+        f"| Signal routing layers | {c['route_layers']['low']} to {c['route_layers']['high']} |",
+        "| Power grid | none on either leg: no rails, straps, taps, fill or endcaps (`request.power` omitted) |",
+        "| Antenna repair | off on both legs (`antenna_diode: null`); the antenna check still runs |",
+        f"| Seed | {c['seed']} |",
+        f"| Wire extraction | OpenRCX with the PDK's `{c['rcx_rules']}` |",
+    ]
+    if clocked:
+        lines += clocked_placement_notes(b)
+    else:
+        lines += historical_attempts(b)
     lines += [
         "",
         "## Routed results",
@@ -472,8 +634,9 @@ def render(b: dict) -> str:
         "",
         "- Preliminary: one corner; cell timing is pre-layout for the project library; wires are extracted,",
         "  cell interiors are not.",
-        "- The netlists are the delay-blind x1 mappings of the synthesis record, and nothing is buffered or",
-        "  resized afterwards. Neither library's timing-optimised delay is shown.",
+        *(["- Placement starts from the delay-blind x1 synthesis mappings and enables timing-driven repair."]
+          if clocked else ["- The netlists are the delay-blind x1 mappings of the synthesis record, and nothing is buffered or",
+                           "  resized afterwards. Neither library's timing-optimised delay is shown."]),
         "- No power grid, taps, fill, endcaps, antenna diodes or clock tree on either leg. The project library",
         "  has no fill, tap, antenna or clock-buffer cells, and no drive above what `design/cells.json` lists.",
         "- Abutment: its DRC rows are clean only for the curated deck's rules and the tested orderings",
@@ -534,11 +697,16 @@ class Runner:
         for leg, spec in self.config["legs"].items():
             base = inputs if leg == "project" else self.pdk
             library = spec["cell_library"]
-            shutil.copy(base / spec["liberty"], files / f"{leg}.lib")
+            liberty = files / f"{leg}.lib"
+            if leg == "project" and self.config.get("clocked_comparison"):
+                synthesis = load(inputs / self.config["synthesis_record"] / "benchmark.json")
+                liberty.write_bytes(project_deck(inputs, self.config, synthesis))
+            else:
+                shutil.copy(base / spec["liberty"], liberty)
             shutil.copy(base / spec["cell_lef"], files / f"{leg}.lef")
             if leg == "project":
                 layout = db.Layout()
-                for gds in sorted((inputs / "layout/gds").glob("*.gds")):
+                for gds in sorted((inputs / PROJECT_GDS).glob("*.gds")):
                     layout.read(str(gds))
                 layout.write(str(files / f"{leg}.gds"))
             else:
@@ -587,12 +755,7 @@ class Runner:
         files, k = self.root / "files", self.config["constraints"]
         for name in (f"{design}.v", f"{design}.def", f"{design}_route_drc.rpt"):
             (save / name).write_text(self.clean((work / "out" / name).read_text()))
-        extracted = self.openroad(work, save, "extract", f"""read_liberty {files}/{leg}.lib
-read_db {work}/out/{design}_route.odb
-define_process_corner -ext_model_index 0 X
-extract_parasitics -ext_model_file {files}/rcx.rules
-write_spef {work}/{design}.spef
-""")
+        extracted = self.openroad(work, save, "extract", extract_script(files, work, design, leg))
         spef = work / f"{design}.spef"
         if not extracted or not spef.is_file():
             return
@@ -630,7 +793,7 @@ def snapshot_inputs(record: Path, config_path: Path = CONFIG) -> None:
             for leg in LEGS:
                 netlist = synthesis["designs"][design]["legs"][leg]["netlist"]
                 paths.append(synthesis_dir / design / leg / netlist)
-        paths.extend(p.relative_to(ROOT) for p in sorted((ROOT / "layout/gds").glob("*.gds")))
+        paths.extend(p.relative_to(ROOT) for p in sorted((ROOT / PROJECT_GDS).glob("*.gds")))
         for path in paths:
             (inputs / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / path, inputs / path)
@@ -660,6 +823,11 @@ def build(record: Path, work: Path, config_path: Path = CONFIG) -> None:
         if sha256(runner.pdk / view["path"]) != view["sha256"]:
             raise SystemExit(f"{view['path']}: differs from the synthesis record")
     runner.stage_pdk(staged / "inputs")
+    clocked = config.get("clocked_comparison", False)
+    if clocked:
+        staged_lib = staged / STAGED_LIBERTY
+        staged_lib.parent.mkdir()
+        shutil.copyfile(runner.root / "files/project.lib", staged_lib)
 
     for design in config["designs"]:
         legs = synthesis["designs"][design]["legs"]
@@ -667,22 +835,22 @@ def build(record: Path, work: Path, config_path: Path = CONFIG) -> None:
             netlist = synthesis_dir / design / leg / legs[leg]["netlist"]
             save, run = staged / design / leg, work / f"{design}-{leg}"
             excluded = legs[leg]["excluded_cells"]
-            untimed = request(config, design, leg, excluded, False)
-            clocked = request(config, design, leg, excluded, True)
-            response = runner.par(run, untimed, netlist, save)
+            comparison = request(config, design, leg, excluded, clocked)
+            response = runner.par(run, comparison, netlist, save)
             if "error" not in response:
                 runner.extract_and_time(run, save, design, leg)
-            runner.par(work / f"{design}-{leg}-clocked", clocked,
-                       netlist, save / "clocked_attempt")
+            if not clocked:
+                runner.par(work / f"{design}-{leg}-clocked", request(config, design, leg, excluded, True),
+                           netlist, save / "clocked_attempt")
             if design == config["designs"][0]:
-                runner.par(work / f"{design}-{leg}-spef", {**untimed, "post_route_spef": True},
+                runner.par(work / f"{design}-{leg}-spef", {**comparison, "post_route_spef": True},
                            netlist, staged / "post_route_spef_probe" / leg)
             print(f"{design} / {leg}: done", flush=True)
     shutil.copy(runner.root / "klt-pdk.json", staged / "klt-pdk.json")
 
     openroad = subprocess.run(["openroad", "-version"], capture_output=True, text=True, check=True).stdout.split()
     summary = {
-        "schema_version": 1, "report_version": 2, "kind": "routed-comparison", "status": "preliminary",
+        "schema_version": 1, "report_version": 3 if clocked else 2, "kind": "routed-comparison", "status": "preliminary",
         "tools": {"klt": pinned, "openroad": "openroad " + openroad[0]},
         "pdk_commit": pdk_commit,
         "pdk_files": {path: sha256(runner.pdk / path) for path in [

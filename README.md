@@ -64,11 +64,16 @@ which open issue each waits on:
   delay and 1.24-1.37x its energy (the Liberty predates the resize of three
   NAND cells). These are **preliminary synthesis results**; the ratified benchmark
   rows are graded by the routed comparison (#30).
-- **Preliminary routed comparison (issue #362):** the same three designs placed,
-  routed and timed with extracted wires, under
-  [`flow/routed/`](flow/routed/README.md). Typical corner, no power grid, and no
-  clock given to place-and-route (with one, this library's runs fail in
-  placement). It grades no spec row.
+- **Preliminary, simulated routed comparison.** Both libraries use a 10 ns
+  virtual clock and 2 ns I/O delays during placement, routing and extracted-wire
+  timing. All six runs routed with zero router violations and zero unwired
+  multi-terminal signal nets. Pin connectivity is `unchecked`. The project
+  used 2.06–2.26× the routed instance area and 0.64–0.69× the extracted-wire
+  delay of the restricted PDK. It uses the redrawn geometry and LEF-derived placement
+  areas. Its TT timing and power tables predate the resize of three NAND cells.
+  The earlier clocked project runs failed legalization when the Liberty omitted
+  buffer areas. [Clocked comparison](flow/routed/records/20261231-8d1ba95/RECORD.md) ·
+  [Earlier placement diagnosis](flow/routed/diagnostics/20261231-fa40bce/RECORD.md)
 
 Nothing has been taped out
 and nothing has been measured; every number from the smoke benches is
@@ -224,10 +229,10 @@ next gate added to `check:ci` needs no second edit.
 To reproduce the [35-cell DRC and LVS census](layout/drc-lvs/README.md)
 with Python 3 and `uv`, run `layout/drc-lvs/run.sh`. No PDK checkout is needed.
 
-To re-check the [routed comparison record](flow/routed/README.md) from its saved
-files (no tools needed), run
-`python3 -I flow/routed/run_routed.py --record flow/routed/records/20261228-9e674fe --check`;
-that directory's `RECORD.md` gives the commands for a fresh run.
+To re-check the clocked routed comparison with Python alone, run
+`python3 -I flow/routed/run_routed.py --record flow/routed/records/20261231-8d1ba95 --check`.
+The routing guide gives the tool setup for a fresh run and the offline check
+for the earlier record. [Routing guide](flow/routed/README.md)
 
 ## License
 
