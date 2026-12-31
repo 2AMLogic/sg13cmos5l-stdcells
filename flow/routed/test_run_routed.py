@@ -32,20 +32,35 @@ class Derivation(unittest.TestCase):
     comment : "area : 8; }";
     pin (Y) { area : 9; }
   }
-  cell ("B") { area : 0.5; }
+  cell ("B") { area /* measured */ : /* estimate */ 0.5 /* um2 */; }
+  cell /* resized */ (C) {
+    area // estimated
+      :0;
+  }
   cell (MUX4) { pin (Y) { function : "A"; } }
 }
 '''
             lib.write_bytes(original)
             lef.write_text("SITE test\n  SIZE 100 BY 100 ;\nEND test\n"
                            "MACRO A\n  SIZE 0.420 BY 3.360 ;\nEND A\n"
-                           "MACRO B\n  SIZE .840 BY 336e-2 ;\nEND B\n")
-            expected = original.replace(b"cell (A) {", b"cell (A) {\n    area : 1.4112;").replace(b"0.5;", b"2.8224;")
+                           "MACRO B\n  SIZE .840 BY 336e-2 ;\nEND B\n"
+                           "MACRO C\n  SIZE 1.26 BY 3.36 ;\nEND C\n")
+            expected = (original.replace(b"cell (A) {", b"cell (A) {\n    area : 1.4112;")
+                        .replace(b"0.5 /* um2 */", b"2.8224 /* um2 */")
+                        .replace(b":0;", b":4.2336;"))
             for _ in range(2):
-                self.assertEqual(routed.liberty_with_areas(lib, lef, {"A", "B"}), expected)
+                self.assertEqual(routed.liberty_with_areas(lib, lef, {"A", "B", "C"}), expected)
             self.assertEqual(lib.read_bytes(), original)
             lib.write_bytes(expected)
-            self.assertEqual(routed.liberty_with_areas(lib, lef, {"A", "B"}), expected)
+            self.assertEqual(routed.liberty_with_areas(lib, lef, {"A", "B", "C"}), expected)
+
+    def test_commented_area_still_counts_as_a_duplicate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lib, lef = Path(tmp) / "tt.lib", Path(tmp) / "cells.lef"
+            lib.write_text("library (test) { cell (A) { area /* measured */ : 0; area : 1; } }")
+            lef.write_text("MACRO A\nSIZE 1 BY 2 ;\nEND A\n")
+            with self.assertRaisesRegex(ValueError, "duplicate area for A"):
+                routed.liberty_with_areas(lib, lef, {"A"})
 
     def test_missing_or_invalid_eligible_footprint_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -177,6 +192,29 @@ class CommittedRecords(unittest.TestCase):
             routed.read_inputs(record / "inputs")
             expected = {**previous["inputs"], routed.CONFIG_PATH: routed.sha256(config_path)}
             self.assertEqual(routed.hashes(record / "inputs"), expected)
+
+    def test_fresh_run_rejects_missing_project_gds_before_launching_tools(self):
+        root = self.copy(CLOCKED) / "inputs"
+        (root / "layout/gds/s5l_or4_1.gds").unlink()
+        shutil.copyfile(routed.ROOT / "layout/toolchain.json", root / "layout/toolchain.json")
+        destination = root.parent / "new"
+        with patch.object(routed, "ROOT", root), patch.object(routed.subprocess, "run") as tool:
+            tool.side_effect = AssertionError("incomplete snapshot reached the tool runner")
+            with self.assertRaisesRegex(ValueError, r"missing: \['s5l_or4_1\.gds'\]"):
+                routed.main(["--record", str(destination)])
+        self.assertFalse(destination.exists())
+
+    def test_offline_check_matches_gds_names_even_with_updated_digests(self):
+        record = self.copy(CLOCKED)
+        path = "layout/gds/s5l_or4_1.gds"
+        renamed = "layout/gds/wrong_cell.gds"
+        (record / "inputs" / path).rename(record / "inputs" / renamed)
+        summary = routed.load(record / "routed.json")
+        summary["inputs"][renamed] = summary["inputs"].pop(path)
+        (record / "routed.json").write_text(json.dumps(summary))
+        problems = "\n".join(routed.check_record(record))
+        self.assertIn("missing: ['s5l_or4_1.gds']", problems)
+        self.assertIn("unexpected: ['wrong_cell.gds']", problems)
 
     def test_input_digests_cover_a_snapshot_below_a_nested_inputs_directory(self):
         with tempfile.TemporaryDirectory() as tmp:

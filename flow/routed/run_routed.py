@@ -36,6 +36,7 @@ CONFIG = ROOT / CONFIG_PATH
 LEGS = ("project", "pdk_restricted")
 STAGES = ("floorplan", "place", "cts", "route")
 STAGED_LIBERTY = "staged/project.lib"
+PROJECT_GDS = Path("layout/gds")
 
 
 def sha256(path: Path) -> str:
@@ -76,24 +77,27 @@ def liberty_with_areas(liberty: Path, lef: Path, eligible: set) -> bytes:
     """Splice only direct cell area attributes. Keep all characterized bytes."""
     areas = lef_areas(lef)
     source = liberty.read_bytes()
-    # Skip comments and strings, which may themselves contain braces or keywords.
-    tokens = re.compile(rb'''
-        /\* .*? \*/ | // [^\n]* | "(?:\\.|[^"\\])*"
-        | \bcell \s* \( \s* "? (?P<cell>\w+) "? \s* \) \s* \{
-        | \barea \s* : \s* (?P<area>[^\s;]+) \s* ;
-        | (?P<unparsed_area>\barea \s* :)
-        | [{}]
+    # Ignore comments between tokens and keep source offsets for the edits.
+    lexer = re.compile(rb'''
+        /\* .*? \*/ | // [^\r\n]*
+        | (?P<word> "(?:\\.|[^"\\])*" | [^\s(){}:;,/"]+ )
+        | (?P<symbol> [(){}:;,/"] )
     ''', re.S | re.X)
+    tokens = [token for token in lexer.finditer(source) if token.lastgroup]
     seen, edits = set(), []
     depth, name = 0, None
-    for token in tokens.finditer(source):
-        if token["cell"]:
-            name = token["cell"].decode()
+    for index, token in enumerate(tokens):
+        if token[0] == b"cell":
+            header = tokens[index + 1:index + 5]
+            if len(header) != 4 or header[0][0] != b"(" or not header[1]["word"]:
+                continue
+            if header[2][0] != b")" or header[3][0] != b"{":
+                continue
+            name = header[1][0].strip(b'"').decode()
             if name in seen:
                 raise ValueError(f"{liberty}: duplicate cell {name}")
             seen.add(name)
-            depth += 1
-            cell_depth, insert_at, has_area = depth, token.end(), False
+            cell_depth, insert_at, has_area = depth + 1, header[3].end(), False
         elif token[0] == b"{":
             depth += 1
         elif token[0] == b"}":
@@ -102,13 +106,16 @@ def liberty_with_areas(liberty: Path, lef: Path, eligible: set) -> bytes:
                     edits.append((insert_at, insert_at, f"\n    area : {areas[name]};".encode()))
                 name = None
             depth -= 1
-        elif token["area"] and name in areas and depth == cell_depth:
+        elif token[0] == b"area" and name in areas and depth == cell_depth:
+            assignment = tokens[index + 1:index + 4]
+            if not assignment or assignment[0][0] != b":":
+                continue
+            if len(assignment) != 3 or not assignment[1]["word"] or assignment[2][0] != b";":
+                raise ValueError(f"{liberty}: unreadable cell area for {name}")
             if has_area:
                 raise ValueError(f"{liberty}: duplicate area for {name}")
-            edits.append((*token.span("area"), areas[name].encode()))
+            edits.append((*assignment[1].span(), areas[name].encode()))
             has_area = True
-        elif token["unparsed_area"] and name in areas and depth == cell_depth:
-            raise ValueError(f"{liberty}: unreadable cell area for {name}")
     if depth or name:
         raise ValueError(f"{liberty}: unclosed group")
     missing = eligible - (areas.keys() & seen)
@@ -367,6 +374,14 @@ def read_inputs(inputs: Path) -> tuple:
             for path, view in ((spec["liberty"], source["liberty"]), (spec["cell_lef"], source["lef"][0])):
                 if path != view["path"] or (leg == "project" and sha256(inputs / path) != view["sha256"]):
                     raise ValueError(f"{path}: differs from the synthesis record")
+    gds_dir = inputs / PROJECT_GDS
+    project_lef = inputs / config["legs"]["project"]["cell_lef"]
+    expected_gds = {f"{name}.gds" for name in lef_areas(project_lef)}
+    actual_gds = {path.name for path in gds_dir.glob("*.gds") if path.is_file()}
+    if actual_gds != expected_gds:
+        raise ValueError(f"{gds_dir}: GDS streams differ from project LEF "
+                         f"(missing: {sorted(expected_gds - actual_gds)}, "
+                         f"unexpected: {sorted(actual_gds - expected_gds)})")
     return config, synthesis
 
 
@@ -691,7 +706,7 @@ class Runner:
             shutil.copy(base / spec["cell_lef"], files / f"{leg}.lef")
             if leg == "project":
                 layout = db.Layout()
-                for gds in sorted((inputs / "layout/gds").glob("*.gds")):
+                for gds in sorted((inputs / PROJECT_GDS).glob("*.gds")):
                     layout.read(str(gds))
                 layout.write(str(files / f"{leg}.gds"))
             else:
@@ -778,7 +793,7 @@ def snapshot_inputs(record: Path, config_path: Path = CONFIG) -> None:
             for leg in LEGS:
                 netlist = synthesis["designs"][design]["legs"][leg]["netlist"]
                 paths.append(synthesis_dir / design / leg / netlist)
-        paths.extend(p.relative_to(ROOT) for p in sorted((ROOT / "layout/gds").glob("*.gds")))
+        paths.extend(p.relative_to(ROOT) for p in sorted((ROOT / PROJECT_GDS).glob("*.gds")))
         for path in paths:
             (inputs / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / path, inputs / path)
