@@ -2,6 +2,12 @@
 
 Sections moved byte-for-byte from [WORK_LOG.md](../WORK_LOG.md) by `loom-daemon work-docs archive`.
 
+### 2026-10-30
+
+- **Issue #23** (closed): T1 item 1 (design sources): transistor-level schematics and derived netlists for the 40-cell combinational set on sg13_lv
+- **PR #55**: feat(verification): attest T1 item 1 design sources and declare digital kind
+- **Issue #36** (closed): T1 item 1d: item-1 inventory, klt signoff --attest 1, manifest evidence
+
 ### 2026-10-29
 
 - **PR #8**: ci: validate JSON evidence and graded klt signoff record

@@ -9,6 +9,21 @@ Maintained by the Guide triage role.
 
 ## Entries
 
+### 2026-12-31
+
+- **PR #391**: fix: explain clocked placement growth from missing Liberty buffer areas
+- **PR #389**: Share the klt capability check between setup and layout runners
+- **PR #388**: Use the shared Liberty parser in the mux-tree functional check
+- **PR #387**: Share the rail-based row writer across layout censuses
+- **PR #386**: Share mux study request data before rendering
+- **PR #385**: Refresh the T1 roadmap for the 39-cell layout and NAND resize
+- **Issue #390** (closed): Find why clocked place-and-route fails placement on the project library (DPL-0038) and record the cause
+- **Issue #357** (closed): Share the klt capability check between setup and layout runners
+- **Issue #379** (closed): Use the shared Liberty parser in the mux-tree functional check
+- **Issue #375** (closed): Share the rail-based row writer across layout censuses
+- **Issue #382** (closed): Share mux characterization request data before rendering
+- **Issue #384** (closed): Bring ROADMAP.md up to date: 0008 accepted, upstream channel-track issue closed, 39 of 40 cells on main
+
 ### 2026-12-30
 
 - **PR #378**: flow/benchmark: add seeded-vector switching energy and record the redrawn-LEF comparison
@@ -347,10 +362,4 @@ Maintained by the Guide triage role.
 ### 2026-11-01
 
 - **PR #59**: Bump Repo Skills 0.24.7 -> 0.25.1
-
-### 2026-10-30
-
-- **Issue #23** (closed): T1 item 1 (design sources): transistor-level schematics and derived netlists for the 40-cell combinational set on sg13_lv
-- **PR #55**: feat(verification): attest T1 item 1 design sources and declare digital kind
-- **Issue #36** (closed): T1 item 1d: item-1 inventory, klt signoff --attest 1, manifest evidence
 
