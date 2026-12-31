@@ -84,6 +84,14 @@ class CommittedRecords(unittest.TestCase):
         for record in RECORDS:
             self.assertEqual(routed.check_record(record), [], record.name)
 
+    def test_new_reports_link_the_clocked_placement_diagnosis(self):
+        summary = routed.load(BASELINE / "routed.json")
+        summary["report_version"] = 2
+        report = routed.render(summary)
+        self.assertIn("fullyRebuffer", report)
+        self.assertIn("../../diagnostics/20261231-fa40bce/RECORD.md", report)
+        self.assertNotIn("not established", report)
+
     def copy(self):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)

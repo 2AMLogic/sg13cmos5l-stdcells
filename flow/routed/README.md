@@ -17,9 +17,13 @@ the runner refuses any other version. All runs are single local OpenROAD runs.
 Publication uses a directory rename. If two runs choose the same destination,
 one publishes the complete record and the other exits with an error.
 
-The record to read is [`records/20261228-9e674fe/`](records/20261228-9e674fe/RECORD.md):
-all six runs route, with the clock applied to extracted-wire timing but not
-given to place-and-route (with it, the three `project` runs fail in placement).
+The December 28 comparison routed all six runs with the virtual clock applied
+only to extracted-wire timing. Its three clocked project attempts exceeded the
+available placement area. A replay of the same requests identified the cause.
+The resizer treated buffers as free because their Liberty cells omitted
+`area`. Supplying the three LEF buffer areas let all three designs route with
+the clock. [Routed comparison](records/20261228-9e674fe/RECORD.md) ·
+[Clocked placement diagnosis and replay](diagnostics/20261231-fa40bce/RECORD.md)
 
 [`config.json`](config.json) sets up the next run. Each record's `inputs/` directory
 preserves the configuration, synthesis summary, mapped netlists and project

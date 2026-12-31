@@ -1,0 +1,26 @@
+--- project.lib
++++ project.lib
+@@ -3830,6 +3830,7 @@
+     }
+   }
+   cell (s5l_buf_1) {
++    area : 5.6448;
+     cell_leakage_power : 123.065;
+     leakage_power () {
+       value : 123.065;
+@@ -3938,6 +3939,7 @@
+     }
+   }
+   cell (s5l_buf_2) {
++    area : 11.2896;
+     cell_leakage_power : 183.202;
+     leakage_power () {
+       value : 203.254;
+@@ -4046,6 +4048,7 @@
+     }
+   }
+   cell (s5l_buf_4) {
++    area : 15.5232;
+     cell_leakage_power : 363.615;
+     leakage_power () {
+       value : 403.718;

@@ -87,9 +87,12 @@ row under this heading, numbered or bulleted.
   use TT Liberty from before the NAND resize. [Synthesis and energy record](flow/benchmark/records/20261229-b320b4f/RECORD.md)
 - **Routability and pin access.** All six project and PDK runs routed when
   place-and-route received no clock. Those runs used a virtual clock for
-  extracted-wire timing. With a clock supplied to place-and-route, all three
-  project runs stopped in placement. The cause and access to every pin on
-  the target grid remain open. [Routed comparison](flow/routed/records/20261228-9e674fe/RECORD.md)
+  extracted-wire timing. In clocked placement, OpenROAD assigned zero area
+  cost to buffers because the project Liberty omitted cell `area`. All three
+  clocked project requests routed with just the three buffer areas supplied
+  from LEF. Access to every pin on the target grid remains open.
+  [Routed comparison](flow/routed/records/20261228-9e674fe/RECORD.md) ·
+  [Clocked placement diagnosis](flow/routed/diagnostics/20261231-fa40bce/RECORD.md)
 - **Stretch scope.** The 120-cell combinational set and eight sequential
   cells remain stretch goals. Sequential work waits for T1 on the 40-cell
   set and setup/hold characterization from the origin. [Ratified scope](spec/target-spec.md)
@@ -143,8 +146,7 @@ row under this heading, numbered or bulleted.
    [#87] closed after citing the historical sweep, and [#221] delivers the
    new report only. The [item-5 tracker][#27] has no open child assigned the
    manifest change. [Tracker ownership note](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/27#issuecomment-7256184092)
-3. What explains the clocked placement failures, and should the graded
-   benchmark expand beyond the three current combinational designs? [#30]
+3. Should the graded benchmark expand beyond the three current combinational designs? [#30]
 
 [#24]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/24
 [#25]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/25
