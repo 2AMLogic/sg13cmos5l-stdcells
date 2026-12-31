@@ -241,7 +241,7 @@ class CensusTest(unittest.TestCase):
             report.parent.mkdir()
             report.write_text("earlier evidence\n")
             argv = ["census.py", "--out", str(out), "--cells", "s5l_nand3_1", "--no-controls"]
-            with mock.patch("sys.argv", argv), mock.patch.object(census, "check_toolchain") as toolchain, \
+            with mock.patch("sys.argv", argv), mock.patch.object(census.toolchain_pin, "check") as toolchain, \
                     contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
                 census.main()
             self.assertEqual(error.exception.code, 2)

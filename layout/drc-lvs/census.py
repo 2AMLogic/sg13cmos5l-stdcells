@@ -3,6 +3,7 @@
 import argparse
 import json
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -12,6 +13,9 @@ except ImportError:  # test_census.py imports this file offline for the row plac
     db = None
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "layout"))  # python -I leaves it off the path
+import toolchain_pin  # noqa: E402
+
 # klt records the paths it is given, so these stay relative to the repo root (run.sh cds there).
 HERE = Path("layout/drc-lvs")
 SCRATCH = HERE / ".cache"
@@ -19,16 +23,6 @@ GDS = Path("layout/gds")
 SPICE = Path("design/netlists")
 LAYERS = json.loads((ROOT / "layout/sg13cmos5l-cells.config.json").read_text())["layout"]["layers"]
 DECK = "sg13cmos5l"
-
-
-def check_toolchain():
-    pin = json.loads(Path("layout/toolchain.json").read_text())["klt"]
-    version = subprocess.check_output(["klt", "--version"], text=True).strip()
-    if version != f"klt {pin['version_reported']}":
-        raise SystemExit(f"Found {version}, install {pin['install_spec']} via run.sh")
-    for command in pin["klt_required_commands"]:
-        if subprocess.run(["klt", command, "--help"], check=False, stdout=subprocess.DEVNULL).returncode:
-            raise SystemExit(f"Missing klt {command}, install {pin['install_spec']} via run.sh")
 
 
 def record(path, command, *args):
@@ -154,7 +148,7 @@ def main():
     # Never mix a run into an earlier census: a selected subset would leave the other reports in place.
     if a.out and a.out.exists() and (not a.out.is_dir() or any(a.out.iterdir())):
         parser.error(f"--out {a.out} is not an empty directory")
-    check_toolchain()
+    toolchain_pin.check("via run.sh")
     SCRATCH.mkdir(exist_ok=True)
     output = a.out or Path(tempfile.mkdtemp(prefix="current-", dir=SCRATCH))
     print(f"Current census output: {output}", flush=True)

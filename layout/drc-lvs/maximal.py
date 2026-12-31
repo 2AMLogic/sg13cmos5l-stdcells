@@ -5,7 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 from census import DECK as CURATED_DECK
-from census import GDS, HERE, LAYERS, SCRATCH, check_toolchain, db, record, row39, write_gds, write_row
+from census import GDS, HERE, LAYERS, SCRATCH, db, record, row39, toolchain_pin, write_gds, write_row
 
 PDK = json.loads(Path("sim/pdk.json").read_text())
 DECK = Path("pdks/ihp-open-pdk") / PDK["variant"] / "libs.tech/klayout/tech/drc/rule_decks/sg13cmos5l_maximal.drc"
@@ -83,7 +83,7 @@ def write_summary(cells, row, broken, curated):
 
 
 def main():
-    check_toolchain()
+    toolchain_pin.check("via run.sh")
     CACHE.mkdir(parents=True, exist_ok=True)
     first = (HERE / "cells.txt").read_text().splitlines()
     added = (HERE / "added.txt").read_text().splitlines()
