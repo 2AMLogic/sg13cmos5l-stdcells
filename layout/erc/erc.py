@@ -11,7 +11,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-sys.path.append(str(Path(__file__).resolve().parents[1]))  # python -I leaves layout/ off the path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # python -I leaves layout/ off the path
+import toolchain_pin  # noqa: E402
 from census_row import GDS, LAYERS, db, write_gds, write_row  # noqa: E402
 
 HERE = Path("layout/erc")
@@ -27,16 +28,6 @@ LVS_REQUEST = {
     "reference": {"netlist": "", "form": "subckt-call", "deck": DECK},
     "options": {"combine_devices": True},
 }
-
-
-def check_toolchain():
-    pin = json.loads(Path("layout/toolchain.json").read_text())["klt"]
-    version = subprocess.check_output(["klt", "--version"], text=True).strip()
-    if version != f"klt {pin['version_reported']}":
-        raise SystemExit(f"Found {version}, install {pin['install_spec']} via run.sh")
-    for command in [*pin["klt_required_commands"], "extract"]:
-        if subprocess.run(["klt", command, "--help"], check=False, stdout=subprocess.DEVNULL).returncode:
-            raise SystemExit(f"Missing klt {command}, install {pin['install_spec']} via run.sh")
 
 
 def run(command, *args, cwd=None):
@@ -211,7 +202,7 @@ def generate(output, scratch):
 
 
 def main():
-    check_toolchain()
+    toolchain_pin.check("via run.sh", extra=("extract",))
     baseline = [HERE / "row.json", *(HERE / "cells").glob("*.json"), *(HERE / "controls").rglob("*.json")]
     expected = {path.relative_to(HERE): path for path in baseline}
     redraw = HERE / "output-stage"

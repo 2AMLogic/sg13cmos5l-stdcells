@@ -191,5 +191,13 @@ PY
     show_log "$mark"
 done
 
+# The version and capability check setup-env.sh ends its klt install with
+# (layout/toolchain_pin.py, shared with the layout/ runners), against a fake klt.
+python3 -I "$ROOT/layout/tests/test_toolchain_pin.py" >"$tmp/log" 2>&1
+rc=$?
+mark=$fail
+check "the shared klt preflight refuses a bad klt or pin" "$rc" "0"
+show_log "$mark"
+
 kill "$server" 2>/dev/null; server=""
 exit $fail

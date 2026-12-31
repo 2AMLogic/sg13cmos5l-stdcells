@@ -199,10 +199,9 @@ if ! klt_at_pin; then
     uv venv --quiet --clear "$VENV"
     uv pip install --quiet --python "$VENV/bin/python" "$KLT_SPEC"
 fi
-klt_at_pin || die "klt in $VENV reports '$("$VENV/bin/klt" --version 2>&1)', not the pinned klt $KLT_VERSION"
-for c in $(python3 -I -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))["klt"]["klt_required_commands"]))' "$ROOT/layout/toolchain.json"); do
-    "$VENV/bin/klt" "$c" --help >/dev/null 2>&1 || die "klt lacks required command: $c"
-done
+python3 -I "$ROOT/layout/toolchain_pin.py" --klt "$VENV/bin/klt" \
+    --hint "into $VENV (delete it and re-run scripts/setup-env.sh)" \
+    || die "klt in $VENV does not satisfy layout/toolchain.json"
 log "klt: $("$VENV/bin/klt" --version)"
 
 # 7. Environment file to source.
