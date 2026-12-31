@@ -7,15 +7,15 @@ extraction reports to the published records for the redrawn streams.
 import hashlib
 import json
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
-from klayout import db
+sys.path.append(str(Path(__file__).resolve().parents[1]))  # python -I leaves layout/ off the path
+from census_row import GDS, LAYERS, db, write_gds, write_row  # noqa: E402
 
 HERE = Path("layout/erc")
-GDS = Path("layout/gds")
 SPEC = HERE / "sg13cmos5l-supply.json"
-LAYERS = json.loads(Path("layout/sg13cmos5l-cells.config.json").read_text())["layout"]["layers"]
 DECK = "sg13cmos5l"
 # The row control asserts the substrate continues this far beyond the row.
 MARGIN_UM = 1.0
@@ -61,13 +61,6 @@ def erc(layout, top, spec, output, cwd=None):
     record("erc", output, str(layout), str(spec), "--top", top, *ERC_FLAGS, cwd=cwd)
 
 
-def write_gds(layout, path):
-    # The reports hash the entire stream, including any GDS timestamps.
-    options = db.SaveLayoutOptions()
-    options.gds2_write_timestamps = False
-    layout.write(str(path), options)
-
-
 def write_spec(path, comment, edit):
     spec = json.loads(SPEC.read_text())
     spec["_comment"] = comment
@@ -79,24 +72,6 @@ def read_cell(name):
     layout = db.Layout()
     layout.read(str(GDS / f"{name}.gds"))
     return layout, layout.top_cell()
-
-
-def build_row(names, scratch):
-    layout = db.Layout()
-    row = layout.create_cell("row")
-    x = 0
-    offsets = {}
-    for name in names:
-        layout.read(str(GDS / f"{name}.gds"))
-        cell = layout.cell(name)
-        # The rails span [0, W]. Well overhang makes the full bbox too wide.
-        rails = cell.bbox_per_layer(layout.layer(*LAYERS["metal1"]))
-        row.insert(db.CellInstArray(cell.cell_index(), db.Trans(x, 0)))
-        offsets[name] = (x, x + rails.width())
-        x += rails.width()
-    path = scratch / "row.gds"
-    write_gds(layout, path)
-    return path, offsets
 
 
 def no_well_tap(scratch, controls):
@@ -223,8 +198,11 @@ def generate(output, scratch):
     names = (HERE / "cells.txt").read_text().splitlines()
     for name in names:
         erc(GDS / f"{name}.gds", name, SPEC, output / f"cells/{name}.json")
-    row_path, offsets = build_row(names, scratch)
-    erc(row_path, "row", SPEC, output / "row.json")
+    row_path = scratch / "row.gds"
+    top, slots = write_row([(name, False) for name in names], row_path)
+    # Each cell is placed once, so its name identifies its slot.
+    offsets = {name: (left, right) for name, left, right in slots}
+    erc(row_path, top, SPEC, output / "row.json")
     no_well_tap(scratch, controls)
     cut_vdd(scratch, controls)
     row_controls(row_path, scratch, controls)
