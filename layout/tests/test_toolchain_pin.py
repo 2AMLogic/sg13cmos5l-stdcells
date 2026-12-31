@@ -71,6 +71,13 @@ class ToolchainPinTest(unittest.TestCase):
                 self.write_pin(pin)
                 self.assert_refused("klt_required_commands")
 
+    def test_pin_with_an_option_for_a_command(self):
+        # The fake klt exits 0 for `--lvs --help`, as the real one does.
+        pin = json.loads(json.dumps(PIN))
+        pin["klt"]["klt_required_commands"] = ["drc", "erc", "--lvs"]
+        self.write_pin(pin)
+        self.assert_refused("entry '--lvs' is an option")
+
     def run_layout_script(self, script, *args):
         # The runners check the klt on PATH, under the same -I as run.sh.
         env = dict(os.environ, PATH=f"{self.tmp}{os.pathsep}{os.environ['PATH']}")

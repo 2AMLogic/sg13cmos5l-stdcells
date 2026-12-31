@@ -27,6 +27,10 @@ def check(hint, klt="klt", extra=()):
         raise SystemExit(f"Cannot read the klt pin from {PIN}: {type(error).__name__}: {error}")
     if not (isinstance(commands, list) and commands and all(isinstance(c, str) and c for c in commands)):
         raise SystemExit(f"{PIN}: klt.klt_required_commands must be a non-empty list of command names")
+    # `klt --lvs --help` prints the top-level usage and exits 0, so an option would pass the probe.
+    for command in commands:
+        if command.startswith("-"):
+            raise SystemExit(f"{PIN}: klt.klt_required_commands entry {command!r} is an option, not a command name")
     fix = f"install {spec} {hint}"
 
     def run(*args):
