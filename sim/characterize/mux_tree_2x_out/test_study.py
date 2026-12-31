@@ -67,6 +67,16 @@ class FunctionalTest(unittest.TestCase):
         bad[0] = 0.6
         self.assertEqual(len(functional.evaluate(bad, 1.2, expect)["mismatches"]), 1)
 
+    def test_rejects_an_expression_the_catalog_grammar_rejects(self):
+        for expr in ("A0 + A1 ^ S0", "A0 + BAD"):
+            with self.subTest(expr=expr), tempfile.TemporaryDirectory() as tmp:
+                root = pathlib.Path(tmp)
+                (root / "design").mkdir()
+                (root / "design" / "cells.json").write_text(json.dumps({"cells": [{
+                    "name": "s5l_mux4_1", "inputs": functional.base.INPUTS, "outputs": {"X": expr}}]}))
+                with mock.patch.object(functional.base, "ROOT", root), self.assertRaises(ValueError):
+                    functional.base.function()
+
 
 class PdkMarkerTest(unittest.TestCase):
     def test_reads_either_install_layout(self):
