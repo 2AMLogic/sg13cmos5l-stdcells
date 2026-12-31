@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "error": {
+    "command": "place-and-route",
+    "message": "openroad 'place' stage failed: [ERROR DPL-0038] Utilization greater than 100%, impossible to legalize -- openroad invocation: {\"argv\": [\"openroad\", \"-no_init\", \"-exit\", \"-threads\", \"1\", \"-metrics\", \"<external>\", \"<external>\"], \"container_id\": null, \"directory\": {\"path\": null, \"scope\": \"external\"}, \"env_overrides\": {\"KLT_OPENROAD_CIDFILE\": \"<external>\", \"KLT_OPENROAD_INVOCATION_ID\": \"692efbe88f1a43258e1b6e827e045603\"}, \"invocation_id\": \"692efbe88f1a43258e1b6e827e045603\", \"metadata_path\": {\"path\": null, \"scope\": \"external\"}, \"metrics_path\": {\"path\": null, \"scope\": \"external\"}, \"outcome\": \"exited\", \"retention_errors\": [], \"returncode\": 1, \"script_name\": \"pnr_ctrl_place.tcl\", \"script_path\": {\"path\": null, \"scope\": \"external\"}, \"script_sha256\": \"5e84178376212980b6775e2f86692b05f0bae2c896ee3fd5eba03eebe23d4cfa\", \"stderr_path\": {\"path\": null, \"scope\": \"external\"}, \"stdout_path\": {\"path\": null, \"scope\": \"external\"}}"
+  }
+}

@@ -390,6 +390,16 @@ def render(b: dict) -> str:
     if failures:
         lines += ["", "Exact messages of the failed runs:", ""]
         lines += [f"- `{d}` / `{leg}`: `{message}`" for d, leg, message in failures]
+    if b.get("report_version", 1) >= 2:
+        lines += ["",
+                  "In the December 28 project runs, timing-driven placement's `fullyRebuffer` pass",
+                  "assigned zero area cost to buffers because their Liberty cells omitted `area`.",
+                  "Supplying their LEF areas eliminated the placement growth on all three designs.",
+                  "[Clocked placement diagnosis](../../diagnostics/20261231-fa40bce/RECORD.md)",
+                  "",
+                  "The comparison runs below apply the virtual clock during extracted-wire timing only."]
+    elif failures:
+        # Reproduce the original Markdown from the December 28 record.
         lines += ["",
                   "These stop in placement, before routing, so they name no cell pin. The stage logs",
                   "(`<design>/<leg>/clocked_attempt/par.log`) show buffers inserted by the timing-driven placement",
@@ -672,7 +682,7 @@ def build(record: Path, work: Path, config_path: Path = CONFIG) -> None:
 
     openroad = subprocess.run(["openroad", "-version"], capture_output=True, text=True, check=True).stdout.split()
     summary = {
-        "schema_version": 1, "kind": "routed-comparison", "status": "preliminary",
+        "schema_version": 1, "report_version": 2, "kind": "routed-comparison", "status": "preliminary",
         "tools": {"klt": pinned, "openroad": "openroad " + openroad[0]},
         "pdk_commit": pdk_commit,
         "pdk_files": {path: sha256(runner.pdk / path) for path in [
