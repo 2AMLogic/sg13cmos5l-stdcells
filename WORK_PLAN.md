@@ -4,7 +4,7 @@ Roadmap generated from GitHub label state by the Guide triage role.
 Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-30T05:37:56Z (snapshot; compare against live labels)_
+_Generated: 2026-12-31T11:00:28Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -70,11 +70,7 @@ Issues carrying `loom:curated`.
 
 ## Proposed (Architect / Hermit)
 
-- **#357**: Share the klt capability check between setup and layout runners *(hermit)*
-- **#371**: Share one vendored netlist module between the layout and netlist generators *(hermit)*
-- **#375**: Share the rail-based row writer across layout censuses *(hermit)*
-- **#379**: Use the shared Liberty parser in the mux-tree functional check *(hermit)*
-- **#382**: Share mux characterization request data before rendering *(hermit)*
+- **#371**: Share one vendored netlist module between the layout and netlist generators *(hermit)* *(held)*
 
 ## Epics
 
@@ -93,6 +89,6 @@ _None._
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
 | Curated | 5 |
-| Architect / Hermit proposals | 5 |
+| Architect / Hermit proposals | 1 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
