@@ -1,0 +1,20 @@
+OpenROAD 26Q3-1510-g6cb3f2b704 
+Features included (+) or not (-): +GPU +GUI +Python
+This program is licensed under the BSD-3 license. See the LICENSE file for details.
+Components of this program may be licensed under more restrictive licenses which must be honored.
+[WARNING ORD-2056] The following 1 liberty cell(s) do not have LEF masters and will be marked as dont-use:
+  s5l_mux4_1
+[INFO RCX-0431] Defined process_corner X with ext_model_index 0
+[INFO RCX-0029] Defined extraction corner X
+[WARNING RCX-0514] The ext_model_file option is deprecated. Use set_extraction_rules_file command instead.
+[INFO RCX-0435] Reading extraction model file $SCRATCH/ihp-sg13cmos5l/files/rcx.rules ...
+[INFO RCX-0436] RC segment generation mult8x8 (max_merge_res 50.0) ...
+[INFO RCX-0040] Final 1512 rc segments
+[INFO RCX-0439] Coupling Cap extraction mult8x8 ...
+[INFO RCX-0440] Coupling threshhold is 0.1000 fF, coupling capacitance less than 0.1000 fF will be grounded.
+[INFO RCX-0442] 51% of 2498 wires extracted
+[INFO RCX-0442] 100% of 2498 wires extracted
+[INFO RCX-0045] Extract 374 nets, 1888 rsegs, 1888 caps, 2529 ccs
+[INFO RCX-0443] 376 nets finished
+
+KLT_EXIT 0

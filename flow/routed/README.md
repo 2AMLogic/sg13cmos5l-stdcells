@@ -1,72 +1,80 @@
-# Routed comparison (preliminary)
+# Routed comparison (preliminary, simulated)
 
-Places and routes `add16`, `mult8x8` and `ctrl` with this library and with the
-PDK cells on the same catalog functions (`project`, `pdk_restricted`), starting
-from the mapped netlists of the committed
-[synthesis record](../benchmark/README.md) (issue #362). It grades no spec row;
-issue #30 owns the graded comparison.
+The project library and the restricted PDK library implement the same three
+combinational designs. Both start from the mapped netlists of the
+[December 29 synthesis record](../benchmark/records/20261229-b320b4f/RECORD.md).
+Issue #30 owns the graded benchmark.
 
-```
-scripts/setup-env.sh && source .cache/env.sh
-.venv/bin/python -I flow/routed/run_routed.py --record flow/routed/records/<date>-<sha>
-python3 -I flow/routed/run_routed.py --record flow/routed/records/<date>-<sha> --check
-```
+All six December 31 runs routed with the 10 ns virtual clock and 2 ns input
+and output delays. Each had zero router violations, zero unwired
+multi-terminal signal nets in the DEF and only allowed cells. Pin connectivity
+is `unchecked` on both legs. The redrawn NAND geometry supplies the placement
+areas, while the TT timing and power tables for `s5l_nand3_1`, `s5l_nand3b_1`
+and `s5l_nand4_1` predate their output PMOS resize.
+[Clocked routed record](records/20261231-8d1ba95/RECORD.md)
 
-A fresh run needs `openroad` on PATH; place-and-route is the pinned `klt`, and
-the runner refuses any other version. All runs are single local OpenROAD runs.
-Publication uses a directory rename. If two runs choose the same destination,
-one publishes the complete record and the other exits with an error.
+| Design | Routed instance area, project / PDK | Project delay (ns) | PDK delay (ns) | Extracted-wire delay, project / PDK |
+|---|---:|---:|---:|---:|
+| add16 | 2.0619× | 1.754 | 2.539 | 0.6908× |
+| mult8x8 | 2.2617× | 1.838 | 2.877 | 0.6389× |
+| ctrl | 2.0741× | 0.609 | 0.896 | 0.6797× |
 
-The December 28 comparison routed all six runs with the virtual clock applied
-only to extracted-wire timing. Its three clocked project attempts exceeded the
-available placement area. A replay of the same requests identified the cause.
-The resizer treated buffers as free because their Liberty cells omitted
-`area`. Supplying the three LEF buffer areas let all three designs route with
-the clock. [Routed comparison](records/20261228-9e674fe/RECORD.md) ·
-[Clocked placement diagnosis and replay](diagnostics/20261231-fa40bce/RECORD.md)
+The December 28 comparison applied the virtual clock only during extracted-wire
+timing. When placement received the clock, the three project runs failed
+legalization. OpenROAD's rebuffering pass assigned zero area cost to buffers
+whose Liberty cells omitted `area`. A replay with the three buffer footprints
+supplied routed all three designs on the earlier geometry.
+[December 28 comparison](records/20261228-9e674fe/RECORD.md) ·
+[Placement diagnosis](diagnostics/20261231-fa40bce/RECORD.md)
 
-[`config.json`](config.json) sets up the next run. Each record's `inputs/` directory
-preserves the configuration, synthesis summary, mapped netlists and project
-views at their original paths. `--check` uses this snapshot and the saved tool
-outputs. It verifies the requests against the configuration and synthesis
-allowlists and re-derives the figures without a PDK or a tool installation.
+## Reproduce
 
-By default, a fresh run takes its mapped netlists, Liberty, LEF and all
-39 GDS files from the December 28 record named by `input_record`. The
-runner checks the complete input snapshot against that record's digest
-map before applying the new run's configuration. This reproduces routing
-with the original NAND geometry.
-
-To route the redrawn cells, generate a synthesis record with the working
-tree's LEF, then select it in a copy of the routed configuration. Use new,
-repository-relative record paths for each run.
+A fresh run uses local OpenROAD (the recorded build is
+`26Q3-1510-g6cb3f2b704`), the pinned klt and the pinned PDK. Add OpenROAD
+to `PATH`, then run from the repository root with a new record directory.
 
 ```bash
-synth=flow/benchmark/records/redrawn-synthesis
-python3 -I flow/benchmark/run_benchmark.py --record "$synth"
-mkdir -p flow/build
-jq --arg record "$synth" 'del(.input_record) | .synthesis_record = $record' \
-    flow/routed/config.json > flow/build/routed-current.json
-.venv/bin/python -I flow/routed/run_routed.py --config flow/build/routed-current.json \
-    --record flow/routed/records/redrawn-routed
+scripts/setup-env.sh && source .cache/env.sh
+.venv/bin/python -I flow/routed/run_routed.py --record flow/routed/records/<date>-<sha>
 ```
 
-With `input_record` omitted, the runner stages the working tree's project
-views and checks the LEF, Liberty and mapped netlist hashes against the
-selected synthesis record before starting OpenROAD.
+The [default configuration](config.json) selects the redrawn LEF, the
+39 GDS files and the characterized project TT Liberty from the working tree.
+The runner archives those files and the mapped netlists under `inputs/` and
+verifies the LEF, original Liberty and netlist digests against synthesis.
+For clocked comparisons it writes the project routing and timing Liberty to
+`staged/project.lib`. Each cell with a LEF macro gets its `SIZE` width ×
+height in µm². MUX4 is excluded because it has no LEF macro. The restricted
+PDK leg uses its original Liberty.
 
-Each run directory holds the request, klt's report, the as-routed netlist and
-DEF, the router's violation report, the scripts and their logs. The runner
-counts multi-terminal signal nets without a wire in the DEF. klt reports pin
-connectivity separately. `clocked_attempt/` holds the request run with the clock.
+Each run saves the place-and-route request, klt response, routed DEF and
+netlist, router violation report, extraction and timing scripts and tool logs.
+The DEF census counts multi-terminal signal nets without a wire. klt reports
+pin connectivity separately. Successful OpenRCX extraction produces a SPEF
+for STA on the routed netlist. A failed extraction or STA leaves the delay
+and its ratio missing and retains the diagnostic.
 
-Successful extraction adds a SPEF and starts STA. New extraction and STA logs
-end with `KLT_EXIT` and the process exit code. If either stage fails, the record
-keeps the routing figures and the diagnostic and marks the extracted-wire
-delay and its ratio as missing.
+The pinned klt enables timing-driven placement when the clock is present.
+Its built-in `post_route_spef` option lacks an extraction deck for these
+libraries, so the runner calls OpenRCX with the PDK's rules.
+[Placement option](https://github.com/2AMLogic/klayout-tools/issues/11833) ·
+[Extraction deck selection](https://github.com/2AMLogic/klayout-tools/issues/11834)
 
-Tool gaps met here: there is no way to keep the clock constraints while turning
-timing-driven placement off
-([klayout-tools#11833](https://github.com/2AMLogic/klayout-tools/issues/11833)),
-and `post_route_spef` cannot name an extract deck for this library
-([klayout-tools#11834](https://github.com/2AMLogic/klayout-tools/issues/11834)).
+## Check the records offline
+
+```bash
+python3 -I flow/routed/run_routed.py --record flow/routed/records/20261231-8d1ba95 --check
+python3 -I flow/routed/run_routed.py --record flow/routed/records/20261228-9e674fe --check
+```
+
+Each check uses the record's saved configuration. It verifies file digests,
+reconstructs the clocked project's staged Liberty from the archived original
+and LEF, checks the tool deck and netlist digests for each successful request,
+and derives the comparison from the saved outputs. Python's standard library
+is sufficient.
+
+For a rerun against an archived input set, set `input_record` to the previous
+record path in a copy of its saved configuration and pass it with `--config`.
+The runner verifies the complete snapshot before applying those settings.
+New records publish by directory rename and a second writer to the same
+destination exits with an error.

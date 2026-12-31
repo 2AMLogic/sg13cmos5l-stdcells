@@ -19,6 +19,7 @@ routed = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(routed)
 RECORDS = sorted((HERE / "records").iterdir())
 BASELINE = HERE / "records/20261228-9e674fe"
+CLOCKED = HERE / "records/20261231-8d1ba95"
 
 
 class Derivation(unittest.TestCase):
@@ -38,7 +39,7 @@ class Derivation(unittest.TestCase):
             lib.write_bytes(original)
             lef.write_text("SITE test\n  SIZE 100 BY 100 ;\nEND test\n"
                            "MACRO A\n  SIZE 0.420 BY 3.360 ;\nEND A\n"
-                           "MACRO B\n  SIZE 0.840 BY 3.360 ;\nEND B\n")
+                           "MACRO B\n  SIZE .840 BY 336e-2 ;\nEND B\n")
             expected = original.replace(b"cell (A) {", b"cell (A) {\n    area : 1.4112;").replace(b"0.5;", b"2.8224;")
             for _ in range(2):
                 self.assertEqual(routed.liberty_with_areas(lib, lef, {"A", "B"}), expected)
@@ -134,6 +135,12 @@ class CommittedRecords(unittest.TestCase):
         record = Path(scratch.name) / "record"
         shutil.copytree(source, record)
         return record
+
+    def replace_artifact(self, record, path, data):
+        (record / path).write_bytes(data)
+        summary = routed.load(record / "routed.json")
+        summary["artifacts"][path] = routed.sha256(record / path)
+        (record / "routed.json").write_text(json.dumps(summary))
 
     def test_default_run_archives_the_redrawn_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -254,6 +261,62 @@ class CommittedRecords(unittest.TestCase):
         summary["artifacts"][path] = routed.sha256(record / path)
         (record / "routed.json").write_text(json.dumps(summary))
         self.assertIn("request.json differs from the archived inputs", routed.check_record(record)[0])
+
+    def test_clocked_comparisons_use_both_constraints_and_routed_outputs(self):
+        summary = routed.derive(CLOCKED)
+        for design in ("ctrl", "add16", "mult8x8"):
+            for leg in routed.LEGS:
+                with self.subTest(design=design, leg=leg):
+                    base = CLOCKED / design / leg
+                    self.assertEqual(routed.load(base / "request.json")["constraints"],
+                                     {"clock_period_ns": 10, "input_delay_ns": 2, "output_delay_ns": 2})
+                    run = summary["runs"][design][leg]
+                    self.assertEqual(run["status"], "routed")
+                    self.assertEqual(run["drc_violations"], 0)
+                    self.assertEqual(run["unrouted_nets"], 0)
+                    self.assertGreater(run["signal_nets"], 0)
+                    self.assertEqual(run["cells_outside_allowed_set"], [])
+                    self.assertEqual(run["pin_connectivity"], "unchecked")
+                    self.assertGreater(run["delay_ns"], 0)
+                    self.assertFalse((base / "clocked_attempt").exists())
+
+    def test_rehashed_area_still_has_to_match_the_lef(self):
+        record = self.copy(CLOCKED)
+        path = routed.STAGED_LIBERTY
+        staged = record / path
+        self.replace_artifact(record, path, staged.read_bytes().replace(b"area : 5.6448;", b"area : 0;", 1))
+        self.assertIn("differs from the archived Liberty with LEF areas", routed.check_record(record)[0])
+
+    def test_rehashed_extraction_must_read_the_clocked_routed_database(self):
+        record = self.copy(CLOCKED)
+        path = "add16/project/extract.tcl"
+        script = (record / path).read_bytes().replace(b"add16_route.odb", b"add16_place.odb")
+        self.replace_artifact(record, path, script)
+        self.assertIn("extract.tcl differs from the routed inputs", routed.check_record(record)[0])
+
+    def test_rehashed_original_must_still_match_synthesis(self):
+        record = self.copy(CLOCKED)
+        summary = routed.load(record / "routed.json")
+        path = summary["config"]["legs"]["project"]["liberty"]
+        original = record / "inputs" / path
+        original.write_bytes((record / routed.STAGED_LIBERTY).read_bytes())
+        summary["inputs"][path] = routed.sha256(original)
+        (record / "routed.json").write_text(json.dumps(summary))
+        self.assertIn("differs from the synthesis record", routed.check_record(record)[0])
+
+    def test_successful_responses_must_name_the_liberty_for_their_leg(self):
+        for leg in routed.LEGS:
+            with self.subTest(leg=leg):
+                record = self.copy(CLOCKED)
+                summary = routed.load(record / "routed.json")
+                path = f"add16/{leg}/response.json"
+                response = routed.load(record / path)
+                # Both checksums are valid archived decks, but wrong for this leg.
+                wrong = (summary["inputs"][summary["config"]["legs"]["project"]["liberty"]]
+                         if leg == "project" else summary["artifacts"][routed.STAGED_LIBERTY])
+                response["provenance"]["deck"]["content_hash"] = "sha256:" + wrong
+                self.replace_artifact(record, path, json.dumps(response).encode())
+                self.assertIn("tool deck differs from the routing Liberty", routed.check_record(record)[0])
 
     def test_rehashed_sta_script_must_match_archived_constraints(self):
         record = self.copy()

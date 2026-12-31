@@ -50,6 +50,7 @@ def lef_areas(lef: Path) -> dict:
     """Read the single SIZE of each project MACRO (the SITE also has a SIZE)."""
     areas = {}
     name = None
+    length = r"(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
     for line in lef.read_text().splitlines():
         words = line.partition("#")[0].strip().split()
         if words[:1] == ["MACRO"]:
@@ -57,7 +58,7 @@ def lef_areas(lef: Path) -> dict:
                 raise ValueError(f"{lef}: invalid or duplicate MACRO {words}")
             name, area = words[1], None
         elif name and words[:1] == ["SIZE"]:
-            size = re.fullmatch(r"SIZE\s+(\d+(?:\.\d+)?)\s+BY\s+(\d+(?:\.\d+)?)\s*;", " ".join(words))
+            size = re.fullmatch(rf"SIZE\s+(\+?{length})\s+BY\s+(\+?{length})\s*;", " ".join(words))
             if not size or area is not None:
                 raise ValueError(f"{lef}: invalid or duplicate SIZE for {name}")
             area = Decimal(size[1]) * Decimal(size[2])
@@ -76,13 +77,18 @@ def liberty_with_areas(liberty: Path, lef: Path, eligible: set) -> bytes:
     areas = lef_areas(lef)
     source = liberty.read_bytes()
     # Skip comments and strings, which may themselves contain braces or keywords.
-    tokens = (rb'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|'
-              rb'\bcell\s*\(\s*"?(\w+)"?\s*\)\s*\{|\barea\s*:\s*([^;\s]+)\s*;|[{}]')
+    tokens = re.compile(rb'''
+        /\* .*? \*/ | // [^\n]* | "(?:\\.|[^"\\])*"
+        | \bcell \s* \( \s* "? (?P<cell>\w+) "? \s* \) \s* \{
+        | \barea \s* : \s* (?P<area>[^\s;]+) \s* ;
+        | (?P<unparsed_area>\barea \s* :)
+        | [{}]
+    ''', re.S | re.X)
     seen, edits = set(), []
     depth, name = 0, None
-    for token in re.finditer(tokens, source, re.S):
-        if token[1]:
-            name = token[1].decode()
+    for token in tokens.finditer(source):
+        if token["cell"]:
+            name = token["cell"].decode()
             if name in seen:
                 raise ValueError(f"{liberty}: duplicate cell {name}")
             seen.add(name)
@@ -96,11 +102,15 @@ def liberty_with_areas(liberty: Path, lef: Path, eligible: set) -> bytes:
                     edits.append((insert_at, insert_at, f"\n    area : {areas[name]};".encode()))
                 name = None
             depth -= 1
-        elif token[2] and name in areas and depth == cell_depth:
+        elif token["area"] and name in areas and depth == cell_depth:
             if has_area:
                 raise ValueError(f"{liberty}: duplicate area for {name}")
-            edits.append((*token.span(2), areas[name].encode()))
+            edits.append((*token.span("area"), areas[name].encode()))
             has_area = True
+        elif token["unparsed_area"] and name in areas and depth == cell_depth:
+            raise ValueError(f"{liberty}: unreadable cell area for {name}")
+    if depth or name:
+        raise ValueError(f"{liberty}: unclosed group")
     missing = eligible - (areas.keys() & seen)
     if missing:
         raise ValueError(f"eligible cells missing from LEF or Liberty: {sorted(missing)}")
@@ -166,6 +176,15 @@ def stage_error(log: str, stage: str) -> str | None:
     if exit_code and exit_code[1] != "0":
         return f"{stage} exited {exit_code[1]}\n{diagnostic}"
     return diagnostic if error else None
+
+
+def extract_script(files: Path, work: Path, design: str, leg: str) -> str:
+    return f"""read_liberty {files}/{leg}.lib
+read_db {work}/out/{design}_route.odb
+define_process_corner -ext_model_index 0 X
+extract_parasitics -ext_model_file {files}/rcx.rules
+write_spef {work}/{design}.spef
+"""
 
 
 def sta_script(files: Path, work: Path, design: str, leg: str, k: dict) -> str:
@@ -384,10 +403,13 @@ def derive(record: Path) -> dict:
                 validate_request(attempt, clock_request, source, deck_sha)
                 attempts.setdefault(design, {})[leg] = derive_attempt(attempt)
             runs[design][leg] = derive_run(base, design, allowed[design][leg], areas[leg], config["constraints"])
-            if (base / "sta.tcl").is_file():
-                scratch = Path("$SCRATCH")
-                script = sta_script(scratch / "ihp-sg13cmos5l/files", scratch / f"{design}-{leg}",
-                                    design, leg, config["constraints"])
+            files = Path("$SCRATCH/ihp-sg13cmos5l/files")
+            work = Path("$SCRATCH") / f"{design}-{leg}"
+            if clocked and runs[design][leg]["status"] == "routed":
+                if (base / "extract.tcl").read_text() != extract_script(files, work, design, leg):
+                    raise ValueError(f"{base}/extract.tcl differs from the routed inputs")
+            if (base / "sta.log").is_file() or (base / "sta.tcl").is_file():
+                script = sta_script(files, work, design, leg, config["constraints"])
                 if (base / "sta.tcl").read_text() != script:
                     raise ValueError(f"{base}/sta.tcl differs from the archived settings")
             if design == config["designs"][0]:
@@ -718,12 +740,7 @@ class Runner:
         files, k = self.root / "files", self.config["constraints"]
         for name in (f"{design}.v", f"{design}.def", f"{design}_route_drc.rpt"):
             (save / name).write_text(self.clean((work / "out" / name).read_text()))
-        extracted = self.openroad(work, save, "extract", f"""read_liberty {files}/{leg}.lib
-read_db {work}/out/{design}_route.odb
-define_process_corner -ext_model_index 0 X
-extract_parasitics -ext_model_file {files}/rcx.rules
-write_spef {work}/{design}.spef
-""")
+        extracted = self.openroad(work, save, "extract", extract_script(files, work, design, leg))
         spef = work / f"{design}.spef"
         if not extracted or not spef.is_file():
             return
