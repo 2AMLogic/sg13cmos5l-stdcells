@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -21,6 +22,41 @@ BASELINE = HERE / "records/20261228-9e674fe"
 
 
 class Derivation(unittest.TestCase):
+    def test_staging_changes_only_direct_cell_areas(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lib, lef = Path(tmp) / "tt.lib", Path(tmp) / "cells.lef"
+            original = b'''library (test) {
+  /* cell (fake) { area : 7; } */
+  cell (A) {
+    comment : "area : 8; }";
+    pin (Y) { area : 9; }
+  }
+  cell ("B") { area : 0.5; }
+  cell (MUX4) { pin (Y) { function : "A"; } }
+}
+'''
+            lib.write_bytes(original)
+            lef.write_text("SITE test\n  SIZE 100 BY 100 ;\nEND test\n"
+                           "MACRO A\n  SIZE 0.420 BY 3.360 ;\nEND A\n"
+                           "MACRO B\n  SIZE 0.840 BY 3.360 ;\nEND B\n")
+            expected = original.replace(b"cell (A) {", b"cell (A) {\n    area : 1.4112;").replace(b"0.5;", b"2.8224;")
+            for _ in range(2):
+                self.assertEqual(routed.liberty_with_areas(lib, lef, {"A", "B"}), expected)
+            self.assertEqual(lib.read_bytes(), original)
+            lib.write_bytes(expected)
+            self.assertEqual(routed.liberty_with_areas(lib, lef, {"A", "B"}), expected)
+
+    def test_missing_or_invalid_eligible_footprint_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lib, lef = Path(tmp) / "tt.lib", Path(tmp) / "cells.lef"
+            lib.write_text("library (test) { cell (A) {} }")
+            for macro in ("", "MACRO A\nEND A", "MACRO A\nSIZE 1 BY 0 ;\nEND A",
+                          "MACRO A\nSIZE -1 BY 2 ;\nEND A", "MACRO A\nSIZE NaN BY 1 ;\nEND A",
+                          "MACRO A\nSIZE 1 BY 2 ;\nSIZE 2 BY 1 ;\nEND A"):
+                with self.subTest(macro=macro), self.assertRaises(ValueError):
+                    lef.write_text(macro)
+                    routed.liberty_with_areas(lib, lef, {"A"})
+
     def test_census_counts_cells_and_ignores_declarations(self):
         netlist = """module top (a, \\y[0] );
  input a;
@@ -92,23 +128,48 @@ class CommittedRecords(unittest.TestCase):
         self.assertIn("../../diagnostics/20261231-fa40bce/RECORD.md", report)
         self.assertNotIn("not established", report)
 
-    def copy(self):
+    def copy(self, source=BASELINE):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         record = Path(scratch.name) / "record"
-        shutil.copytree(BASELINE, record)
+        shutil.copytree(source, record)
         return record
 
-    def test_default_run_stages_the_complete_pre_redraw_inputs(self):
+    def test_default_run_archives_the_redrawn_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             record = Path(tmp) / "new"
             routed.snapshot_inputs(record, routed.CONFIG)
             inputs = record / "inputs"
-            config, _ = routed.read_inputs(inputs)
+            config, synthesis = routed.read_inputs(inputs)
             self.assertEqual(config, routed.load(routed.CONFIG))
-            expected = routed.load(BASELINE / "routed.json")["inputs"]
-            expected[routed.CONFIG_PATH] = routed.sha256(routed.CONFIG)
-            self.assertEqual(routed.hashes(inputs), expected)
+            self.assertTrue(config["clocked_comparison"])
+            self.assertNotIn("input_record", config)
+            self.assertEqual(config["synthesis_record"], "flow/benchmark/records/20261229-b320b4f")
+            gds = routed.hashes(inputs / "layout/gds")
+            self.assertEqual(len(gds), 39)
+            self.assertEqual(gds, routed.hashes(routed.ROOT / "layout/gds"))
+            for name, digest in routed.hashes(inputs).items():
+                self.assertEqual(digest, routed.sha256(routed.ROOT / name), name)
+            project = config["legs"]["project"]
+            staged = routed.project_deck(inputs, config, synthesis)
+            self.assertEqual(staged.count(b"\n    area : "), 39)
+            stamped = re.findall(rb"cell \((\w+)\) \{\n    area : ([.\d]+);", staged)
+            self.assertEqual({name.decode(): float(area) for name, area in stamped},
+                             synthesis["designs"]["add16"]["legs"]["project"]["cell_area_um2"])
+            source = (inputs / project["liberty"]).read_bytes()
+            self.assertEqual(b"\n".join(line for line in staged.split(b"\n") if not line.startswith(b"    area : ")),
+                             source)
+
+    def test_replay_stages_the_complete_pre_redraw_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = Path(tmp) / "new"
+            previous = routed.load(BASELINE / "routed.json")
+            config_path = Path(tmp) / "config.json"
+            config_path.write_text(json.dumps({**previous["config"], "input_record": str(BASELINE)}))
+            routed.snapshot_inputs(record, config_path)
+            routed.read_inputs(record / "inputs")
+            expected = {**previous["inputs"], routed.CONFIG_PATH: routed.sha256(config_path)}
+            self.assertEqual(routed.hashes(record / "inputs"), expected)
 
     def test_input_digests_cover_a_snapshot_below_a_nested_inputs_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
