@@ -3,21 +3,18 @@
 import argparse
 import json
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
-try:
-    from klayout import db
-except ImportError:  # test_census.py imports this file offline for the row placements only
-    db = None
-
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.append(str(ROOT / "layout"))  # python -I leaves the script's own directories off the path
+from census_row import GDS, LAYERS, db, write_gds, write_row  # noqa: E402
+
 # klt records the paths it is given, so these stay relative to the repo root (run.sh cds there).
 HERE = Path("layout/drc-lvs")
 SCRATCH = HERE / ".cache"
-GDS = Path("layout/gds")
 SPICE = Path("design/netlists")
-LAYERS = json.loads((ROOT / "layout/sg13cmos5l-cells.config.json").read_text())["layout"]["layers"]
 DECK = "sg13cmos5l"
 
 
@@ -66,43 +63,8 @@ def lvs(name, reference, output, combine=True):
     record(output, "lvs", json.dumps(request))
 
 
-def write_gds(layout, path):
-    # The reports hash the entire stream, including any GDS timestamps.
-    options = db.SaveLayoutOptions()
-    options.gds2_write_timestamps = False
-    layout.write(str(path), options)
-
-
-def write_row(placements, path):
-    """Place (cell, mirrored) pairs left to right at y = 0, each after the last rail span."""
-    layout = db.Layout()
-    row = layout.create_cell("row")
-    cells = {}
-    x = 0
-    for name, mirrored in placements:
-        if name not in cells:
-            layout.read(str(GDS / f"{name}.gds"))
-            cells[name] = layout.cell(name)
-        # The rails span [0, W]. Well overhang makes the full bbox too wide.
-        rails = cells[name].bbox_per_layer(layout.layer(*LAYERS["metal1"]))
-        if mirrored:
-            # A left-right mirror sends [left, right] to [x0 - right, x0 - left]:
-            # the origin goes at the right edge of the new slot, not the left.
-            trans = db.Trans(x + rails.right, 0) * db.Trans.M90
-        else:
-            trans = db.Trans(x, 0)
-        placed = rails.transformed(trans)
-        slot = (x, rails.bottom, x + rails.width(), rails.top)
-        if (placed.left, placed.bottom, placed.right, placed.top) != slot:
-            raise RuntimeError(f"{name} mirrored={mirrored}: rails {placed} outside slot {slot}")
-        row.insert(db.CellInstArray(cells[name].cell_index(), trans))
-        x += rails.width()
-    write_gds(layout, path)
-    return row.name
-
-
 def abut(placements, path, output):
-    top = write_row(placements, path)
+    top, _ = write_row(placements, path)
     drc(path, top, output)
 
 
