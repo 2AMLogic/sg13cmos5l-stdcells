@@ -90,7 +90,7 @@ def main():
     cells = {name: check(GDS / f"{name}.gds", name) for name in sorted(first + added)}
 
     path = CACHE / "row39.gds"
-    top = write_row(row39(first, added), path)
+    top, _ = write_row(row39(first, added), path)
     row = check(path, top)
 
     path = CACHE / "broken.gds"

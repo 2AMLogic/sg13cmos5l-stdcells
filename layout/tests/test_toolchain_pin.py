@@ -71,18 +71,27 @@ class ToolchainPinTest(unittest.TestCase):
                 self.write_pin(pin)
                 self.assert_refused("klt_required_commands")
 
-    def test_census_refuses_before_writing(self):
-        # The runner checks the `klt` on PATH, under the same -I as run.sh.
-        self.fake_klt(missing="lvs")
+    def run_layout_script(self, script, *args):
+        # The runners check the klt on PATH, under the same -I as run.sh.
         env = dict(os.environ, PATH=f"{self.tmp}{os.pathsep}{os.environ['PATH']}")
-        out = self.tmp / "out"
-        run = subprocess.run(
-            [sys.executable, "-I", LAYOUT / "drc-lvs/census.py", "--out", out],
+        return subprocess.run(
+            [sys.executable, "-I", LAYOUT / script, *args],
             cwd=LAYOUT.parent, env=env, check=False, capture_output=True, text=True,
         )
+
+    def test_census_refuses_before_writing(self):
+        self.fake_klt(missing="lvs")
+        out = self.tmp / "out"
+        run = self.run_layout_script("drc-lvs/census.py", "--out", out)
         self.assertEqual(run.returncode, 1, run.stderr)
         self.assertIn("Missing klt lvs", run.stderr)
         self.assertFalse(out.exists())
+
+    def test_erc_requires_extract(self):
+        self.fake_klt(missing="extract")
+        run = self.run_layout_script("erc/erc.py")
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertIn(f"Missing klt extract, install {PIN['klt']['install_spec']} via run.sh", run.stderr)
 
 
 if __name__ == "__main__":

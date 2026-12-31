@@ -27,14 +27,19 @@ CIRCUITS = {"tree": HERE.parent / "netlists" / "s5l_mux4_1.spice",
             "compound": ROOT / "design" / "netlists" / "s5l_mux4_1.spice"}
 INPUTS = ["A0", "A1", "A2", "A3", "S0", "S1"]  # .subckt port order
 
+# The shared Liberty grammar with its pin-name check, and the shared evaluator.
+sys.path.insert(0, str(ROOT / "design"))
+sys.path.insert(0, str(ROOT / "rtl"))
+from gen_models import parse  # noqa: E402
+from gen_netlists import evaluate  # noqa: E402
+
 
 def function():
     cells = json.loads((ROOT / "design" / "cells.json").read_text())["cells"]
     cell = next(c for c in cells if c["name"] == "s5l_mux4_1")
     text = cell["outputs"]["X"]
-    code = compile(text.replace("!", " not ").replace("*", " and ").replace("+", " or ").strip(),
-                   "function", "eval")
-    return text, lambda state: int(bool(eval(code, {"__builtins__": {}}, dict(state))))
+    node = parse(text, cell["inputs"])
+    return text, lambda state: int(evaluate(node, state))
 
 
 def states():
