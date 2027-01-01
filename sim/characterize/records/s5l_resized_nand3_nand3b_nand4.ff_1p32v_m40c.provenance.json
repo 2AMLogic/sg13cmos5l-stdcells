@@ -102,7 +102,7 @@
   },
   "checks": {
     "coverage": "check_lib_coverage.check([this file], ['s5l_nand3_1', 's5l_nand3b_1', 's5l_nand4_1']) -> corner ff_1p32v_m40c; present 3/3; absent, missing_tables, short_tables, cells_without_both_edges, unexpected, duplicate_cells and corner_mismatch all empty; 10 arcs, each with rise and fall 7 x 7 tables. The full-catalog CLI (check_lib_coverage.py <this file>) exits 1 by construction, 37 of 40 cells absent; that exit status is not this record's criterion.",
-    "points": "980 delay points = 10 arcs x 2 edges x 7 slews x 7 loads; 1 negative delays",
+    "points": "980 delay points = 10 arcs x 2 edges x 7 slews x 7 loads; 1 negative delay: -0.0197759 ns at s5l_nand4_1 Y<-D fall, slew 2.5074, load 0.001 (pre-resize: -0.083219 ns at the same point, and 10 negative delays over the same three cells)",
     "margin": "python3 -I sim/characterize/margin.py <this file> with LIMIT_NS = 2.5074 ns (unchanged) -> 980 points, 0 missing arc tables, 0 FAIL (exit 0); least margin 1.25959 ns at s5l_nand4_1 Y<-D rise, slew 2.5074, load 0.3. The same three cells in the pre-resize record sim/characterize/records/s5l_ff_1p32v_m40c.lib: 0 FAIL. SIMULATED, never measured.",
     "resize_took_effect": "Against the pre-resize tables of the same three cells in sim/characterize/records/s5l_ff_1p32v_m40c.lib, at the grid's worst point (slew 2.5074 ns, load 0.3 pF): the 10 rise arcs change by -0.3001 to -0.1707 ns and the 10 fall arcs by +0.0125 to +0.0185 ns; 0 of the 980 points are bit-identical to the pre-resize value. SIMULATED, never measured.",
     "worst_point_per_arc": [
