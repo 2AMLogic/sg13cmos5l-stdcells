@@ -1,0 +1,50 @@
+log INPUT cells_func.v 37db1cb72a32a614c64bb1b7a3605127171441ec5c97dead8aa84e7eae3137d9
+log INPUT as_routed.v 79bae62801c243fb55455ef9e7b85943d1157d2629525a88a33cf26a8b24f925
+log INPUT mult8x8_rtl.v d6cbe1671228f10e50ba66d6b66d8a8860f138acfc16392583f3bcf4cac096d8
+read_verilog cells_func.v
+read_verilog as_routed.v
+hierarchy -top mult8x8
+flatten
+proc
+opt_clean
+rename mult8x8 gate
+read_verilog mult8x8_rtl.v
+proc
+techmap
+opt_clean
+rename mult8x8 gold
+portlist gold
+miter -equiv -flatten -make_outputs gold gate miter
+select -list miter/o:*
+log === PROOF p[0] ===
+sat -prove gold_p[0] gate_p[0] -show-ports miter
+log === PROOF p[1] ===
+sat -prove gold_p[1] gate_p[1] -show-ports miter
+log === PROOF p[2] ===
+sat -prove gold_p[2] gate_p[2] -show-ports miter
+log === PROOF p[3] ===
+sat -prove gold_p[3] gate_p[3] -show-ports miter
+log === PROOF p[4] ===
+sat -prove gold_p[4] gate_p[4] -show-ports miter
+log === PROOF p[5] ===
+sat -prove gold_p[5] gate_p[5] -show-ports miter
+log === PROOF p[6] ===
+sat -prove gold_p[6] gate_p[6] -show-ports miter
+log === PROOF p[7] ===
+sat -prove gold_p[7] gate_p[7] -show-ports miter
+log === PROOF p[8] ===
+sat -prove gold_p[8] gate_p[8] -show-ports miter
+log === PROOF p[9] ===
+sat -prove gold_p[9] gate_p[9] -show-ports miter
+log === PROOF p[10] ===
+sat -prove gold_p[10] gate_p[10] -show-ports miter
+log === PROOF p[11] ===
+sat -prove gold_p[11] gate_p[11] -show-ports miter
+log === PROOF p[12] ===
+sat -prove gold_p[12] gate_p[12] -show-ports miter
+log === PROOF p[13] ===
+sat -prove gold_p[13] gate_p[13] -show-ports miter
+log === PROOF p[14] ===
+sat -prove gold_p[14] gate_p[14] -show-ports miter
+log === PROOF p[15] ===
+sat -prove gold_p[15] gate_p[15] -show-ports miter

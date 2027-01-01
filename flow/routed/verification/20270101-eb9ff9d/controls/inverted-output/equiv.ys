@@ -1,0 +1,30 @@
+log INPUT cells_func.v 37db1cb72a32a614c64bb1b7a3605127171441ec5c97dead8aa84e7eae3137d9
+log INPUT as_routed.v a0baa960d215fe41550635e7d38ccc9d9439e760f4827887b926e57ee2453207
+log INPUT ctrl_rtl.v 0c819a28121eb40c7e1201b5a03c5db0cd1dfab975e3c8a6c5f7829ccbf79ab3
+read_verilog cells_func.v
+read_verilog as_routed.v
+hierarchy -top ctrl
+flatten
+proc
+opt_clean
+rename ctrl gate
+read_verilog ctrl_rtl.v
+proc
+techmap
+opt_clean
+rename ctrl gold
+portlist gold
+miter -equiv -flatten -make_outputs gold gate miter
+select -list miter/o:*
+log === PROOF grant[0] ===
+sat -prove gold_grant[0] gate_grant[0] -show-ports miter
+log === PROOF grant[1] ===
+sat -prove gold_grant[1] gate_grant[1] -show-ports miter
+log === PROOF grant[2] ===
+sat -prove gold_grant[2] gate_grant[2] -show-ports miter
+log === PROOF valid ===
+sat -prove gold_valid gate_valid -show-ports miter
+log === PROOF flags[0] ===
+sat -prove gold_flags[0] gate_flags[0] -show-ports miter
+log === PROOF flags[1] ===
+sat -prove gold_flags[1] gate_flags[1] -show-ports miter

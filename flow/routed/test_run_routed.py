@@ -1,11 +1,13 @@
 """PDK-free tests of the routed comparison (issue #362)."""
 
+import gzip
 import importlib.util
 import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -17,6 +19,9 @@ HERE = Path(__file__).resolve().parent
 SPEC = importlib.util.spec_from_file_location("run_routed", HERE / "run_routed.py")
 routed = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(routed)
+VERIFY_SPEC = importlib.util.spec_from_file_location("verify_clocked", HERE / "verify_clocked.py")
+verify = importlib.util.module_from_spec(VERIFY_SPEC)
+VERIFY_SPEC.loader.exec_module(verify)
 RECORDS = sorted((HERE / "records").iterdir())
 BASELINE = HERE / "records/20261228-9e674fe"
 CLOCKED = HERE / "records/20261231-8d1ba95"
@@ -430,6 +435,109 @@ class CommittedRecords(unittest.TestCase):
         run = routed.derive_run(record / "add16/project", "add16", [], summary["cell_areas_um2"]["project"],
                                 summary["config"]["constraints"])
         self.assertEqual(run["cells_outside_allowed_set"], sorted(run["instance_counts_by_type"]))
+
+
+class ClockedVerification(unittest.TestCase):
+    source = HERE / "verification/20270101-eb9ff9d"
+
+    def copy_record(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        record = Path(scratch.name) / "verification"
+        shutil.copytree(self.source, record)
+        return record
+
+    def rehash(self, record, name):
+        manifest = record / "verification.json"
+        saved = routed.load(manifest)
+        if (record / name).exists():
+            saved["artifacts"][name] = routed.sha256(record / name)
+        else:
+            del saved["artifacts"][name]
+        verify.save(manifest, saved)
+
+    def test_committed_verification_checks_without_eda_tools(self):
+        subprocess.run([sys.executable, "-I", str(HERE / "verify_clocked.py"),
+                        "--record", str(self.source), "--check"], env={**os.environ, "PATH": ""}, check=True)
+
+    def test_changed_gold_input_even_with_updated_artifact_digest(self):
+        record = self.copy_record()
+        name = "inputs/add16_rtl.v"
+        (record / name).write_text((record / name).read_text().replace("a + b", "a - b"))
+        self.rehash(record, name)
+        with self.assertRaisesRegex(ValueError, "RTL digest differs"):
+            verify.check(record)
+
+    def test_raw_drc_verdict_must_agree_with_findings(self):
+        record = self.copy_record()
+        name = "ctrl/project/drc.json.gz"
+        path = record / name
+        report = json.loads(gzip.decompress(path.read_bytes()))
+        report["status"] = "clean"
+        path.write_bytes(gzip.compress(json.dumps(report).encode()))
+        self.rehash(record, name)
+        with self.assertRaisesRegex(ValueError, "inconsistent DRC verdict"):
+            verify.check(record)
+
+    def test_rejects_missing_control_evidence_even_when_rehashed(self):
+        for name in ("controls/inverted-output/equiv.log", "controls/open-via/pins.json"):
+            with self.subTest(name=name):
+                record = self.copy_record()
+                (record / name).unlink()
+                self.rehash(record, name)
+                with self.assertRaises(FileNotFoundError):
+                    verify.check(record)
+
+    def test_logic_control_needs_a_counterexample(self):
+        record = self.copy_record()
+        name = "controls/inverted-output/equiv.log"
+        path = record / name
+        path.write_text(path.read_text().replace("SAT proof finished - model found: FAIL!",
+                                                  "SAT proof finished - no model found: SUCCESS!"))
+        self.rehash(record, name)
+        with self.assertRaisesRegex(ValueError, "did not disprove"):
+            verify.check(record)
+
+    def test_tool_failure_cannot_publish_a_physical_result(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            for code, body in [(1, b"missing layout"), (3, b'{"status":"clean"}')]:
+                with self.subTest(code=code), patch.object(verify.subprocess, "run") as run:
+                    run.return_value = subprocess.CompletedProcess(["klt"], code, stdout=body)
+                    with self.assertRaises(ValueError):
+                        verify.klt_report("drc", [], work, work)
+                    self.assertFalse((work / "drc.json.gz").exists())
+
+    def test_open_control_needs_a_new_split_at_the_named_terminal(self):
+        record = self.copy_record()
+        name = "controls/open-via/pins.json"
+        path = record / name
+        report = routed.load(path)
+        pins = report["islands_by_net"]["flags[0]"]
+        pins["_52_/Y"] = pins["PIN/flags[0]"]
+        verify.save(path, report)
+        self.rehash(record, name)
+        with self.assertRaisesRegex(ValueError, "did not isolate"):
+            verify.check(record)
+
+    def test_detects_signal_to_supply_shorts_despite_fragmented_rails(self):
+        expected = {"a": ["PIN/a", "u/A"], "VDD": ["u/VDD", "v/VDD"]}
+        probed = {"a": {"PIN/a": 2, "u/A": 2}, "VDD": {"u/VDD": 1, "v/VDD": 2}}
+        result = verify.block.connectivity(expected, probed)
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["opens"], {})
+        self.assertEqual(result["shorts"], {"2": ["VDD", "a"]})
+        self.assertEqual(result["checked_terminals"], 2)
+
+    def test_one_uncovered_terminal_marks_block_incomplete_and_retains_other_findings(self):
+        expected = {"a": ["PIN/a", "u/A"], "b": ["PIN/b", "u/B", "v/Y"]}
+        probed = {"a": {"PIN/a": 1, "u/A": 2}, "b": {"PIN/b": 2, "u/B": 2, "v/Y": None}}
+        result = verify.block.connectivity(expected, probed)
+        self.assertEqual(result["status"], "incomplete")
+        self.assertEqual((result["checked_terminals"], result["expected_terminals"]), (4, 5))
+        self.assertEqual(result["uncovered_terminals"], ["v/Y"])
+        self.assertEqual(result["opens"], {"a": [["PIN/a"], ["u/A"]]})
+        self.assertEqual(result["shorts"], {"2": ["a", "b"]})
 
 
 if __name__ == "__main__":
