@@ -480,7 +480,8 @@ class ClockedVerification(unittest.TestCase):
             verify.check(record)
 
     def test_rejects_missing_control_evidence_even_when_rehashed(self):
-        for name in ("controls/inverted-output/equiv.log", "controls/open-via/pins.json"):
+        for name in ("controls/inverted-output/equiv.log", "controls/open-via/pins.json",
+                     "controls/flipped-rows/aligned/drc.json.gz"):
             with self.subTest(name=name):
                 record = self.copy_record()
                 (record / name).unlink()
@@ -497,6 +498,32 @@ class ClockedVerification(unittest.TestCase):
         self.rehash(record, name)
         with self.assertRaisesRegex(ValueError, "did not disprove"):
             verify.check(record)
+
+    def test_flipped_row_control_must_reproduce_the_attributed_rules(self):
+        record = self.copy_record()
+        name = "controls/flipped-rows/one-site/drc.json.gz"
+        path = record / name
+        report = json.loads(gzip.decompress(path.read_bytes()))
+        report["violations"] = [v for v in report["violations"] if v["rule"] == "activ.space.1"]
+        report["violation_count"] = len(report["violations"])
+        report["rule_counts"] = {"activ.space.1": len(report["violations"])}
+        path.write_bytes(gzip.compress(json.dumps(report).encode()))
+        self.rehash(record, name)
+        with self.assertRaisesRegex(ValueError, "one-site control does not isolate"):
+            verify.check(record)
+
+    def test_saved_reports_omit_the_scratch_path_behind_a_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            real = Path(tmp).resolve() / "real"
+            real.mkdir()
+            work = Path(tmp) / "link"
+            work.symlink_to(real)
+            body = json.dumps({"status": "match", "path": f"{real}/pin_order.spice"}).encode()
+            with patch.object(verify.subprocess, "run",
+                              return_value=subprocess.CompletedProcess(["klt"], 0, stdout=body)):
+                verify.klt_report("lvs", [], work, work)
+            saved = json.loads(gzip.decompress((work / "lvs.json.gz").read_bytes()))
+            self.assertEqual(saved["path"], "pin_order.spice")
 
     def test_tool_failure_cannot_publish_a_physical_result(self):
         with tempfile.TemporaryDirectory() as tmp:

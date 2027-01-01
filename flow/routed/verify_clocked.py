@@ -35,6 +35,10 @@ MAP_SHA = "b02e4d9966222e13c9fd2b994f1a8951d4d748afea128ce3f5b2360feab12c68"
 DECK = "sg13cmos5l"
 CONTROL_NET = "flags[0]"
 CONTROL_PINS = [["PIN/flags[0]"], ["_52_/Y"]]
+# Flipped rows of one cell, without DEF or routing, show which findings the cells cause.
+ROW_CELL = "s5l_inv_1"
+ROW_CONTROLS = {"aligned": (0, ["activ.space.1"]),
+                "one-site": (420, ["activ.space.1", "nwell.enclosing.pactiv.1"])}
 
 
 def require(condition, message):
@@ -189,8 +193,9 @@ def klt_report(command, args, work, out):
         raise ValueError(f"klt {command} failed to run (exit {proc.returncode}): {diagnostic}")
     report = json.loads(proc.stdout)
     require(report["status"] == statuses[command][proc.returncode], f"klt {command}: exit/verdict disagree")
-    # The native report includes the ephemeral pin-order file's absolute path.
-    portable = proc.stdout.replace(os.fsencode(work) + b"/", b"")
+    # The native report includes the ephemeral pin-order file's absolute path,
+    # with any symlink in TMPDIR resolved.
+    portable = proc.stdout.replace(os.fsencode(work.resolve()) + b"/", b"")
     (out / f"{command}.json.gz").write_bytes(gzip.compress(portable, mtime=0))
 
 
@@ -224,6 +229,14 @@ def physical(record, top):
             broken.write_text(remove_via(df.read_text()))
             assemble_and_probe(record, control, top, broken, masters, nets)
             (control / "ctrl.def.gz").write_bytes(gzip.compress(broken.read_bytes(), mtime=0))
+
+
+def flipped_rows(record):
+    for name, (offset, _) in ROW_CONTROLS.items():
+        out = record / "controls/flipped-rows" / name
+        out.mkdir(parents=True)
+        block.stack_rows(GDS / f"{ROW_CELL}.gds", offset, out / "block.gds")
+        klt_report("drc", ["--deck", DECK, "--top", block.ROW_TOP, "block.gds"], out, out)
 
 
 def tool_versions():
@@ -263,6 +276,7 @@ def build(record, pdk):
         for leg in LEGS:
             run_proof(record / top / leg, top, proof_inputs(record, top, leg, routed_file(top, leg, "v")))
         physical(record, top)
+    flipped_rows(record)
     control = record / "controls/inverted-output"
     control.mkdir(parents=True)
     v = control / "as_routed.v"
@@ -274,27 +288,33 @@ def build(record, pdk):
     (record / "RECORD.md").write_text(render(summary))
 
 
-def physical_result(out, top, versions, masters, nets):
-    layout_sha = sha256(out / "block.gds")
-    reports = {}
-    for cmd in ("drc", "lvs"):
-        with gzip.open(out / f"{cmd}.json.gz", "rt") as stream:
-            report = json.load(stream)
-        prov = report["provenance"]
-        require(report["top"] == top and prov["input"]["content_hash"] == "sha256:" + layout_sha,
-                f"{top} {cmd}: wrong layout")
-        require(prov["deck"]["name"] == DECK and prov["klt_version"] == versions["klayout-tools"]["version"]
-                and prov["klt_git_commit"] == versions["klayout-tools"]["commit"]
-                and prov["klayout_version"] == versions["klayout"]["version"], f"{top} {cmd}: tool or deck differs")
-        reports[cmd] = report
-    drc, lvs = reports["drc"], reports["lvs"]
-    require(drc["provenance"]["deck"] == lvs["provenance"]["deck"], f"{top}: DRC/LVS deck identity differs")
+def klt_result(out, command, top, versions):
+    with gzip.open(out / f"{command}.json.gz", "rt") as stream:
+        report = json.load(stream)
+    prov = report["provenance"]
+    require(report["top"] == top and prov["input"]["content_hash"] == "sha256:" + sha256(out / "block.gds"),
+            f"{top} {command}: wrong layout")
+    require(prov["deck"]["name"] == DECK and prov["klt_version"] == versions["klayout-tools"]["version"]
+            and prov["klt_git_commit"] == versions["klayout-tools"]["commit"]
+            and prov["klayout_version"] == versions["klayout"]["version"], f"{top} {command}: tool or deck differs")
+    return report
+
+
+def drc_result(drc, top):
     coverage = drc["coverage"]
     rules = Counter(v["rule"] for v in drc["violations"])
     require(drc["rule_counts"] == dict(rules) and drc["violation_count"] == sum(rules.values())
             and drc["status"] == ("violations" if rules else "clean"), f"{top}: inconsistent DRC verdict")
     require(coverage["known"] and coverage["rules_checked"] and set(rules) <= set(coverage["rules_checked"])
             and coverage["rules_checked"] == coverage["checked"], f"{top}: inconsistent rule coverage")
+    return {"status": drc["status"], "violations": drc["violation_count"], "by_rule": drc["rule_counts"],
+            "rules_checked": len(coverage["rules_checked"]), "rules_inapplicable": len(coverage["inapplicable"])}
+
+
+def physical_result(out, top, versions, masters, nets):
+    layout_sha = sha256(out / "block.gds")
+    drc, lvs = (klt_result(out, command, top, versions) for command in ("drc", "lvs"))
+    require(drc["provenance"]["deck"] == lvs["provenance"]["deck"], f"{top}: DRC/LVS deck identity differs")
 
     req = lvs_request(top)
     require(load(out / "lvs-request.json") == req and lvs["reference_conversion"]["form"] == req["reference"]["form"]
@@ -327,8 +347,7 @@ def physical_result(out, top, versions, masters, nets):
                     "expected_ports": ports, "power_status": power["status"],
                     "power_findings": [{"rule": f["rule"], "pin": f["pin"], "nets": len(f.get("nets", []))}
                                        for f in power["findings"]]},
-            "drc": {"status": drc["status"], "violations": drc["violation_count"], "by_rule": drc["rule_counts"],
-                    "rules_checked": len(coverage["rules_checked"]), "rules_inapplicable": len(coverage["inapplicable"])}}
+            "drc": drc_result(drc, top)}
 
 
 def pin_result(out, nets):
@@ -375,7 +394,12 @@ def derive(record, versions):
             and pins["uncovered_rail_pins"] == baseline["uncovered_rail_pins"]
             and sorted(pins["shorts"].values()) == sorted(baseline["shorts"].values()),
             "physical control did not isolate the connected ctrl/_52_/Y terminal")
-    result["controls"] = {"inverted_output": proof, "open_via": pins}
+    rows = {}
+    for name, (offset, rules) in ROW_CONTROLS.items():
+        drc = klt_result(record / "controls/flipped-rows" / name, "drc", block.ROW_TOP, versions)
+        rows[name] = {"offset_dbu": offset, **drc_result(drc, block.ROW_TOP)}
+        require(sorted(rows[name]["by_rule"]) == rules, f"flipped-row {name} control does not isolate {rules}")
+    result["controls"] = {"inverted_output": proof, "open_via": pins, "flipped_rows": rows}
     return result
 
 
@@ -433,8 +457,24 @@ def render(summary):
         "and the checked and inapplicable rules.",
         ("The benchmark’s zero-DRC criterion is unmet on these placements." if any(d["violations"] for d in counts)
          else "The three placements pass the rules checked by the curated deck."),
+        "The curated deck covers part of the PDK rules. The PDK runset was not run on these blocks.",
         "Pin coverage applies to these three project designs at one utilization and seed.",
         "The PDK leg has logic proofs only.",
+        "", "### Flipped rows without routing", "",
+        f"Three stacked `{ROW_CELL}` cells share both rails, with the outer two flipped as in the",
+        "placed rows. No DEF, router output or block assembly is involved.",
+        "", "| Row offset | `activ.space.1` | `nwell.enclosing.pactiv.1` | Evidence |", "|---|---:|---:|---|",
+    ]
+    for name, row in results["controls"]["flipped_rows"].items():
+        folder = f"controls/flipped-rows/{name}"
+        lines.append(f"| {row['offset_dbu']} nm | {row['by_rule'].get('activ.space.1', 0)} | "
+                     f"{row['by_rule'].get('nwell.enclosing.pactiv.1', 0)} | "
+                     f"[Stream]({folder}/block.gds) · [DRC]({folder}/drc.json.gz) |")
+    lines += [
+        "", "The cell geometry alone therefore produces both rules when flipped rows abut. The rail",
+        "taps extend past the cell boundary toward the neighbouring row’s transistors. The earlier",
+        "[cell and row census](../../../../layout/drc-lvs/README.md) is clean on single cells and",
+        "single rows, which have no neighbour across a rail. The blocks also have no filler cells.",
         "", "## Negative controls", "",
         "Replacing the inverter driving `ctrl.flags[0]` with a buffer produced a SAT counterexample",
         ("on that bit. The other five output bits proved. [Mutated Verilog](controls/inverted-output/as_routed.v) · "

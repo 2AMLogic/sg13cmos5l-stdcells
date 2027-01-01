@@ -9,6 +9,10 @@
     "add16/project/lvs-request.json": "6f8fc2b32dc661c356a0f4fd36be149f4909b690b94aa0692b294fec8fb83d6b",
     "add16/project/lvs.json.gz": "9c01eedcce18f642a45006cf150932e9f07af5b6591a4f565fbaa44adc6613f2",
     "add16/project/pins.json": "36b99cf7f6b7f2854aad7872dff272ce115f3534f48cdd01e3e5a7debf103772",
+    "controls/flipped-rows/aligned/block.gds": "dab9246dd909a05f39b5c2352edffe31d1480efd7d788b5e15b27b4582a01cad",
+    "controls/flipped-rows/aligned/drc.json.gz": "b34f29de64c1a47e267eb5ffe72375e90ed3dd276a2f0126ac2c1bebcecf168e",
+    "controls/flipped-rows/one-site/block.gds": "e9786be7ec862237c2675d101d9263bc577e7b8811ce467f6e4773ff695b40a1",
+    "controls/flipped-rows/one-site/drc.json.gz": "e53f871ce2c73d5da5e869d5ed2b633cb0bcfc2400be72d7d2b27d2062de245e",
     "controls/inverted-output/as_routed.v": "a0baa960d215fe41550635e7d38ccc9d9439e760f4827887b926e57ee2453207",
     "controls/inverted-output/equiv.log": "b4707ceda882a9c0077d89ca200335130df578b72e02543c370e685fb8fe97e2",
     "controls/inverted-output/equiv.ys": "7651fcdc95ba6fc2de6973d35264a815e365c0aaea454879a6adc20b6dd185a0",
@@ -175,6 +179,29 @@
       }
     },
     "controls": {
+      "flipped_rows": {
+        "aligned": {
+          "by_rule": {
+            "activ.space.1": 4
+          },
+          "offset_dbu": 0,
+          "rules_checked": 21,
+          "rules_inapplicable": 24,
+          "status": "violations",
+          "violations": 4
+        },
+        "one-site": {
+          "by_rule": {
+            "activ.space.1": 4,
+            "nwell.enclosing.pactiv.1": 4
+          },
+          "offset_dbu": 420,
+          "rules_checked": 21,
+          "rules_inapplicable": 24,
+          "status": "violations",
+          "violations": 8
+        }
+      },
       "inverted_output": {
         "proven": [
           "grant[0]",
@@ -396,13 +423,13 @@
     },
     "klayout-tools": {
       "commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
-      "launcher_sha256": "21f979d9f03070b99e48b00789e3360aac8479c65e18d032e623b51f68d924e2",
-      "record_sha256": "d74bd415e07c06aa94069ab26c3244500a5de091b8fcbe6340f3573c712fd022",
+      "launcher_sha256": "ef2194b1ea6e45af26a10565000c695b7cd937923c2739171fcd5dd43d196172",
+      "record_sha256": "c55ad9338804c0625921994dfe556cb023632000a6763ee1c158090fa43ec793",
       "version": "0.10.9"
     },
     "python": "3.12.3",
     "yosys": {
-      "binary_sha256": "779adab47890687f0e59c7f590f7fb383cf2b29240c62bd8fcfd0666c49ed2ad",
+      "binary_sha256": "c7dedb8c247606a07e7bebff4401c78176fdbb1eafd1836071f516f86c06cc9f",
       "techmap_sha256": "9cae09999a99182452bd7a2b384bdf7508e0e8a745df7044a95dd0174665d847",
       "version": "Yosys 0.67+post (git sha1 b8e7da6f40ae8f552c116bf6c359b07c6533e159, Release, GNU /usr/bin/c++ 13.3.0)"
     }

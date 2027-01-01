@@ -10,7 +10,9 @@ and output delays. Each had zero router violations, zero unwired
 multi-terminal signal nets in the DEF and only allowed cells. The placement
 reports left pin connectivity unchecked. A subsequent block verification
 probed every project signal terminal and found 2,925 curated DRC violations
-across the three project blocks. [Block verification](verification/20270101-eb9ff9d/RECORD.md)
+across the three project blocks. Flipped rows of one cell reproduce the Activ
+spacing and P+ enclosure rules that account for 2,817 of them.
+[Block verification](verification/20270101-eb9ff9d/RECORD.md)
 
 The redrawn NAND geometry supplies the placement areas. The TT timing and power
 tables for `s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1` predate their
@@ -117,7 +119,7 @@ the tool results. The two archived PDK files suffice for assembly. The same
 `--pdk` option also accepts the pinned `ihp-sg13cmos5l` variant directory.
 
 ```bash
-uv venv .venv --allow-existing
+uv venv .venv --allow-existing --python 3.12
 uv pip install --python .venv/bin/python 'klayout-tools==0.10.9' 'klayout==0.30.14'
 PATH="$PWD/.venv/bin:$PATH" .venv/bin/python -I flow/routed/verify_clocked.py \
   --pdk "$record/inputs" --record flow/routed/verification/replay
@@ -129,5 +131,7 @@ in `pin_order.spice`. It runs `klt drc --deck sg13cmos5l --top <design> block.gd
 and `klt lvs lvs-request.json` against the same stream. To inspect a report, run
 `gzip -dc "$record/ctrl/project/drc.json.gz" | jq .rule_counts`.
 The runner retains a physical verdict for klt exit 3 and aborts publication on
-tool or input errors. The offline checker rehashes the archived inputs and
-artifacts, derives the proof and physical results, and verifies both controls.
+tool or input errors. It also runs DRC on three stacked rows of `s5l_inv_1`, flipped
+about the shared rails, to separate cell-geometry findings from routing and
+assembly. The offline checker rehashes the archived inputs and
+artifacts, derives the proof and physical results, and verifies the controls.

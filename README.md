@@ -67,8 +67,11 @@ which open issue each waits on:
 - **Preliminary, simulated routed comparison.** Both libraries use a 10 ns
   virtual clock and 2 ns I/O delays during placement, routing and extracted-wire
   timing. All six runs routed with zero router violations and zero unwired
-  multi-terminal signal nets. Pin connectivity is `unchecked`. The project
-  used 2.06–2.26× the routed instance area and 0.64–0.69× the extracted-wire
+  multi-terminal signal nets. Block GDS checks connect every project signal
+  terminal, but the curated deck reports 2,925 DRC violations on the three
+  project blocks, mostly where flipped rows share a rail.
+  [Block verification](flow/routed/verification/20270101-eb9ff9d/RECORD.md)
+  The project used 2.06–2.26× the routed instance area and 0.64–0.69× the extracted-wire
   delay of the restricted PDK. It uses the redrawn geometry and LEF-derived placement
   areas. Its TT timing and power tables predate the resize of three NAND cells.
   The earlier clocked project runs failed legalization when the Liberty omitted
@@ -231,6 +234,8 @@ with Python 3 and `uv`, run `layout/drc-lvs/run.sh`. No PDK checkout is needed.
 
 To re-check the clocked routed comparison with Python alone, run
 `python3 -I flow/routed/run_routed.py --record flow/routed/records/20261231-8d1ba95 --check`.
+To re-check its equivalence, pin connectivity, LVS and DRC evidence, run
+`python3 -I flow/routed/verify_clocked.py --record flow/routed/verification/20270101-eb9ff9d --check`.
 The routing guide gives the tool setup for a fresh run and the offline check
 for the earlier record. [Routing guide](flow/routed/README.md)
 

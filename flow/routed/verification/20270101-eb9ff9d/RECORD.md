@@ -50,8 +50,24 @@ counts of distinct nets reached by each supply pin across the placed instances.
 The compressed JSON reports contain every marker, its rule and location, the deck scope,
 and the checked and inapplicable rules.
 The benchmark’s zero-DRC criterion is unmet on these placements.
+The curated deck covers part of the PDK rules. The PDK runset was not run on these blocks.
 Pin coverage applies to these three project designs at one utilization and seed.
 The PDK leg has logic proofs only.
+
+### Flipped rows without routing
+
+Three stacked `s5l_inv_1` cells share both rails, with the outer two flipped as in the
+placed rows. No DEF, router output or block assembly is involved.
+
+| Row offset | `activ.space.1` | `nwell.enclosing.pactiv.1` | Evidence |
+|---|---:|---:|---|
+| 0 nm | 4 | 0 | [Stream](controls/flipped-rows/aligned/block.gds) · [DRC](controls/flipped-rows/aligned/drc.json.gz) |
+| 420 nm | 4 | 4 | [Stream](controls/flipped-rows/one-site/block.gds) · [DRC](controls/flipped-rows/one-site/drc.json.gz) |
+
+The cell geometry alone therefore produces both rules when flipped rows abut. The rail
+taps extend past the cell boundary toward the neighbouring row’s transistors. The earlier
+[cell and row census](../../../../layout/drc-lvs/README.md) is clean on single cells and
+single rows, which have no neighbour across a rail. The blocks also have no filler cells.
 
 ## Negative controls
 

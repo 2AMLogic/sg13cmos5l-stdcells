@@ -4,6 +4,7 @@ import re
 from collections import defaultdict
 
 SUPPLIES = ("VDD", "VSS")
+ROW_HEIGHT = 3360
 
 
 def port_bits(name, msb, lsb):
@@ -78,6 +79,26 @@ def assemble(def_file, top, tech, layer_map, lef, masters_dir, destination):
     output.dbu = layout.dbu
     output.create_cell(top).copy_tree(block)
     write_gds(output, destination)
+
+
+ROW_TOP = "flipped_rows"
+
+
+def stack_rows(master_gds, offset, destination):
+    """Stack one cell in three rows, flipping the outer two about the shared rails."""
+    from census_row import write_gds
+    from klayout import db
+
+    source = db.Layout()
+    source.read(str(master_gds))
+    layout = db.Layout()
+    layout.dbu = source.dbu
+    top = layout.create_cell(ROW_TOP)
+    master = layout.create_cell(source.top_cell().name)
+    master.copy_tree(source.top_cell())
+    for mirror, x, y in [(True, offset, 0), (False, 0, 0), (True, offset, 2 * ROW_HEIGHT)]:
+        top.insert(db.CellInstArray(master.cell_index(), db.Trans(0, mirror, x, y)))
+    write_gds(layout, destination)
 
 
 # KLayout's deck roles are zero-based. The SG13CMOS5L map puts NAME Metal*/PIN
