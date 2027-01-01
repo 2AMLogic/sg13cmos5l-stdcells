@@ -27,8 +27,9 @@ which open issue each waits on:
   [layout census](layout/census.md) places 39 of 40 cells on the 3.36 µm
   row at pin `855f7a27`. MUX4 still requires 15 Metal1 tracks where one is
   available. Each placed cell uses one site for its body ties. The
-  [curated census](layout/drc-lvs/README.md#occupied-flipped-rows) covers
-  occupied flipped rows sharing either supply. All 39 standalone LVS
+  [curated census](layout/drc-lvs/README.md#occupied-flipped-rows) found
+  no violations in 415,896 occupied placements across flipped rows
+  sharing VDD or VSS. All 39 standalone LVS
   comparisons match with device combining and unverified bodies. All 39
   cells still fail [PDK maximal DRC](layout/drc-lvs/maximal.md#tap-columns).
   The signoff record still grades items 2–4 `unmet` (`no_evidence`).
@@ -62,12 +63,15 @@ which open issue each waits on:
 - **Preliminary, simulated routed comparison.** Both libraries use a 10 ns
   virtual clock and 2 ns I/O delays during placement, routing and extracted-wire
   timing. All six runs routed with zero router violations and zero unwired
-  multi-terminal signal nets. Pin connectivity is `unchecked`. The project
-  used 2.06–2.26× the routed instance area and 0.64–0.69× the extracted-wire
-  delay of the restricted PDK. These runs predate the tap columns.
-  **The blocks are not DRC clean.** [Issue #401](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/401)
-  covers the filler decision and rerouting. The project TT timing and
-  power tables in both comparisons predate the resize of three NAND cells.
+  multi-terminal signal nets. [Block verification](flow/routed/verification/20270101-eb9ff9d/RECORD.md)
+  found every project signal terminal connected and 2,925 curated DRC
+  violations across the three project blocks, mostly where flipped rows
+  share a rail. These routes predate the tap columns. **The blocks are
+  not DRC clean.** [Issue #401](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/401)
+  covers the filler decision, rerouting and verification. The project used
+  2.06–2.26× the routed instance area and 0.64–0.69× the extracted-wire
+  delay of the restricted PDK. The project TT timing and power tables in
+  both comparisons predate the resize of three NAND cells.
   The earlier clocked project runs failed legalization when the Liberty omitted
   buffer areas. [Clocked comparison](flow/routed/records/20261231-8d1ba95/RECORD.md) ·
   [Earlier placement diagnosis](flow/routed/diagnostics/20261231-fa40bce/RECORD.md)
@@ -223,11 +227,17 @@ npm run check:ci
 `npm test` is an alias for `npm run check:ci` — one entry-point list, so the
 next gate added to `check:ci` needs no second edit.
 
-To reproduce the [35-cell DRC and LVS census](layout/drc-lvs/README.md)
-with Python 3 and `uv`, run `layout/drc-lvs/run.sh`. No PDK checkout is needed.
+To reproduce standalone DRC, LVS and the single rows for the current 39
+cells, run `layout/drc-lvs/run.sh --tap-column` with Python 3 and `uv`.
+Run `layout/erc/run.sh --tap-column` for supply and body-tie checks.
+The [census guide](layout/drc-lvs/README.md#reproduce) includes the flipped
+sweep and historical replays. These checks use the curated deck and
+require no PDK checkout.
 
 To re-check the clocked routed comparison with Python alone, run
 `python3 -I flow/routed/run_routed.py --record flow/routed/records/20261231-8d1ba95 --check`.
+To re-check its equivalence, pin connectivity, LVS and DRC evidence, run
+`python3 -I flow/routed/verify_clocked.py --record flow/routed/verification/20270101-eb9ff9d --check`.
 The routing guide gives the tool setup for a fresh run and the offline check
 for the earlier record. [Routing guide](flow/routed/README.md)
 

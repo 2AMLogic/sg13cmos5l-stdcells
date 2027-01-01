@@ -1,11 +1,13 @@
 """PDK-free tests of the routed comparison (issue #362)."""
 
+import gzip
 import importlib.util
 import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -17,6 +19,9 @@ HERE = Path(__file__).resolve().parent
 SPEC = importlib.util.spec_from_file_location("run_routed", HERE / "run_routed.py")
 routed = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(routed)
+VERIFY_SPEC = importlib.util.spec_from_file_location("verify_clocked", HERE / "verify_clocked.py")
+verify = importlib.util.module_from_spec(VERIFY_SPEC)
+VERIFY_SPEC.loader.exec_module(verify)
 RECORDS = sorted((HERE / "records").iterdir())
 BASELINE = HERE / "records/20261228-9e674fe"
 CLOCKED = HERE / "records/20261231-8d1ba95"
@@ -433,6 +438,223 @@ class CommittedRecords(unittest.TestCase):
         run = routed.derive_run(record / "add16/project", "add16", [], summary["cell_areas_um2"]["project"],
                                 summary["config"]["constraints"])
         self.assertEqual(run["cells_outside_allowed_set"], sorted(run["instance_counts_by_type"]))
+
+
+class ClockedVerification(unittest.TestCase):
+    source = HERE / "verification/20270101-eb9ff9d"
+
+    def copy_record(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        record = Path(scratch.name) / "verification"
+        shutil.copytree(self.source, record)
+        return record
+
+    def rehash(self, record, name):
+        manifest = record / "verification.json"
+        saved = routed.load(manifest)
+        if (record / name).exists():
+            saved["artifacts"][name] = routed.sha256(record / name)
+        else:
+            del saved["artifacts"][name]
+        verify.save(manifest, saved)
+
+    def edit_report(self, record, name, change):
+        path = record / name
+        report = json.loads(gzip.decompress(path.read_bytes()))
+        change(report)
+        path.write_bytes(gzip.compress(json.dumps(report).encode()))
+        self.rehash(record, name)
+
+    def test_committed_verification_checks_without_eda_tools(self):
+        subprocess.run([sys.executable, "-I", str(HERE / "verify_clocked.py"),
+                        "--record", str(self.source), "--check"], env={**os.environ, "PATH": ""}, check=True)
+
+    def test_changed_gold_input_even_with_updated_artifact_digest(self):
+        record = self.copy_record()
+        name = "inputs/add16_rtl.v"
+        (record / name).write_text((record / name).read_text().replace("a + b", "a - b"))
+        self.rehash(record, name)
+        with self.assertRaisesRegex(ValueError, "RTL digest differs"):
+            verify.check(record)
+
+    def test_raw_drc_verdict_must_agree_with_findings(self):
+        record = self.copy_record()
+        self.edit_report(record, "ctrl/project/drc.json.gz", lambda report: report.update(status="clean"))
+        with self.assertRaisesRegex(ValueError, "inconsistent DRC verdict"):
+            verify.check(record)
+
+    def test_drc_coverage_and_deck_must_agree_with_the_claimed_run(self):
+        def unrun(coverage):
+            rule = coverage["rules_checked"][-1]
+            coverage["skipped"].append({"id": rule, "reason": "not_run"})
+
+        changes = {
+            "nothing checked": (lambda r: r["coverage"].update(nothing_checked=True), "rule coverage"),
+            "skipped rule": (lambda r: unrun(r["coverage"]), "rule coverage"),
+            "repeated rule": (lambda r: [r["coverage"][key].append("activ.space.1")
+                                         for key in ("checked", "rules_checked")], "rule coverage"),
+            "lost inapplicable rule": (lambda r: r["coverage"]["inapplicable"].pop(), "rule coverage"),
+            "other deck": (lambda r: r.update(deck="sg13g2"), "deck differs"),
+        }
+        for name in ("ctrl/project/drc.json.gz", "controls/flipped-rows/aligned/drc.json.gz"):
+            for label, (change, message) in changes.items():
+                with self.subTest(report=name, change=label):
+                    record = self.copy_record()
+                    self.edit_report(record, name, change)
+                    with self.assertRaisesRegex(ValueError, message):
+                        verify.check(record)
+
+    def test_lvs_match_must_pair_every_named_port(self):
+        def port(report, name):
+            net, = [n for n in report["net_correspondence"] if n["layout_circuit"] == "ctrl" and n["layout"] == name]
+            return net
+
+        def swap(report):
+            a, b = port(report, "flags[0]"), port(report, "flags[1]")
+            for key in ("reference", "reference_id"):
+                a[key], b[key] = b[key], a[key]
+
+        changes = {
+            "swapped outputs": swap,
+            "no layout pins": lambda r: r["counts"]["pins"].update(layout=0),
+            "missing pair": lambda r: r["net_correspondence"].remove(port(r, "valid")),
+            "unpaired port": lambda r: port(r, "valid").update(reference=None, reference_circuit=None),
+            "extra layout pin": lambda r: r["net_correspondence"].append(
+                {**port(r, "valid"), "layout": "spare", "reference": None, "reference_circuit": None}),
+        }
+        for label, change in changes.items():
+            with self.subTest(change=label):
+                record = self.copy_record()
+                self.edit_report(record, "ctrl/project/lvs.json.gz", change)
+                with self.assertRaisesRegex(ValueError, "LVS match lacks named ports"):
+                    verify.check(record)
+
+    def test_real_lvs_mismatch_stays_recordable(self):
+        def mismatch(report):
+            report["status"], report["error_count"] = "mismatch", 1
+            report["mismatches"].append({"category": "topology", "severity": "error"})
+            report["counts"]["pins"]["layout"] -= 1
+            report["top_level_pin_anchoring"]["anchored_pin_count"] -= 1
+            report["net_correspondence"] = []
+
+        record = self.copy_record()
+        self.edit_report(record, "ctrl/project/lvs.json.gz", mismatch)
+        masters, nets = verify.block.logical_terminals(
+            verify.routed_file("ctrl", "project", "v").read_text(), "ctrl")
+        versions = routed.load(record / "verification.json")["tools"]
+        lvs = verify.physical_result(record / "ctrl/project", "ctrl", versions, masters, nets)["lvs"]
+        self.assertEqual((lvs["status"], lvs["anchored_ports"], lvs["expected_ports"]), ("mismatch", 19, 20))
+
+    def test_rejects_missing_control_evidence_even_when_rehashed(self):
+        for name in ("controls/inverted-output/equiv.log", "controls/open-via/pins.json",
+                     "controls/flipped-rows/aligned/drc.json.gz"):
+            with self.subTest(name=name):
+                record = self.copy_record()
+                (record / name).unlink()
+                self.rehash(record, name)
+                with self.assertRaises(FileNotFoundError):
+                    verify.check(record)
+
+    def test_logic_control_needs_a_counterexample(self):
+        record = self.copy_record()
+        name = "controls/inverted-output/equiv.log"
+        path = record / name
+        path.write_text(path.read_text().replace("SAT proof finished - model found: FAIL!",
+                                                  "SAT proof finished - no model found: SUCCESS!"))
+        self.rehash(record, name)
+        with self.assertRaisesRegex(ValueError, "did not disprove"):
+            verify.check(record)
+
+    def test_each_proof_is_one_unconstrained_sat_run_on_the_named_bit(self):
+        name = "ctrl/project/equiv.log"
+        free = "Final constraint equation: { } = { }\n"
+        # Yosys 0.67 prints this for `sat -set in_en 0`.
+        fixed = "Import set-constraint: \\in_en = 1'0\nFinal constraint equation: \\in_en = 1'0\n"
+        final = "Final proof equation: \\gold_valid = \\gate_valid\n"
+        success = "SAT proof finished - no model found: SUCCESS!\n"
+        failure = "SAT proof finished - model found: FAIL!\n"
+        for label, old, new, message in [
+                ("fixed input", free, fixed, "not one unconstrained"),
+                ("unreported constraint equation", free, "", "not one unconstrained"),
+                ("other final equation", final, final.replace("gate_valid", "gold_valid"), "other signals"),
+                ("no verdict", success, "", "not one unconstrained"),
+                ("second verdict", success, success + failure, "not one unconstrained"),
+                ("unnamed proof", "=== PROOF valid ===\n", "", "not one unconstrained")]:
+            with self.subTest(change=label):
+                record = self.copy_record()
+                text = (record / name).read_text()
+                self.assertIn(old, text)
+                (record / name).write_text(text.replace(old, new, 1))
+                self.rehash(record, name)
+                with self.assertRaisesRegex(ValueError, message):
+                    verify.check(record)
+
+    def test_flipped_row_control_must_reproduce_the_attributed_rules(self):
+        record = self.copy_record()
+
+        def drop_enclosure(report):
+            report["violations"] = [v for v in report["violations"] if v["rule"] == "activ.space.1"]
+            report["violation_count"] = len(report["violations"])
+            report["rule_counts"] = {"activ.space.1": len(report["violations"])}
+
+        self.edit_report(record, "controls/flipped-rows/one-site/drc.json.gz", drop_enclosure)
+        with self.assertRaisesRegex(ValueError, "one-site control does not isolate"):
+            verify.check(record)
+
+    def test_saved_reports_omit_the_scratch_path_behind_a_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            real = Path(tmp).resolve() / "real"
+            real.mkdir()
+            work = Path(tmp) / "link"
+            work.symlink_to(real)
+            body = json.dumps({"status": "match", "path": f"{real}/pin_order.spice"}).encode()
+            with patch.object(verify.subprocess, "run",
+                              return_value=subprocess.CompletedProcess(["klt"], 0, stdout=body)):
+                verify.klt_report("lvs", [], work, work)
+            saved = json.loads(gzip.decompress((work / "lvs.json.gz").read_bytes()))
+            self.assertEqual(saved["path"], "pin_order.spice")
+
+    def test_tool_failure_cannot_publish_a_physical_result(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            for code, body in [(1, b"missing layout"), (3, b'{"status":"clean"}')]:
+                with self.subTest(code=code), patch.object(verify.subprocess, "run") as run:
+                    run.return_value = subprocess.CompletedProcess(["klt"], code, stdout=body)
+                    with self.assertRaises(ValueError):
+                        verify.klt_report("drc", [], work, work)
+                    self.assertFalse((work / "drc.json.gz").exists())
+
+    def test_open_control_needs_a_new_split_at_the_named_terminal(self):
+        record = self.copy_record()
+        name = "controls/open-via/pins.json"
+        path = record / name
+        report = routed.load(path)
+        pins = report["islands_by_net"]["flags[0]"]
+        pins["_52_/Y"] = pins["PIN/flags[0]"]
+        verify.save(path, report)
+        self.rehash(record, name)
+        with self.assertRaisesRegex(ValueError, "did not isolate"):
+            verify.check(record)
+
+    def test_detects_signal_to_supply_shorts_despite_fragmented_rails(self):
+        expected = {"a": ["PIN/a", "u/A"], "VDD": ["u/VDD", "v/VDD"]}
+        probed = {"a": {"PIN/a": 2, "u/A": 2}, "VDD": {"u/VDD": 1, "v/VDD": 2}}
+        result = verify.block.connectivity(expected, probed)
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["opens"], {})
+        self.assertEqual(result["shorts"], {"2": ["VDD", "a"]})
+        self.assertEqual(result["checked_terminals"], 2)
+
+    def test_one_uncovered_terminal_marks_block_incomplete_and_retains_other_findings(self):
+        expected = {"a": ["PIN/a", "u/A"], "b": ["PIN/b", "u/B", "v/Y"]}
+        probed = {"a": {"PIN/a": 1, "u/A": 2}, "b": {"PIN/b": 2, "u/B": 2, "v/Y": None}}
+        result = verify.block.connectivity(expected, probed)
+        self.assertEqual(result["status"], "incomplete")
+        self.assertEqual((result["checked_terminals"], result["expected_terminals"]), (4, 5))
+        self.assertEqual(result["uncovered_terminals"], ["v/Y"])
+        self.assertEqual(result["opens"], {"a": [["PIN/a"], ["u/A"]]})
+        self.assertEqual(result["shorts"], {"2": ["a", "b"]})
 
 
 if __name__ == "__main__":

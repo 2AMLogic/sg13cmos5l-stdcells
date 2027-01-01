@@ -7,6 +7,7 @@
 !flow/sizing_study/records/**/*.log
 !flow/routed/records/**/*.log
 !flow/routed/diagnostics/**/*.log
+!flow/routed/verification/**/*.log
 __pycache__/
 .DS_Store
 
