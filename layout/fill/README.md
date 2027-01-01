@@ -20,8 +20,10 @@ in its row, and each of those ties its own well.
 
 The filler is not a catalog cell: it has no netlist, Liberty or model, so
 synthesis cannot map it, and the routed comparison reports its area apart
-from logic area. The pinned upstream generator draws no filler cell; the gap
-is filed against `sg13g2-stdcells` and the pin should take the cell over.
+from logic area. [Issue #401](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/401)
+documents the gap in the [pinned upstream generator](https://github.com/2AMLogic/sg13g2-stdcells/blob/855f7a27d6c939c493e2d318b54e0f9c34732909/layout/gen_layouts.py#L3073-L3085).
+Once it supports a physical-only filler, advance the pin and retire the
+local generator as proposed in decision record 0015.
 
 ## Controls
 
@@ -35,22 +37,22 @@ routed flow does. Row ends, a VSS seam and mirrors are filled only.
 
 | Case | Fill | Curated deck | By rule |
 |---|---|---|---|
-| [`same-row-gap-1-unfilled`](same-row-gap-1-unfilled/block.gds) | no | violations ([report](same-row-gap-1-unfilled/drc.json)) | `nwell.space.1` x1, `nwell.space.2` x2 |
-| [`same-row-gap-2-unfilled`](same-row-gap-2-unfilled/block.gds) | no | violations ([report](same-row-gap-2-unfilled/drc.json)) | `nwell.space.2` x2 |
-| [`same-row-gap-3-unfilled`](same-row-gap-3-unfilled/block.gds) | no | violations ([report](same-row-gap-3-unfilled/drc.json)) | `nwell.space.2` x2 |
-| [`same-row-gap-4-unfilled`](same-row-gap-4-unfilled/block.gds) | no | violations ([report](same-row-gap-4-unfilled/drc.json)) | `nwell.space.2` x2 |
-| [`same-row-gap-1-filled`](same-row-gap-1-filled/block.gds) | yes | clean ([report](same-row-gap-1-filled/drc.json)) | — |
-| [`same-row-gap-2-filled`](same-row-gap-2-filled/block.gds) | yes | clean ([report](same-row-gap-2-filled/drc.json)) | — |
-| [`same-row-gap-3-filled`](same-row-gap-3-filled/block.gds) | yes | clean ([report](same-row-gap-3-filled/drc.json)) | — |
-| [`same-row-gap-4-filled`](same-row-gap-4-filled/block.gds) | yes | clean ([report](same-row-gap-4-filled/drc.json)) | — |
-| [`vdd-corner-unfilled`](vdd-corner-unfilled/block.gds) | no | violations ([report](vdd-corner-unfilled/drc.json)) | `nwell.width.1` x1 |
-| [`vdd-overlap-one-site-unfilled`](vdd-overlap-one-site-unfilled/block.gds) | no | violations ([report](vdd-overlap-one-site-unfilled/drc.json)) | `nwell.width.1` x1 |
-| [`vdd-corner-filled`](vdd-corner-filled/block.gds) | yes | clean ([report](vdd-corner-filled/drc.json)) | — |
-| [`vdd-overlap-one-site-filled`](vdd-overlap-one-site-filled/block.gds) | yes | clean ([report](vdd-overlap-one-site-filled/drc.json)) | — |
-| [`row-ends-filled`](row-ends-filled/block.gds) | yes | clean ([report](row-ends-filled/drc.json)) | — |
-| [`row-end-fillers-filled`](row-end-fillers-filled/block.gds) | yes | clean ([report](row-end-fillers-filled/drc.json)) | — |
-| [`vss-seam-filled`](vss-seam-filled/block.gds) | yes | clean ([report](vss-seam-filled/drc.json)) | — |
-| [`mirrors-filled`](mirrors-filled/block.gds) | yes | clean ([report](mirrors-filled/drc.json)) | — |
+| [`same-row-gap-1-unfilled`](controls/same-row-gap-1-unfilled/block.gds) | no | violations ([report](controls/same-row-gap-1-unfilled/drc.json)) | `nwell.space.1` x1, `nwell.space.2` x2 |
+| [`same-row-gap-2-unfilled`](controls/same-row-gap-2-unfilled/block.gds) | no | violations ([report](controls/same-row-gap-2-unfilled/drc.json)) | `nwell.space.2` x2 |
+| [`same-row-gap-3-unfilled`](controls/same-row-gap-3-unfilled/block.gds) | no | violations ([report](controls/same-row-gap-3-unfilled/drc.json)) | `nwell.space.2` x2 |
+| [`same-row-gap-4-unfilled`](controls/same-row-gap-4-unfilled/block.gds) | no | violations ([report](controls/same-row-gap-4-unfilled/drc.json)) | `nwell.space.2` x2 |
+| [`same-row-gap-1-filled`](controls/same-row-gap-1-filled/block.gds) | yes | clean ([report](controls/same-row-gap-1-filled/drc.json)) | — |
+| [`same-row-gap-2-filled`](controls/same-row-gap-2-filled/block.gds) | yes | clean ([report](controls/same-row-gap-2-filled/drc.json)) | — |
+| [`same-row-gap-3-filled`](controls/same-row-gap-3-filled/block.gds) | yes | clean ([report](controls/same-row-gap-3-filled/drc.json)) | — |
+| [`same-row-gap-4-filled`](controls/same-row-gap-4-filled/block.gds) | yes | clean ([report](controls/same-row-gap-4-filled/drc.json)) | — |
+| [`vdd-corner-unfilled`](controls/vdd-corner-unfilled/block.gds) | no | violations ([report](controls/vdd-corner-unfilled/drc.json)) | `nwell.width.1` x1 |
+| [`vdd-overlap-one-site-unfilled`](controls/vdd-overlap-one-site-unfilled/block.gds) | no | violations ([report](controls/vdd-overlap-one-site-unfilled/drc.json)) | `nwell.width.1` x1 |
+| [`vdd-corner-filled`](controls/vdd-corner-filled/block.gds) | yes | clean ([report](controls/vdd-corner-filled/drc.json)) | — |
+| [`vdd-overlap-one-site-filled`](controls/vdd-overlap-one-site-filled/block.gds) | yes | clean ([report](controls/vdd-overlap-one-site-filled/drc.json)) | — |
+| [`row-ends-filled`](controls/row-ends-filled/block.gds) | yes | clean ([report](controls/row-ends-filled/drc.json)) | — |
+| [`row-end-fillers-filled`](controls/row-end-fillers-filled/block.gds) | yes | clean ([report](controls/row-end-fillers-filled/drc.json)) | — |
+| [`vss-seam-filled`](controls/vss-seam-filled/block.gds) | yes | clean ([report](controls/vss-seam-filled/drc.json)) | — |
+| [`mirrors-filled`](controls/mirrors-filled/block.gds) | yes | clean ([report](controls/mirrors-filled/drc.json)) | — |
 
 The same rules fail on the three unfilled project blocks of the
 [January 1 verification](../../flow/routed/verification/20270101-22e3d6c/RECORD.md),

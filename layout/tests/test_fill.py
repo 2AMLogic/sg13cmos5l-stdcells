@@ -3,7 +3,9 @@
 import hashlib
 import importlib.util
 import json
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -76,17 +78,14 @@ class ControlsTest(unittest.TestCase):
 
     def test_a_changed_verdict_fails_the_check(self):
         # Tamper with the saved verdict: the report must win over the summary.
-        path = controls.OUT / "controls.json"
-        saved = path.read_text()
-        summary = json.loads(saved)
-        summary["cases"]["vdd-corner-unfilled"]["status"] = "clean"
-        path.write_text(json.dumps(summary))
-        try:
-            problems = controls.check(controls.OUT)
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = shutil.copytree(controls.OUT, Path(tmp) / "controls")
+            path = copy / "controls.json"
+            summary = json.loads(path.read_text())
+            summary["cases"]["vdd-corner-unfilled"]["status"] = "clean"
+            path.write_text(json.dumps(summary))
+            problems = controls.check(copy)
             self.assertTrue(any("saved verdict" in p for p in problems), problems)
-        finally:
-            path.write_text(saved)
-        self.assertEqual(controls.check(controls.OUT), [])
 
 
 class ViewsTest(unittest.TestCase):

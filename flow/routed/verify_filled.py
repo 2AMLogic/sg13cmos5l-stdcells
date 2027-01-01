@@ -11,9 +11,9 @@ graded on the curated deck, by gate-level LVS against its as-routed Verilog,
 and by a conductor probe of every expected signal terminal and every rail
 pin, fillers included. The rails are counted against the DEF rows and every
 N-well island is checked for a tie. The same DEF without fillers is the
-control: its rails are fragmented and its wells break the deck. Two negative
-controls (a flipped output and a removed via) and the flipped-row check are
-chosen from the record's own data. `--check` needs no tools: it re-hashes the
+control: its rails are fragmented and its wells break the deck. Negative controls
+flip an output, remove a via and add a via where fill shorts a signal to a rail.
+They use the record's own data. `--check` needs no tools: it re-hashes the
 files and re-derives every verdict from the saved reports.
 """
 
@@ -53,6 +53,13 @@ WELL, ACTIV, NSD, CONT, METAL = (31, 0), (1, 0), (7, 0), (6, 0), (8, 0)
 INVERTER = re.compile(r"s5l_inv_1 (\w+) \(\.A\((\w+)\),\n\s+\.Y\(([\w\[\]]+)\)\)")
 VIA = re.compile(r"\n\s+NEW (Metal\d) \( (-?\d+) (-?\d+) \) (Via\w+) ;")
 NET_START = re.compile(r"\n    - (\S+) ")
+VERTICAL_M2 = re.compile(r"Metal2 \( (\d+) (\d+) \) \( \* (\d+) \)")
+
+
+def routes(definition):
+    """Name and span of each routed net in the OpenROAD DEF, including the semicolon."""
+    for m in NET_START.finditer(definition, definition.index("\nNETS "), definition.index("\nEND NETS")):
+        yield m[1], m.start(), definition.index(";", m.end()) + 1
 
 
 class Sources:
@@ -125,16 +132,51 @@ class Sources:
     def open_via(self):
         """The first via that ends a routed net with a top-level port."""
         definition = self.run_file("ctrl", "project", "def").read_text()
-        start = definition.index("\nNETS ")
-        ends = [m.start() for m in NET_START.finditer(definition, start)] + [definition.index("\nEND NETS")]
-        for begin, end in zip(ends, ends[1:]):
+        for net, begin, end in routes(definition):
             if re.search(r"\( PIN \S+ \)", definition[begin:end]):
                 via = VIA.search(definition, begin, end)
                 if via:
-                    net = NET_START.match(definition, begin)[1]
                     return {"net": net, "via": via[0].strip(),
                             "text": definition[:via.start()] + " ;" + definition[via.end():]}
         raise ValueError("ctrl: no routed net with a port and a via")
+
+    def rail_short(self):
+        """Land a Metal2 signal on Metal1 where only the fillers will draw a rail."""
+        rows, *_, components = fill.parse(self.filled_def("ctrl").read_text())
+        fillers = {(int(x), int(y)): name for name, master, x, y, _ in components if master in self.fillers}
+        definition = self.run_file("ctrl", "project", "def").read_text()
+        for net, begin, end in routes(definition):
+            for wire in VERTICAL_M2.finditer(definition, begin, end):
+                x, y0, y1 = map(int, wire.groups())
+                for row in rows.values():
+                    y = row["y"]
+                    if not min(y0, y1) < y < max(y0, y1):
+                        continue
+                    offset = (x - row["x"]) % row["step"]
+                    # Keep the Via1_YY Metal1 pad (105 nm half-width) inside the gap on both sides.
+                    if not 105 < offset < row["step"] - 105:
+                        continue
+                    site = x - offset
+                    if (site, y) in fillers and (site, y - ROW_HEIGHT) in fillers:
+                        via = f"NEW Metal1 ( {x} {y} ) Via1_YY"
+                        return {"net": net, "rail": "VDD" if row["orient"] == "FS" else "VSS",
+                                "filler": fillers[site, y], "via": via,
+                                "text": definition[:end - 1].rstrip() + f"\n      {via} ;" + definition[end:]}
+        raise ValueError("ctrl: no Metal2 signal crosses a rail between two fillers")
+
+    def mutations(self):
+        return {"inverted_output": self.inverted_output(), "open_via": self.open_via(), "rail_short": self.rail_short()}
+
+    def control_defs(self, mutations):
+        """Apply the same post-route fill to the via defect as to the original block."""
+        short = mutations["rail_short"]["text"]
+        widths = {name: w for name, (w, _) in fill.lef_sizes(self.lef, self.fill_lef).items()}
+        filled, _ = fill.fill_def(short, widths, self.fillers)
+        return {"open-via": mutations["open_via"]["text"], "rail-short/unfilled": short, "rail-short": filled}
+
+
+def control_descriptions(mutations):
+    return {name: {k: v for k, v in entry.items() if k != "text"} for name, entry in mutations.items()}
 
 
 def input_hashes(record, s: Sources):
@@ -247,27 +289,26 @@ def physical(s: Sources, record, top):
     drc_folder(control, top, assemble_and_probe(record, control, top, routed, [s.lef], [s.gds], logic, nets_logic))
 
 
-def controls(s: Sources, record):
-    """The two negative controls, each chosen from the record's own ctrl data."""
-    spec = {"inverted_output": s.inverted_output(), "open_via": s.open_via()}
+def controls(s: Sources, record, mutations):
+    """Negative controls chosen from the record's own ctrl data."""
     out = record / "controls/inverted-output"
     out.mkdir(parents=True)
-    (out / "as_routed.v").write_text(spec["inverted_output"]["text"])
+    (out / "as_routed.v").write_text(mutations["inverted_output"]["text"])
     vc.run_proof(out, "ctrl", proof_inputs(s, record, "ctrl", "project", out / "as_routed.v"))
-    out = record / "controls/open-via"
-    out.mkdir(parents=True)
-    broken = out / "ctrl.def"
-    broken.write_text(spec["open_via"]["text"])
-    logic, nets = s.logical("ctrl", "project")
-    assemble_and_probe(record, out, "ctrl", broken, [s.lef], [s.gds], logic, nets)
-    (out / "ctrl.def.gz").write_bytes(gzip.compress(broken.read_bytes(), mtime=0))
-    broken.unlink()
+    for name, definition in s.control_defs(mutations).items():
+        out = record / "controls" / name
+        out.mkdir(parents=True, exist_ok=True)
+        broken = out / "ctrl.def"
+        broken.write_text(definition)
+        masters, nets = s.physical("ctrl", definition)
+        assemble_and_probe(record, out, "ctrl", broken, [s.lef, s.fill_lef], [s.gds, s.fill_gds.parent], masters, nets)
+        (out / "ctrl.def.gz").write_bytes(gzip.compress(broken.read_bytes(), mtime=0))
+        broken.unlink()
     for name, offset in ROW_OFFSETS.items():
         out = record / "controls/flipped-rows" / name
         out.mkdir(parents=True)
         block.stack_rows(s.gds / f"{ROW_CELL}.gds", offset, out / "block.gds")
         vc.klt_report("drc", ["--deck", DECK, "--top", block.ROW_TOP, "block.gds"], out, out)
-    return {name: {k: v for k, v in entry.items() if k != "text"} for name, entry in spec.items()}
 
 
 def build(record, routed, pdk):
@@ -286,10 +327,11 @@ def build(record, routed, pdk):
         for leg in LEGS:
             vc.run_proof(record / top / leg, top, proof_inputs(s, record, top, leg, s.run_file(top, leg, "v")))
         physical(s, record, top)
-    spec = controls(s, record)
+    mutations = s.mutations()
+    controls(s, record, mutations)
     summary = {"schema_version": 1, "routed_record": str(routed.relative_to(ROOT)), "designs": s.designs,
                "tools": versions, "sources": sources, "artifacts": hashes(record), "pdk_commit": s.summary["pdk_commit"],
-               "controls": spec, "results": derive(record, s, versions)}
+               "controls": control_descriptions(mutations), "results": derive(record, s, versions, mutations)}
     save(record / "verification.json", summary)
     (record / "RECORD.md").write_text(render(summary))
 
@@ -349,7 +391,7 @@ def physical_result(out, top, versions, masters, nets, fillers, rails):
             "drc": d}
 
 
-def derive(record, s: Sources, versions):
+def derive(record, s: Sources, versions, mutations):
     result = {"proofs": {}, "blocks": {}, "unfilled": {}}
     for top in s.designs:
         result["proofs"][top] = {}
@@ -377,34 +419,51 @@ def derive(record, s: Sources, versions):
         require(any(rails[r]["nets"] > result["blocks"][top]["rails"][r]["nets"] for r in block.SUPPLIES),
                 f"{top}: unfilled control does not fragment a rail")
         result["unfilled"][top] = {"rails": rails, "drc": d}
-    spec = {name: {k: v for k, v in entry.items() if k != "text"}
-            for name, entry in (("inverted_output", s.inverted_output()), ("open_via", s.open_via()))}
+    result["controls"] = control_results(record, s, versions, mutations)
+    return result
+
+
+def control_results(record, s, versions, mutations):
+    """Recreate the mutations and require the intended failure in each saved probe."""
     inverted = record / "controls/inverted-output"
-    require(inverted.joinpath("as_routed.v").read_text() == s.inverted_output()["text"], "wrong logic control mutation")
+    require(inverted.joinpath("as_routed.v").read_text() == mutations["inverted_output"]["text"],
+            "wrong logic control mutation")
     proof = vc.proof_result(inverted, "ctrl", proof_inputs(s, record, "ctrl", "project", inverted / "as_routed.v"),
                             versions["yosys"]["version"])
-    require(proof["unproven"] == [spec["inverted_output"]["bit"]], "logic control did not disprove the output bit")
-    open_via = record / "controls/open-via"
-    with gzip.open(open_via / "ctrl.def.gz", "rt") as stream:
-        require(stream.read() == s.open_via()["text"], "wrong via deletion")
+    require(proof["unproven"] == [mutations["inverted_output"]["bit"]], "logic control did not disprove the output bit")
+    probes = {}
+    for name, definition in s.control_defs(mutations).items():
+        out = record / "controls" / name
+        with gzip.open(out / "ctrl.def.gz", "rt") as stream:
+            require(stream.read() == definition, f"{name}: wrong DEF mutation")
+        _, expected = s.physical("ctrl", definition)
+        probes[name] = pin_result(out, expected)
+    _, pins = probes["open-via"]
     _, nets = s.logical("ctrl", "project")
-    probe, pins = pin_result(open_via, nets)
-    baseline, baseline_pins = pin_result(record / "ctrl/unfilled", nets)
-    net = spec["open_via"]["net"]
-    require(net not in baseline_pins["opens"] and len(pins["opens"].get(net, [])) >= 2
+    _, baseline_pins = pin_result(record / "ctrl/unfilled", nets)
+    net = mutations["open_via"]["net"]
+    require(baseline_pins["status"] == "connected" and set(pins["opens"]) == {net}
             and sorted(sum(pins["opens"][net], [])) == nets[net]
             and pins["shorts"] == baseline_pins["shorts"]
             and pins["uncovered_terminals"] == baseline_pins["uncovered_terminals"]
             and pins["uncovered_rail_pins"] == baseline_pins["uncovered_rail_pins"],
             "physical control did not isolate a terminal of the chosen net")
+    short = mutations["rail_short"]
+    rail = short["rail"]
+    _, before = probes["rail-short/unfilled"]
+    probe, after = probes["rail-short"]
+    island = probe["islands_by_net"][rail][f"{short['filler']}/{rail}"]
+    require(before["status"] == "connected" and after["status"] == "failed" and not after["opens"]
+            and after["shorts"] == {str(island): sorted([short["net"], rail])},
+            "rail-short control did not short exactly the selected signal to the filler rail after fill")
     rows = {}
     for name, offset in ROW_OFFSETS.items():
         d = vc.drc_result(vc.klt_result(record / "controls/flipped-rows" / name, "drc", block.ROW_TOP, versions),
                           block.ROW_TOP)
         require(d["violations"] == 0, f"flipped-row {name} control is not clean")
         rows[name] = {"offset_dbu": offset, **d}
-    result["controls"] = {"inverted_output": proof, "open_via": pins, "flipped_rows": rows}
-    return result
+    return {"inverted_output": proof, "open_via": pins, "flipped_rows": rows,
+            "rail_short": {"unfilled": before, "filled": after}}
 
 
 def render(summary):
@@ -461,8 +520,8 @@ def render(summary):
          if any(d["violations"] for d in counts) else
          "The three filled placements pass every rule the curated deck checks."),
         "The curated deck covers part of the PDK rules; the PDK runset was not run on these blocks.",
-        "The PDK leg has logic proofs only. Timing extraction used the unfilled routed DEF: fillers",
-        "carry no signal.", "",
+        "The PDK leg has logic proofs only. On both legs OpenRCX read the unfilled routing",
+        "database. The reported delays omit coupling between signal wires and filler rails.", "",
         "## Control: the same DEF without fillers", "",
         "| Design | VDD nets / rails | VSS nets / rails | Curated DRC findings | N-well rules |",
         "|---|---:|---:|---:|---|",
@@ -487,6 +546,18 @@ def render(summary):
         "no short appeared and no terminal was lost.",
         "[Compressed DEF](controls/open-via/ctrl.def.gz) · [Stream](controls/open-via/block.gds) · "
         "[Terminal islands](controls/open-via/pins.json)",
+        "",
+        f"Adding `{spec['rail_short']['via']}` to `{spec['rail_short']['net']}` put a Metal1 landing",
+        "in a gap between rows. The signal stayed connected without a short before fill.",
+        f"After fill the probe found exactly one short, to `{spec['rail_short']['rail']}` on",
+        f"`{spec['rail_short']['filler']}`. All signal terminals remained covered, with no opens.",
+        "",
+        "| Via control | DEF | Stream | Terminal islands |",
+        "|---|---|---|---|",
+        "| Before fill | [DEF](controls/rail-short/unfilled/ctrl.def.gz) | [GDS](controls/rail-short/unfilled/block.gds) "
+        "| [Probe](controls/rail-short/unfilled/pins.json) |",
+        "| After fill | [DEF](controls/rail-short/ctrl.def.gz) | [GDS](controls/rail-short/block.gds) "
+        "| [Probe](controls/rail-short/pins.json) |",
         "",
         "### Flipped rows without routing", "",
         f"Three stacked `{ROW_CELL}` cells share both rails, the outer two flipped as the rows are placed.",
@@ -526,7 +597,9 @@ def check(routed, record):
                          "klayout-tools": ["record_sha256", "launcher_sha256"]}.items():
         require(all(re.fullmatch("[a-f0-9]{64}", versions[tool][key]) for key in fields), f"{tool} digest missing")
     require(versions["yosys"]["version"].startswith("Yosys "), "missing Yosys version")
-    require(summary["results"] == derive(record, s, versions), "summary disagrees with saved evidence")
+    mutations = s.mutations()
+    require(summary["controls"] == control_descriptions(mutations), "control descriptions differ from the mutations")
+    require(summary["results"] == derive(record, s, versions, mutations), "summary disagrees with saved evidence")
     require((record / "RECORD.md").read_text() == render(summary), "RECORD.md differs from the verification results")
 
 

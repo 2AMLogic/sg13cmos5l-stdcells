@@ -23,6 +23,12 @@
     "controls/open-via/block.gds": "620209e0a8d7c1d9f4e304227a3325589f721538e8d304f94344aefe399cf166",
     "controls/open-via/ctrl.def.gz": "3db38e3c02eb9b44bb4452b45a17edb0041a3dbd20fa20326cf6a2097083ef3d",
     "controls/open-via/pins.json": "0c14203a3781d213c6d64e46eada59f200e7bc66e6b016e9255115bf42c76239",
+    "controls/rail-short/block.gds": "e8333d7f99de7dce5bff31496468224f443a5a7af3c490d89b0dec54839d18e1",
+    "controls/rail-short/ctrl.def.gz": "31b5278c375d4be2467f81d1cf344117ffbace372d0a17b0d48d60333ccad436",
+    "controls/rail-short/pins.json": "8f8c595c8ac1767eed0ac599e28507b380b8dcabb9e2d2dceccd3618383a3b05",
+    "controls/rail-short/unfilled/block.gds": "4e43c5294b26d1674e9ab42a7f4309bc1f6dc4a3aa209da8fff4a19968318b4d",
+    "controls/rail-short/unfilled/ctrl.def.gz": "217c4d81b87c6e1804b99799b82879849b7c6a8312b9b0eff51ae9cea710bc31",
+    "controls/rail-short/unfilled/pins.json": "716308ffc60edf432c9257288642511190ce603a69dc6d3f83c373de800c82b1",
     "ctrl/pdk_restricted/equiv.log": "b4f90eb92a7d203cff8bc3806e1e618b759b1670c0f681372dd6e0f518ed57cb",
     "ctrl/pdk_restricted/equiv.ys": "3d0527ead206abce1fb5bf86c0a53c96e9f2913e3eeeae5fe32d44a739d46fdf",
     "ctrl/project/block.gds": "40fe72de4fe206917d490092a6ba7e62fdc687b3e0dc44b5b217782b69e8d2f3",
@@ -63,6 +69,12 @@
     "open_via": {
       "net": "flags[1]",
       "via": "NEW Metal1 ( 28320 5040 ) Via1_XY ;"
+    },
+    "rail_short": {
+      "filler": "FILLER_ROW_5_14",
+      "net": "_00_",
+      "rail": "VDD",
+      "via": "NEW Metal1 ( 8160 20160 ) Via1_YY"
     }
   },
   "designs": [
@@ -321,6 +333,33 @@
         "status": "failed",
         "uncovered_rail_pins": [],
         "uncovered_terminals": []
+      },
+      "rail_short": {
+        "filled": {
+          "checked_terminals": 161,
+          "expected_terminals": 161,
+          "nets": 55,
+          "opens": {},
+          "shorts": {
+            "75": [
+              "VDD",
+              "_00_"
+            ]
+          },
+          "status": "failed",
+          "uncovered_rail_pins": [],
+          "uncovered_terminals": []
+        },
+        "unfilled": {
+          "checked_terminals": 161,
+          "expected_terminals": 161,
+          "nets": 55,
+          "opens": {},
+          "shorts": {},
+          "status": "connected",
+          "uncovered_rail_pins": [],
+          "uncovered_terminals": []
+        }
       }
     },
     "proofs": {
@@ -598,13 +637,13 @@
     },
     "klayout-tools": {
       "commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
-      "launcher_sha256": "769e6b9d257cfa4521115b308e3c954884b1d0c108f2b27a53a9d27d93565674",
-      "record_sha256": "a3c5eb9890508c1adb454d752c3425eded3bbeee6999926ec0ba141b0bb3c1a5",
+      "launcher_sha256": "a03ca4dd263dbd151a4b5f86e6b2d2887527cd714c42c74829c1e0416dab158f",
+      "record_sha256": "a848fb127a6d5e87bc3d4ae8c336e2fb5921847782dabace356e633fdebc58aa",
       "version": "0.10.9"
     },
     "python": "3.12.3",
     "yosys": {
-      "binary_sha256": "c7dedb8c247606a07e7bebff4401c78176fdbb1eafd1836071f516f86c06cc9f",
+      "binary_sha256": "779adab47890687f0e59c7f590f7fb383cf2b29240c62bd8fcfd0666c49ed2ad",
       "techmap_sha256": "9cae09999a99182452bd7a2b384bdf7508e0e8a745df7044a95dd0174665d847",
       "version": "Yosys 0.67+post (git sha1 b8e7da6f40ae8f552c116bf6c359b07c6533e159, Release, GNU /usr/bin/c++ 13.3.0)"
     }

@@ -19,11 +19,18 @@ or overlap by one site (595 nm) make a join narrower than the 620 nm
 [Controls](../../layout/fill/controls/controls.json) reproduce each rule on
 two cells.
 
-The pinned upstream generator (`sg13g2-stdcells` at `855f7a27`) draws no
-filler cell. `klt place-and-route` 0.10.9 places no filler unless the
-request also asks for a power grid, which changes the comparison and is out
-of scope. [Decision 0002](0002-cell-list.md) keeps fill out of the 40 logic
-cells.
+The [pinned upstream generator](https://github.com/2AMLogic/sg13g2-stdcells/blob/855f7a27d6c939c493e2d318b54e0f9c34732909/layout/gen_layouts.py#L3073-L3085)
+draws each catalog cell from its transistor configuration. It has no path
+for a physical-only filler. [Decision 0002](0002-cell-list.md) keeps fill
+out of the 40 logic cells.
+
+For both libraries here, `klt place-and-route` 0.10.9
+[skips filler placement](https://github.com/2AMLogic/klayout-tools/blob/af4268097dde4c1abbd3bc862dd3fa95b6c5e952/src/klayout_tools/place_and_route_script.py#L1011-L1013)
+when `request.power` is absent, even with `library.filler` set. Adding a
+power grid would change the comparison.
+[klayout-tools #2086](https://github.com/2AMLogic/klayout-tools/issues/2086)
+led to reporting the omission. The [row-rail fallback for #1442](https://github.com/2AMLogic/klayout-tools/issues/1442)
+protects signals from shorts during fill but [only covers SKY130 HD at this pin](https://github.com/2AMLogic/klayout-tools/blob/af4268097dde4c1abbd3bc862dd3fa95b6c5e952/src/klayout_tools/place_and_route_cell_libraries.py#L127-L129).
 
 ## Decision
 
@@ -33,12 +40,13 @@ cells.
    ending on the VDD centreline, and labels VDD and VSS. Nothing else.
 2. **Where it is generated.** In this repository, by
    [`layout/fill/gen_fill.py`](../../layout/fill/gen_fill.py) from the
-   layout config and the committed `s5l_inv_1` stream. This is a local
-   divergence under the reuse rule: the generator gap is filed upstream and
-   the pin should take the cell over when it exists. Until then the filler is
-   not a catalog cell: it has no netlist, Liberty or functional model, so
-   synthesis cannot map it, and its area is reported apart from logic area on
-   both legs of the routed comparison.
+   layout config and the committed `s5l_inv_1` stream.
+   [Issue #401](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/401)
+   documents the missing physical-only filler downstream. This decision
+   proposes a local exception to the reuse rule until the upstream generator
+   can emit that view. Then advance the layout pin and retire `gen_fill.py`.
+   The filler has no netlist, Liberty or functional model, so synthesis cannot
+   map it. Both legs report its area separately from logic area.
 3. **Placement.** After routing, [`flow/routed/fill.py`](../../flow/routed/fill.py)
    puts a filler on every empty site of every row that holds a logic cell,
    widest filler first. The step reads the routed DEF and the LEF widths
@@ -69,10 +77,13 @@ cells.
 - The filler is a physical-only cell. ERC, LVS device comparison and
   characterization do not apply to it; its rails and well are checked where
   they matter, in the placed block.
-- Signal-to-rail shorts are invisible to DRC. The probe reports them as a
-  short between a signal net and a supply, so a filled block passes only
-  when none is found.
-- Timing is extracted from the unfilled routed DEF. Fillers carry no signal;
-  their rails add no capacitance to any signal net.
+- DRC alone cannot exclude signal-to-rail shorts. The
+  [via control](../../flow/routed/verification/20270101-22e3d6c/RECORD.md#negative-controls)
+  puts a signal on Metal1 at an empty site. The conductor probe must
+  report the short when a filler adds a rail there.
+- OpenRCX reads the unfilled routing database on both legs. The reported
+  delays omit any capacitive coupling between signal wires and the Metal1
+  rails added by the fillers. A Metal2 wire crossing a new rail can couple
+  to it even though the filler has no signal pins.
 - No spec row changes. The maximal deck and a routed power grid remain out of
   scope.

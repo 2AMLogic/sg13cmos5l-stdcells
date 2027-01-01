@@ -70,8 +70,9 @@ which open issue each waits on:
   finds the three filled project blocks clean on the curated deck, with a
   gate-level LVS match, every signal terminal connected, no short to a rail,
   one net per drawn rail and no well without a tie; the same DEFs unfilled
-  fail the N-well rules. The project used 2.30–2.41× the routed instance
-  area and 0.65–0.69× the extracted-wire delay of the restricted PDK. The
+  fail the N-well rules. The project used 2.21–2.41× the routed instance
+  area (excluding fill) and 0.65–0.69× the extracted-wire delay of the
+  restricted PDK. Timing excludes coupling to the filler rails. The
   project TT timing and power tables in both comparisons predate the resize
   of three NAND cells. [January 1 comparison](flow/routed/records/20270101-22e3d6c/RECORD.md) ·
   [December 31 comparison](flow/routed/records/20261231-8d1ba95/RECORD.md) on the pre-tap-column cells ·

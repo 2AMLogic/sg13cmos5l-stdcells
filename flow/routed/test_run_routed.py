@@ -235,6 +235,27 @@ class CommittedRecords(unittest.TestCase):
             self.assertTrue(any(rule.startswith("nwell.") for rule in unfilled["drc"]["by_rule"]))
             self.assertGreater(unfilled["rails"]["VDD"]["nets"], block["rails"]["VDD"]["nets"])
         self.assertEqual(verified["controls"]["inverted_output"]["bit"], "flags[0]")
+        short = verified["results"]["controls"]["rail_short"]
+        self.assertEqual(short["unfilled"]["status"], "connected")
+        self.assertEqual(short["filled"]["status"], "failed")
+        self.assertEqual(short["filled"]["opens"], {})
+        self.assertEqual(list(short["filled"]["shorts"].values()), [["VDD", "_00_"]])
+
+    def test_rail_short_must_reach_the_selected_filler_even_after_rehashing(self):
+        record = self.copy(VERIFIED)
+        summary = routed.load(record / "verification.json")
+        short = summary["controls"]["rail_short"]
+        name = "controls/rail-short/pins.json"
+        report = routed.load(record / name)
+        # Keep the same signal-to-supply short, but move the target filler pin to another rail.
+        supply = report["islands_by_net"][short["rail"]]
+        pin = f"{short['filler']}/{short['rail']}"
+        supply[pin] = next(island for island in supply.values() if island != supply[pin])
+        verify_filled.save(record / name, report)
+        summary["artifacts"][name] = routed.sha256(record / name)
+        verify_filled.save(record / "verification.json", summary)
+        with self.assertRaisesRegex(ValueError, "rail-short control"):
+            verify_filled.check(FILLED, record)
 
     def test_filled_verification_detects_a_changed_artifact(self):
         record = self.copy(VERIFIED)

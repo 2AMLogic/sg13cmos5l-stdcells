@@ -37,8 +37,8 @@ N-well island; it is tied when Activ and nSD inside it meet Metal1 through a Con
 
 The three filled placements pass every rule the curated deck checks.
 The curated deck covers part of the PDK rules; the PDK runset was not run on these blocks.
-The PDK leg has logic proofs only. Timing extraction used the unfilled routed DEF: fillers
-carry no signal.
+The PDK leg has logic proofs only. On both legs OpenRCX read the unfilled routing
+database. The reported delays omit coupling between signal wires and filler rails.
 
 ## Control: the same DEF without fillers
 
@@ -62,6 +62,16 @@ Removing the via `NEW Metal1 ( 28320 5040 ) Via1_XY ;` from net `flags[1]` split
 terminals onto different islands. All its terminals still had conductor geometry,
 no short appeared and no terminal was lost.
 [Compressed DEF](controls/open-via/ctrl.def.gz) · [Stream](controls/open-via/block.gds) · [Terminal islands](controls/open-via/pins.json)
+
+Adding `NEW Metal1 ( 8160 20160 ) Via1_YY` to `_00_` put a Metal1 landing
+in a gap between rows. The signal stayed connected without a short before fill.
+After fill the probe found exactly one short, to `VDD` on
+`FILLER_ROW_5_14`. All signal terminals remained covered, with no opens.
+
+| Via control | DEF | Stream | Terminal islands |
+|---|---|---|---|
+| Before fill | [DEF](controls/rail-short/unfilled/ctrl.def.gz) | [GDS](controls/rail-short/unfilled/block.gds) | [Probe](controls/rail-short/unfilled/pins.json) |
+| After fill | [DEF](controls/rail-short/ctrl.def.gz) | [GDS](controls/rail-short/block.gds) | [Probe](controls/rail-short/pins.json) |
 
 ### Flipped rows without routing
 

@@ -44,6 +44,24 @@ python3 -I "$repo/scripts/check_json.py" >"$tmp/log2" 2>&1
 check "scratch repo passes" "$?" "0"
 grep -q '^ok:  *good\.json$' "$tmp/log2"; check "  parses the tracked file" "$?" "0"
 
+# Resolve evidence paths at the document, including generated records.
+mkdir -p "$repo/layout/controls" "$repo/records/run"
+printf '[report](controls/drc.json)\n' >"$repo/layout/README.md"
+printf '[decision](../../README.md#decision)\n' >"$repo/records/run/RECORD.md"
+printf '{}\n' >"$repo/layout/controls/drc.json"
+git -C "$repo" add -A
+python3 -I "$repo/scripts/check_json.py" >"$tmp/links" 2>&1
+check "nested evidence links resolve from each document" "$?" "0"
+printf '[report](drc.json)\n' >"$repo/layout/README.md"
+printf '[decision](../README.md)\n' >"$repo/records/run/RECORD.md"
+python3 -I "$repo/scripts/check_json.py" >"$tmp/links" 2>&1
+check "broken links in nested documents fail" "$?" "1"
+grep -qF 'FAIL: layout/README.md:1: broken relative link drc.json' "$tmp/links"
+check "  names the broken control link" "$?" "0"
+grep -qF 'FAIL: records/run/RECORD.md:1: broken relative link ../README.md' "$tmp/links"
+check "  names the broken record link" "$?" "0"
+git -C "$repo" restore --worktree layout/README.md records/run/RECORD.md
+
 # An untracked file is not evidence: the gate enumerates the index.
 printf '{"truncated": \n' >"$repo/untracked.json"
 python3 -I "$repo/scripts/check_json.py" >"$tmp/log3" 2>&1

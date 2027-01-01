@@ -88,10 +88,12 @@ and writes `<design>_filled.def`: a filler on every empty site of every row
 that holds a logic cell, widest first, with the row's orientation. A row
 without a logic cell stays empty and is counted. `--check` re-derives the
 filled DEF byte for byte. The DEF census counts multi-terminal signal nets
-without a wire. klt reports pin connectivity separately. Successful OpenRCX
-extraction produces a SPEF for STA on the routed netlist; the fillers carry
-no signal, so extraction reads the unfilled DEF. A failed extraction or STA
-leaves the delay and its ratio missing and retains the diagnostic.
+without a wire. klt reports pin connectivity separately. OpenRCX reads the
+[unfilled routing database](records/20270101-22e3d6c/ctrl/project/extract.tcl)
+and produces a SPEF for STA on the routed netlist. On both legs the timing
+model omits any coupling between signal wires and the Metal1 rails added
+by the fillers. A failed extraction or STA leaves the delay and its ratio
+missing and retains the diagnostic.
 
 The pinned klt enables timing-driven placement when the clock is present.
 Its built-in `post_route_spef` option lacks an extraction deck for these
@@ -141,8 +143,10 @@ The same DEF **without** fillers is the control: its rails are cut and its
 wells break the deck. The negative controls are chosen from the record's own
 data: the first inverter driving an output bit, flipped to a buffer, must
 fail its SAT proof; the first via that ends a routed output net, removed,
-must open that net and nothing else. Three stacked `s5l_inv_1` rows at the
-two offsets are clean, so a finding on a block is not cell geometry.
+must open that net and nothing else. A third control adds a via from a
+Metal2 signal to Metal1 at a gap shared by two rows. The probe must find
+the signal connected before fill and shorted only to the selected filler
+rail after fill. Three stacked `s5l_inv_1` rows at the two offsets are clean.
 
 ```bash
 routed=flow/routed/records/20270101-22e3d6c
