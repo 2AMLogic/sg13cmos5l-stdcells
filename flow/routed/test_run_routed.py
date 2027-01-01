@@ -157,7 +157,7 @@ class CommittedRecords(unittest.TestCase):
         summary["artifacts"][path] = routed.sha256(record / path)
         (record / "routed.json").write_text(json.dumps(summary))
 
-    def test_default_run_archives_the_redrawn_inputs(self):
+    def test_default_run_keeps_the_clocked_inputs_together(self):
         with tempfile.TemporaryDirectory() as tmp:
             record = Path(tmp) / "new"
             routed.snapshot_inputs(record, routed.CONFIG)
@@ -165,13 +165,14 @@ class CommittedRecords(unittest.TestCase):
             config, synthesis = routed.read_inputs(inputs)
             self.assertEqual(config, routed.load(routed.CONFIG))
             self.assertTrue(config["clocked_comparison"])
-            self.assertNotIn("input_record", config)
+            self.assertEqual(routed.ROOT / config["input_record"], CLOCKED)
             self.assertEqual(config["synthesis_record"], "flow/benchmark/records/20261229-b320b4f")
             gds = routed.hashes(inputs / "layout/gds")
             self.assertEqual(len(gds), 39)
-            self.assertEqual(gds, routed.hashes(routed.ROOT / "layout/gds"))
-            for name, digest in routed.hashes(inputs).items():
-                self.assertEqual(digest, routed.sha256(routed.ROOT / name), name)
+            self.assertEqual(gds, routed.hashes(CLOCKED / "inputs/layout/gds"))
+            self.assertNotEqual(gds, routed.hashes(routed.ROOT / "layout/gds"))
+            expected = {**routed.load(CLOCKED / "routed.json")["inputs"], routed.CONFIG_PATH: routed.sha256(routed.CONFIG)}
+            self.assertEqual(routed.hashes(inputs), expected)
             project = config["legs"]["project"]
             staged = routed.project_deck(inputs, config, synthesis)
             self.assertEqual(staged.count(b"\n    area : "), 39)
@@ -201,7 +202,7 @@ class CommittedRecords(unittest.TestCase):
         with patch.object(routed, "ROOT", root), patch.object(routed.subprocess, "run") as tool:
             tool.side_effect = AssertionError("incomplete snapshot reached the tool runner")
             with self.assertRaisesRegex(ValueError, r"missing: \['s5l_or4_1\.gds'\]"):
-                routed.main(["--record", str(destination)])
+                routed.main(["--record", str(destination), "--config", str(root / routed.CONFIG_PATH)])
         self.assertFalse(destination.exists())
 
     def test_offline_check_matches_gds_names_even_with_updated_digests(self):
@@ -248,6 +249,8 @@ class CommittedRecords(unittest.TestCase):
             before = archive.parent / "before"
             routed.snapshot_inputs(before, config_path)
             routed.read_inputs(before / "inputs")
+            self.assertNotIn("input_record", config)
+            self.assertEqual(routed.hashes(before / "inputs"), routed.hashes(root))
             lef.write_text(lef.read_text() + "# redrawn pins\n")
             after = archive.parent / "after"
             routed.snapshot_inputs(after, config_path)

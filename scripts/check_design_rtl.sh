@@ -44,6 +44,8 @@ python3 sim/characterize/mux_tree_2x_out/gen_requests.py --check
 # Historical sizing decks and published DRC/LVS hashes can be checked offline.
 python3 -m unittest sim/characterize/probe_item5_sizing/test_gen_probe.py
 python3 -I layout/drc-lvs/test_census.py
+python3 -I layout/drc-lvs/test_flipped.py
+python3 -I layout/erc/test_erc.py
 
 # The netlist side is the committed records/tt.report.json: no PDK, no SPICE
 # run.

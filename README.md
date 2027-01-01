@@ -24,17 +24,13 @@ which open issue each waits on:
 
 - **Layout, DRC and LVS (items 2–4, issues #24, #25, #26)** depend on the
   origin's cell generators pinned in [`reuse.lock.json`](reuse.lock.json). The SG13CMOS5L
-  generator configuration plus a one-cell retarget probe are committed under
-  [`layout/`](layout/README.md). In the 2026-12-22 census, with the layout
-  generator pinned at upstream `233aaf6`, 35 of the 40 cells place on the
-  ratified row and their GDS is committed under `layout/gds/`;
-  [`layout/census.md`](layout/census.md) is the dated record of all 40. The
-  generator refuses the other five (`s5l_mux2_1`, `s5l_mux2_2`, `s5l_mux4_1`,
-  `s5l_xnor2_1`, `s5l_xor2_1`): each needs more than the one Metal1 channel
-  track the row allows. They wait on upstream
-  [`sg13g2-stdcells#384`](https://github.com/2AMLogic/sg13g2-stdcells/issues/384),
-  and the 40-cell scope stays. The [first DRC and LVS census](layout/drc-lvs/README.md)
-  covers the 35 placed cells and documents the limits of the curated deck.
+  [layout census](layout/census.md) places 39 of 40 cells on the 3.36 µm
+  row at pin `855f7a27`. MUX4 still requires 15 Metal1 tracks where one is
+  available. Each placed cell uses one site for its body ties. The
+  [curated census](layout/drc-lvs/README.md#occupied-flipped-rows) covers
+  occupied flipped rows sharing either supply. All 39 standalone LVS
+  comparisons match with device combining and unverified bodies. All 39
+  cells still fail [PDK maximal DRC](layout/drc-lvs/maximal.md#tap-columns).
   The signoff record still grades items 2–4 `unmet` (`no_evidence`).
 - **Corner verification (item 5, issue #27):** Liberty for all 40 cells at
   TT, FF and SS is committed under
@@ -59,18 +55,19 @@ which open issue each waits on:
   comparison against `sg13cmos5l_stdcell`, before placement and routing, is
   recorded under [`flow/benchmark/`](flow/benchmark/README.md): three
   combinational designs, the same Yosys + ABC mapping and OpenSTA timing on
-  both libraries, every netlist proved equivalent to its RTL. On the
-  committed views this library is about 2x the PDK's area at 0.63-0.71x its
-  delay and 1.24-1.37x its energy (the Liberty predates the resize of three
-  NAND cells). These are **preliminary synthesis results**; the ratified benchmark
-  rows are graded by the routed comparison (#30).
+  both libraries, every netlist proved equivalent to its RTL. Before the
+  tap-column change the project used 2.06–2.26× the PDK area, 0.63–0.71×
+  its delay and 1.24–1.37× its energy. These are **preliminary synthesis
+  results**. The routed comparison (#30) grades the benchmark rows.
 - **Preliminary, simulated routed comparison.** Both libraries use a 10 ns
   virtual clock and 2 ns I/O delays during placement, routing and extracted-wire
   timing. All six runs routed with zero router violations and zero unwired
   multi-terminal signal nets. Pin connectivity is `unchecked`. The project
   used 2.06–2.26× the routed instance area and 0.64–0.69× the extracted-wire
-  delay of the restricted PDK. It uses the redrawn geometry and LEF-derived placement
-  areas. Its TT timing and power tables predate the resize of three NAND cells.
+  delay of the restricted PDK. These runs predate the tap columns.
+  **The blocks are not DRC clean.** [Issue #401](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/401)
+  covers the filler decision and rerouting. The project TT timing and
+  power tables in both comparisons predate the resize of three NAND cells.
   The earlier clocked project runs failed legalization when the Liberty omitted
   buffer areas. [Clocked comparison](flow/routed/records/20261231-8d1ba95/RECORD.md) ·
   [Earlier placement diagnosis](flow/routed/diagnostics/20261231-fa40bce/RECORD.md)

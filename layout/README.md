@@ -7,17 +7,18 @@ Generated cell layouts come from the origin's cell layout generator, taken by
 pinned reference and driven by this repo's SG13CMOS5L configuration. **39 of
 the 40 catalog cells place** on the ratified row at the current pin and their
 streams are committed. [`census.md`](census.md) is the dated record of all 40,
-with the `s5l_mux4_1` refusal and the finger counts each cell draws. The
-[curated DRC deck](drc-lvs/README.md) reports zero violations on all 39
-standalone cells and the 47-instance test row; the three NAND cells that
-[issue #222](drc-lvs/README.md#2026-12-29--three-cells-redrawn-with-the-1680-nm-output-pmos)
-redrew with the 1680 nm output PMOS have their own dated section. **All 39
-cells fail the PDK maximal deck**, with 2,940 violations across five rules.
-The row reports 3,588 violations, including 171 implant-spacing markers
-(`pSD.b`) seen only in abutment. [Maximal-deck counts and rule analysis](drc-lvs/maximal.md#output-stage-redraw)
+with the `s5l_mux4_1` refusal and the finger counts each cell draws.
+The tap column adds one 420 nm site per cell, moving both body ties off
+shared rails. All 39 standalone cells, both single rows and all 415,896
+occupied flipped placements passed [curated DRC](drc-lvs/README.md#occupied-flipped-rows).
+**The routed blocks are not DRC clean.** [Issue #401](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/401)
+covers empty sites and block verification. All 39 cells still fail
+[PDK maximal DRC](drc-lvs/maximal.md#tap-columns), with 2,440 standalone
+markers and 2,836 on the 47-instance row.
 
-The [first supply and body-tie ERC](erc/README.md) covers all 39 streams and
-an abutted row with one instance of each cell.
+[Supply and body-tie ERC](erc/README.md#tap-columns) reports one clipped
+substrate strip per cell and one on the 39-cell row. The enclosing-substrate
+controls are clean.
 Items 2, 3 and 4 remain `unmet` pending the full 40 cells (#24, #25, #26).
 
 | Path | What it is | Owner |
@@ -28,7 +29,7 @@ Items 2, 3 and 4 remain `unmet` pending the full 40 cells (#24, #25, #26).
 | [`gds/`](gds) | the generated GDS, one per selected cell | generator output |
 | [`gen_lef.py`](gen_lef.py) | extracts the Metal1 ports and obstructions and checks signal pin access | this repo |
 | [`lef/sg13cmos5l-stdcells.lef`](lef/sg13cmos5l-stdcells.lef) | one core macro per GDS stream and their shared placement site | generator output |
-| [`census.md`](census.md) | placement results and generator diagnostics for all 40 catalog cells, one dated section per pin, with reproduction commands | this repo |
+| [`census.md`](census.md) | placement results and generator diagnostics for all 40 catalog cells, one dated section per run, with reproduction commands | this repo |
 | [`drc-lvs/`](drc-lvs/README.md) | per-cell DRC and LVS reports, row abutment, finger-count comparisons and negative controls | this repo |
 | [`erc/`](erc/README.md) | `klt erc` spec, per-cell and row supply-continuity and body-tie reports on the 39 streams, scratch controls and the LVS body-net comparison | this repo |
 
@@ -66,7 +67,7 @@ the common width of the two Metal1 rails in whole sites, from the VSS
 centerline at y = 0 to the VDD centerline at y = 3.36 µm. The supply pins
 use `SHAPE ABUTMENT`. Both 0.44 µm rails extend 0.22 µm outside the row.
 For example, `s5l_inv_1` occupies
-1.26 × 3.36 µm even though its full GDS bounding box is 1.34 × 4.20 µm.
+1.68 × 3.36 µm even though its full GDS bounding box is 1.855 × 3.80 µm.
 
 [`design/cells.json`](../design/cells.json) supplies signal names and
 directions. The [layout config](sg13cmos5l-cells.config.json) supplies
@@ -102,7 +103,8 @@ inverter. The [census](drc-lvs/README.md) covers those same 35 layouts.
 At layout pin `304a877`, KLayout 0.30.14 reads back 39 macros and all
 139 signal pins pass the grid check. After issue #222 redrew the three NAND
 cells at pin `855f7a27`, the LEF was regenerated with the same result: 39
-macros, 139 signal pins, all passing. Access from the router's upper metal
+macros, 139 signal pins, all passing. The January 1 tap-column redraw also
+passed all 139 pin checks and the 39-macro readback. Access from the router's upper metal
 tracks remains a
 [benchmark question](../spec/target-spec.md).
 
@@ -211,11 +213,11 @@ input. It ran no rule deck. The [later DRC and LVS census](drc-lvs/README.md)
 uses the streams from the newer layout pin and makes no manufacturability
 claim. A simulated or generated number is never called measured.
 
-### The margin budget — the two free parameters
+### The original rail-tap probe’s margin budget
 
-`n_diff_y0_nm` and `p_diff_top_margin_nm` are the only free values in the
-config, and they decide whether the 3.36 µm row places. The feasible region for
-`s5l_inv_1`, measured by sweeping each boundary to the 5 nm grid:
+The original probe varied only `n_diff_y0_nm` and `p_diff_top_margin_nm`.
+Sweeping each boundary to the 5 nm grid gave the following feasible
+region for `s5l_inv_1` with taps on the rails.
 
 | Constraint | Bound | What fails past it (exit 3) |
 |---|---|---|

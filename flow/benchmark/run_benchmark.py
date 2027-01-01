@@ -315,10 +315,13 @@ def render(b: dict) -> str:
     return "\n".join(lines)
 
 
-# These published records predate the NAND redraw. Their project library views
-# survive at their original relative paths in the December 28 routed snapshot.
-PRE_REDRAW_RECORDS = ("20261228-0770e09", "20261228-6993baa")
-PRE_REDRAW_INPUTS = ROOT / "flow/routed/records/20261228-9e674fe/inputs"
+# Published synthesis records and the routed snapshots preserving their views.
+ROUTED = ROOT / "flow/routed/records"
+ARCHIVES = {
+    "20261228-0770e09": ROUTED / "20261228-9e674fe/inputs",
+    "20261228-6993baa": ROUTED / "20261228-9e674fe/inputs",
+    "20261229-b320b4f": ROUTED / "20261231-8d1ba95/inputs",
+}
 _replay_root = ContextVar("replay_root", default=None)
 _shared_project_root = shared.project_root
 
@@ -335,38 +338,38 @@ def artifact_digests(summary: dict) -> dict:
             for name, leg in design["legs"].items()}
 
 
-def archived_project_inputs(summary: dict) -> bool:
+def archived_project_inputs(summary: dict, archive: Path) -> bool:
     """Whether every repository view the project legs record is the archived one."""
     try:
         entries = [entry for design in summary["designs"].values()
                    for entry in (design["legs"]["project"]["liberty"], *design["legs"]["project"]["lef"])]
         return bool(entries) and all(
-            entry["in"] == "repo" and shared.sha256(PRE_REDRAW_INPUTS / entry["path"]) == entry["sha256"]
+            entry["in"] == "repo" and shared.sha256(archive / entry["path"]) == entry["sha256"]
             for entry in entries)
     except (KeyError, TypeError, OSError):
         return False  # not archived; the shared checker reports what is wrong
 
 
-def pre_redraw_record(record: Path, summary: dict) -> bool:
+def archive_for(record: Path, summary: dict) -> Path | None:
     records = ROOT / "flow/benchmark/records"
-    if record.parent == records and record.name in PRE_REDRAW_RECORDS:
-        return True
+    if record.parent == records and record.name in ARCHIVES:
+        return ARCHIVES[record.name]
     if summary.get("schema_version") not in (shared.COMPARISON_SCHEMA_VERSION, shared.PROOF_SCHEMA_VERSION,
                                              shared.LEGACY_SCHEMA_VERSION):
-        return False
+        return None
 
     # Recognize a moved record by the outputs of its run, independently of
     # the input hashes we are about to check. The shared checker rehashes
     # those artifacts from disk as well.
     digests = artifact_digests(summary)
-    for name in PRE_REDRAW_RECORDS:
+    for name, archive in ARCHIVES.items():
         published = records / name / "benchmark.json"
         if published.is_file() and digests == artifact_digests(json.loads(published.read_text())):
-            return True
+            return archive
     # An independent run of the pre-redraw views differs from the published
     # ones in its logs (run time, memory), so select it by its recorded inputs.
     # Both checkers then rehash the archived files and the run's artifacts.
-    return archived_project_inputs(summary)
+    return next((a for a in dict.fromkeys(ARCHIVES.values()) if archived_project_inputs(summary, a)), None)
 
 
 @contextmanager
@@ -374,10 +377,10 @@ def replay_project(record: Path, summary: dict):
     """Give both checkers the same repository-relative paths as the run."""
     with ExitStack() as stack:
         project = ROOT
-        if pre_redraw_record(record, summary):
+        if archive := archive_for(record, summary):
             project = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="benchmark-inputs-")))
             for name in ("layout", "sim"):
-                (project / name).symlink_to(PRE_REDRAW_INPUTS / name, target_is_directory=True)
+                (project / name).symlink_to(archive / name, target_is_directory=True)
             (project / "flow").symlink_to(ROOT / "flow", target_is_directory=True)
         token = _replay_root.set(project)
         try:

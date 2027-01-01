@@ -19,7 +19,6 @@ RECORD must be a directory inside this checkout. `prepare` refuses an existing o
 from __future__ import annotations
 
 import contextlib
-import copy
 import importlib.util
 import io
 import itertools
@@ -72,20 +71,32 @@ def process_for(pair) -> dict:
 
 
 # ---------------------------------------------------------------- prepare
-def place(pair, gds: Path) -> dict:
+def layout_config(name, pair, original):
+    import gen_layouts as gl
+
+    config = gl.build_config([name])
+    config["process"] = process_for(pair)
+    if original:
+        # The 2824b9f study predates both the NAND redraw and tap columns.
+        config.pop("sizing", None)
+        config["process"].pop("output_stage_sizing", None)
+        for key in ("tap_column_nm", "cell_width_step_nm", "nwell_to_edges"):
+            config["layout"].pop(key, None)
+        config["layout"]["rules"].pop("tap_implant_enc_nm", None)
+    return config
+
+
+def place(pair, gds: Path, original: bool) -> dict:
     """Every catalog cell, one at a time, through the pinned layout engine and
     the LEF builder: {cell: {"width_um"} or {"refusal"}}."""
     import gen_layouts as gl  # needs `klayout`, as does gen_lef
     import gen_lef
 
-    base = gl.build_config()
-    base["process"] = process_for(pair)
     rows, result = {}, {}
     gds.mkdir(parents=True)
     for cell in catalog():
         name = cell["name"]
-        config = copy.deepcopy(base)
-        config["cells"] = [cell]
+        config = layout_config(name, pair, original)
         try:
             files = gl.engine.generate(config)
             one = gds / name
@@ -105,14 +116,14 @@ def place(pair, gds: Path) -> dict:
     return result
 
 
-def finger_differences(cell: dict, pair, netlist: str) -> list[dict]:
+def finger_differences(cell: dict, pair, netlist: str, original: bool) -> list[dict]:
     """Devices whose `ng` in the characterized netlist differs from the drawn one."""
     import gen_layouts as gl
 
-    proc = process_for(pair)
-    lay = gl.build_config()["layout"]
+    config = layout_config(cell["name"], pair, original)
     net = gl.engine.gn
-    drawn = net.build(cell, proc, net.contact_floor_nm({"rules": lay["rules"]})).devices
+    drawn = net.build(cell, config["process"], net.contact_floor_nm(config["layout"]),
+                      net.output_stage_units(config, cell)).devices
     spice = []
     for m in re.finditer(r"^XM([NP])\d+ (\S+) (\S+) (\S+) \S+ \S+ w=(\d+)n l=\S+ ng=(\d+)", netlist, re.M):
         spice.append((m[1].lower(), m[2], m[3], m[4], int(m[5]), int(m[6])))
@@ -163,7 +174,7 @@ def pair_request(record: Path, pair, used: list[str]) -> str:
     return json.dumps(request, indent=2) + "\n"
 
 
-def physical(scratch: Path) -> dict:
+def physical(scratch: Path, original: bool) -> dict:
     """Every physical claim of a study, from the pinned layout engine and netlist
     generator alone (never from a record): placement and cell widths, finger-count
     differences and each pair's subset LEF. `prepare` writes these and `check`
@@ -171,7 +182,7 @@ def physical(scratch: Path) -> dict:
     import gen_lef
 
     cells = {c["name"]: c for c in catalog()}
-    placement = {key(p): place(p, scratch / key(p)) for p in PAIRS}
+    placement = {key(p): place(p, scratch / key(p), original) for p in PAIRS}
     fingers, lefs = {}, {}
     for pair in PAIRS:
         k = key(pair)
@@ -185,15 +196,15 @@ def physical(scratch: Path) -> dict:
         netlists = pair_netlists(pair, used)
         fingers[k] = {}
         for name in used:
-            differences = finger_differences(cells[name], pair, netlists[f"{name}.spice"])
+            differences = finger_differences(cells[name], pair, netlists[f"{name}.spice"], original)
             if differences:
                 fingers[k][name] = differences
     return {"placement": placement, "finger_differences": fingers, "lef": lefs}
 
 
-def replay_physical() -> dict:
+def replay_physical(*, original=False) -> dict:
     with tempfile.TemporaryDirectory(prefix="sizing-", dir=ROOT / "flow/build") as scratch:
-        return physical(Path(scratch))
+        return physical(Path(scratch), original)
 
 
 def prepare(record: Path) -> None:
@@ -202,7 +213,7 @@ def prepare(record: Path) -> None:
     placement = built["placement"]
     sets = {name: {"pairs": [key(p) for p in SETS[name]], "cells": placing}
             for name, placing in placing_sets(placement).items()}
-    study = {"pairs": [list(p) for p in PAIRS], "sets": sets, "placement": placement,
+    study = {"layout": "tap-column", "pairs": [list(p) for p in PAIRS], "sets": sets, "placement": placement,
              "characterized": {}, "finger_differences": built["finger_differences"]}
     for pair in PAIRS:
         k = key(pair)
@@ -775,9 +786,7 @@ def bench_problems(record: Path, study: dict, set_name: str, k: str, summary: di
     if (json.loads(config_path.read_text()) != expected or json.loads((run / "config.json").read_text()) != expected
             or summary["config"]["path"] != config_path.relative_to(ROOT).as_posix()):
         return [f"{name}: the saved configuration is not that of this pair and cell set"]
-    problems = eligibility_problems(summary, expected) or rb.shared.check_record(run)
-    if not problems:
-        problems = rb.check_configured_inputs(run, summary, rb.load_saved_config(run))
+    problems = eligibility_problems(summary, expected) or rb.check_replayed(run, summary)
     if not problems and (run / "RECORD.md").read_text() != render_bench(summary, record, name):
         problems = ["RECORD.md differs from the rendered summary"]
     return [f"{name}: {p}" for p in problems]
@@ -817,7 +826,9 @@ def check(record: Path) -> int:
     problems = []
     if study["pairs"] != [list(p) for p in PAIRS]:
         problems.append("study.json pairs differ from the study's widths")
-    built = dict(replay_physical(), pdk_size_um=counterpart_sizes(study))
+    if "layout" in study and study["layout"] != "tap-column":
+        problems.append("study.json has an unknown layout")
+    built = dict(replay_physical(original="layout" not in study), pdk_size_um=counterpart_sizes(study))
     problems += physical_problems(record, study, built)
     if problems:  # the checks below take the placement as given
         print("\n".join(problems), file=sys.stderr)

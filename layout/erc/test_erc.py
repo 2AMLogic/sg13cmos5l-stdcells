@@ -2,11 +2,15 @@
 
 import hashlib
 import json
+import sys
 import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE.parent))
+from census_row import OUTPUT_STAGE_GDS
+
 # Rail inner edges in nm: VSS is centred on y = 0 and VDD on y = row_height.
 CHANNEL = (220, 3140)
 ORPHAN = {"left": 1150, "bottom": 3140, "right": 1260, "top": 3580}
@@ -290,7 +294,7 @@ class ErcTest(unittest.TestCase):
             report = read(f"output-stage/cells/{name}.json")
             self.assertEqual(report["top"], name)
             self.assert_pinned_run(report, self.cells[name]["provenance"]["spec"]["content_hash"])
-            self.assertEqual(report["provenance"]["input"]["content_hash"], f"sha256:{digest(ROOT / f'layout/gds/{name}.gds')}")
+            self.assertEqual(report["provenance"]["input"]["content_hash"], f"sha256:{digest(ROOT / OUTPUT_STAGE_GDS / f'{name}.gds')}")
             self.assertEqual((report["erc_status"], report["erc_findings"]), ("clean", []))
 
         row = read("output-stage/row.json")
@@ -302,6 +306,44 @@ class ErcTest(unittest.TestCase):
             self.assertEqual(report["provenance"]["input"], row["provenance"]["input"])
             self.assertEqual(report["erc_status"], self.controls[control]["erc_status"])
         bars = read("output-stage/controls/row.bar-nets.json")
+        self.assertEqual(bars["layout_sha256"], {name: digest(ROOT / OUTPUT_STAGE_GDS / f"{name}.gds")
+                                                 for name in {bar["cell"] for bar in bars["bars"]}})
+
+    def test_tap_column_substrate_controls(self):
+        directory = HERE / "tap-column"
+        spec_hash = f"sha256:{digest(HERE / 'sg13cmos5l-supply.json')}"
+        for name in self.names + ["row"]:
+            with self.subTest(name=name):
+                if name == "row":
+                    report = read("tap-column/row.json")
+                    control = read("tap-column/controls/row.enclosing-substrate.json")
+                    self.assertEqual(report["gate_count"], 127)
+                else:
+                    report = read(f"tap-column/cells/{name}.json")
+                    control = read(f"tap-column/controls/enclosing-substrate/{name}.json")
+                    gds = ROOT / f"layout/gds/{name}.gds"
+                    self.assertEqual(report["provenance"]["input"]["content_hash"], f"sha256:{digest(gds)}")
+                self.assertEqual(report["top"], name)
+                self.assert_pinned_run(report, spec_hash)
+                self.assertEqual(report["erc_status"], "violations")
+                finding, = report["erc_findings"]
+                self.assertEqual((finding["rule"], finding["layer"], finding["net"]),
+                                 ("erc.missing_tie", "substrate_tie", "VSS"))
+                self.assertEqual((finding["bbox"]["bottom"], finding["bbox"]["top"]), (3360, 3580))
+                self.assertEqual(control["provenance"]["input"], report["provenance"]["input"])
+                variant = control["provenance"]["spec"]["content_hash"]
+                self.assertNotEqual(variant, spec_hash)
+                self.assert_pinned_run(control, variant)
+                self.assertEqual((control["erc_status"], control["erc_findings"]), ("clean", []))
+                coverage, = control["erc_coverage"]["well_assertion_coverage"]
+                self.assertEqual((coverage["id"], coverage["uncovered_tap_area_um2"]), (SUBSTRATE, 0))
+        self.assertEqual({p.stem for p in (directory / "cells").glob("*.json")}, set(self.names))
+        broken = read("tap-column/controls/s5l_inv_1.no-well-tap.json")
+        self.assertEqual({f["layer"] for f in findings(broken, "erc.missing_tie")}, {"nwell_tie", "substrate_tie"})
+        cut = read("tap-column/controls/s5l_inv_1.cut-vdd.json")
+        self.assertEqual({f["net"] for f in findings(cut, "erc.unlabelled_conductor")}, {"VDD", "VSS"})
+        bars = read("tap-column/controls/row.bar-nets.json")
+        self.assertEqual(len(bars["bars"]), 67)
         self.assertEqual(bars["layout_sha256"], {name: digest(ROOT / f"layout/gds/{name}.gds")
                                                  for name in {bar["cell"] for bar in bars["bars"]}})
 

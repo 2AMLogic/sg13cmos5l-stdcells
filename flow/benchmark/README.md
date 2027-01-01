@@ -69,9 +69,12 @@ command reads the project LEF and Liberty from the December 28
 [routed input snapshot](../routed/records/20261228-9e674fe/inputs/).
 It verifies those files at the paths and SHA-256 digests recorded by
 synthesis. The LEF there carries the NAND pin geometry used for both
-comparisons. New synthesis runs read the working tree's library views.
-Any other record whose project LEF and Liberty digests match that snapshot,
-such as your own run from before the redraw, is checked against it too.
+comparisons. The `20261229-b320b4f` check uses the [December 31
+snapshot](../routed/records/20261231-8d1ba95/inputs/) with the redrawn
+NANDs. Both snapshots predate the [tap columns](../../layout/census.md).
+A moved record is recognized by its artifact digests. Independent runs
+can also match a snapshot by their recorded LEF and Liberty digests.
+New synthesis runs read the working tree's library views.
 
 ## What runs, and where it comes from
 

@@ -10,7 +10,8 @@ The 2026-12-25 and 2026-12-28 sections report the streams as drawn before
 issue #222, with the 1120 nm output PMOS, against the netlists of that date.
 The [2026-12-29 section](#2026-12-29--three-cells-redrawn-with-the-1680-nm-output-pmos)
 reports the three redrawn NAND cells against the committed netlists; the
-other 36 streams are byte-identical in both.
+other 36 streams are byte-identical in both. The January 1 run uses all
+39 new streams and adds [occupied flipped rows](#occupied-flipped-rows).
 
 ## 2026-12-25 · 35 cells and one row
 
@@ -278,6 +279,95 @@ tracks, config allows 1`, and the two others `need 4` (sg13g2-stdcells#530).
 The config carries the key, and `layout/tests/test_gen_layouts.py` holds
 the three refusals and the drawn fingers to it.
 
+## 2027-01-01 · tap columns
+
+All 39 [redrawn cells](../census.md) passed the curated deck individually,
+in the [35-instance row](tap-column/controls/row.json) and in the
+[47-instance row](tap-column/controls/row39.json). All 39 LVS comparisons
+matched the committed netlists with device combining. The same
+[coverage](#drc-coverage) and [LVS limits](#lvs-requests-and-limits) apply.
+Each comparison has two `device.body_unverified` warnings and leaves power
+connectivity `unchecked`. [Supply ERC and controls](../erc/README.md#tap-columns)
+
+| Cell | `ng` differs | DRC | Rule IDs | LVS | Finding types |
+|---|---|---|---|---|---|
+| `s5l_a21o_1` | yes | [clean](tap-column/drc/s5l_a21o_1.json) | — | [match](tap-column/lvs/s5l_a21o_1.json) | device.body_unverified |
+| `s5l_a21o_2` | yes | [clean](tap-column/drc/s5l_a21o_2.json) | — | [match](tap-column/lvs/s5l_a21o_2.json) | device.body_unverified |
+| `s5l_a21oi_1` | yes | [clean](tap-column/drc/s5l_a21oi_1.json) | — | [match](tap-column/lvs/s5l_a21oi_1.json) | device.body_unverified |
+| `s5l_a21oi_2` | yes | [clean](tap-column/drc/s5l_a21oi_2.json) | — | [match](tap-column/lvs/s5l_a21oi_2.json) | device.body_unverified |
+| `s5l_a221oi_1` | no | [clean](tap-column/drc/s5l_a221oi_1.json) | — | [match](tap-column/lvs/s5l_a221oi_1.json) | device.body_unverified |
+| `s5l_a22oi_1` | no | [clean](tap-column/drc/s5l_a22oi_1.json) | — | [match](tap-column/lvs/s5l_a22oi_1.json) | device.body_unverified |
+| `s5l_and2_1` | yes | [clean](tap-column/drc/s5l_and2_1.json) | — | [match](tap-column/lvs/s5l_and2_1.json) | device.body_unverified |
+| `s5l_and2_2` | yes | [clean](tap-column/drc/s5l_and2_2.json) | — | [match](tap-column/lvs/s5l_and2_2.json) | device.body_unverified |
+| `s5l_and3_1` | no | [clean](tap-column/drc/s5l_and3_1.json) | — | [match](tap-column/lvs/s5l_and3_1.json) | device.body_unverified |
+| `s5l_and3_2` | no | [clean](tap-column/drc/s5l_and3_2.json) | — | [match](tap-column/lvs/s5l_and3_2.json) | device.body_unverified |
+| `s5l_and4_1` | no | [clean](tap-column/drc/s5l_and4_1.json) | — | [match](tap-column/lvs/s5l_and4_1.json) | device.body_unverified |
+| `s5l_buf_1` | no | [clean](tap-column/drc/s5l_buf_1.json) | — | [match](tap-column/lvs/s5l_buf_1.json) | device.body_unverified |
+| `s5l_buf_2` | no | [clean](tap-column/drc/s5l_buf_2.json) | — | [match](tap-column/lvs/s5l_buf_2.json) | device.body_unverified |
+| `s5l_buf_4` | no | [clean](tap-column/drc/s5l_buf_4.json) | — | [match](tap-column/lvs/s5l_buf_4.json) | device.body_unverified |
+| `s5l_inv_1` | no | [clean](tap-column/drc/s5l_inv_1.json) | — | [match](tap-column/lvs/s5l_inv_1.json) | device.body_unverified |
+| `s5l_inv_2` | no | [clean](tap-column/drc/s5l_inv_2.json) | — | [match](tap-column/lvs/s5l_inv_2.json) | device.body_unverified |
+| `s5l_inv_4` | no | [clean](tap-column/drc/s5l_inv_4.json) | — | [match](tap-column/lvs/s5l_inv_4.json) | device.body_unverified |
+| `s5l_mux2_1` | yes | [clean](tap-column/drc/s5l_mux2_1.json) | — | [match](tap-column/lvs/s5l_mux2_1.json) | device.body_unverified |
+| `s5l_mux2_2` | yes | [clean](tap-column/drc/s5l_mux2_2.json) | — | [match](tap-column/lvs/s5l_mux2_2.json) | device.body_unverified |
+| `s5l_nand2_1` | yes | [clean](tap-column/drc/s5l_nand2_1.json) | — | [match](tap-column/lvs/s5l_nand2_1.json) | device.body_unverified |
+| `s5l_nand2_2` | yes | [clean](tap-column/drc/s5l_nand2_2.json) | — | [match](tap-column/lvs/s5l_nand2_2.json) | device.body_unverified |
+| `s5l_nand2b_1` | yes | [clean](tap-column/drc/s5l_nand2b_1.json) | — | [match](tap-column/lvs/s5l_nand2b_1.json) | device.body_unverified |
+| `s5l_nand3_1` | no | [clean](tap-column/drc/s5l_nand3_1.json) | — | [match](tap-column/lvs/s5l_nand3_1.json) | device.body_unverified |
+| `s5l_nand3b_1` | no | [clean](tap-column/drc/s5l_nand3b_1.json) | — | [match](tap-column/lvs/s5l_nand3b_1.json) | device.body_unverified |
+| `s5l_nand4_1` | no | [clean](tap-column/drc/s5l_nand4_1.json) | — | [match](tap-column/lvs/s5l_nand4_1.json) | device.body_unverified |
+| `s5l_nor2_1` | yes | [clean](tap-column/drc/s5l_nor2_1.json) | — | [match](tap-column/lvs/s5l_nor2_1.json) | device.body_unverified |
+| `s5l_nor2_2` | yes | [clean](tap-column/drc/s5l_nor2_2.json) | — | [match](tap-column/lvs/s5l_nor2_2.json) | device.body_unverified |
+| `s5l_nor2b_1` | yes | [clean](tap-column/drc/s5l_nor2b_1.json) | — | [match](tap-column/lvs/s5l_nor2b_1.json) | device.body_unverified |
+| `s5l_nor3_1` | no | [clean](tap-column/drc/s5l_nor3_1.json) | — | [match](tap-column/lvs/s5l_nor3_1.json) | device.body_unverified |
+| `s5l_nor3_2` | no | [clean](tap-column/drc/s5l_nor3_2.json) | — | [match](tap-column/lvs/s5l_nor3_2.json) | device.body_unverified |
+| `s5l_nor4_1` | no | [clean](tap-column/drc/s5l_nor4_1.json) | — | [match](tap-column/lvs/s5l_nor4_1.json) | device.body_unverified |
+| `s5l_o21ai_1` | yes | [clean](tap-column/drc/s5l_o21ai_1.json) | — | [match](tap-column/lvs/s5l_o21ai_1.json) | device.body_unverified |
+| `s5l_or2_1` | yes | [clean](tap-column/drc/s5l_or2_1.json) | — | [match](tap-column/lvs/s5l_or2_1.json) | device.body_unverified |
+| `s5l_or2_2` | yes | [clean](tap-column/drc/s5l_or2_2.json) | — | [match](tap-column/lvs/s5l_or2_2.json) | device.body_unverified |
+| `s5l_or3_1` | no | [clean](tap-column/drc/s5l_or3_1.json) | — | [match](tap-column/lvs/s5l_or3_1.json) | device.body_unverified |
+| `s5l_or3_2` | no | [clean](tap-column/drc/s5l_or3_2.json) | — | [match](tap-column/lvs/s5l_or3_2.json) | device.body_unverified |
+| `s5l_or4_1` | no | [clean](tap-column/drc/s5l_or4_1.json) | — | [match](tap-column/lvs/s5l_or4_1.json) | device.body_unverified |
+| `s5l_xnor2_1` | yes | [clean](tap-column/drc/s5l_xnor2_1.json) | — | [match](tap-column/lvs/s5l_xnor2_1.json) | device.body_unverified |
+| `s5l_xor2_1` | yes | [clean](tap-column/drc/s5l_xor2_1.json) | — | [match](tap-column/lvs/s5l_xor2_1.json) | device.body_unverified |
+
+### Occupied flipped rows
+
+All 415,896 expected placements passed the curated deck. The sweep
+checked 115 sheets of the redrawn cells and 108 of the control.
+
+[The sweep](flipped.py) places both left-right orientations of every cell
+in one period, in filename order. Even rows use N and FN (R0 and MY).
+Odd rows use FS and S (MX and R180) and shift through every site in the
+period. Each odd row faces VDD below and VSS above. All rows extend with
+whole cells more than one maximum cell width past both ends of the period.
+There are no gaps inside a row. This keeps even a one-site overlap surrounded
+by occupied sites.
+
+For an upright cell of width `a` and a flipped cell of width `b` in sites,
+the flipped left edge relative to the upright one can range from `1 − b`
+through `a − 1`. Each offset occurs at one shift modulo the period. The
+expected count is the sum of `a + b − 1` over 39 × 39 ordered pairs,
+including self pairs, times four horizontal orientation combinations per
+rail. The runner reads the GDS back, checks rail positions, padding,
+orientations and contiguity, and compares the two observed sets of tuples
+against that enumeration. It counts each tuple once per rail after klt
+has checked the sheet.
+
+| Streams | Shifts | Expected across both rails | Checked VDD | Checked VSS | `activ.space.1` | `nwell.enclosing.pactiv.1` |
+|---|---:|---:|---:|---:|---:|---:|
+| [`eb9ff9d` control](tap-column/control.json) | 1,294 | 391,560 | 195,780 | 195,780 | 1,580,451 | 5,016 |
+| [Tap columns](tap-column/flipped.json) | 1,372 | 415,896 | 207,948 | 207,948 | 0 | 0 |
+
+Marker counts cover entire sheets, including the padding. One placement
+can cause several markers. Each report preserves the input hashes,
+tool and deck provenance, coverage, and the per-sheet stream hashes and
+rule counts. The [control streams](../../flow/routed/records/20261231-8d1ba95/inputs/layout/gds/)
+match the GDS at `eb9ff9d` byte for byte. The [PDK maximal deck](maximal.md#tap-columns)
+is a separate check. **The routed blocks are not DRC clean.** Empty
+sites can leave N-well spacing violations. The filler decision and block
+reruns are tracked in [#401](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/401).
+
 ## Reproduce
 
 From the repository root, run the published census with Git, Python 3 and `uv`.
@@ -304,7 +394,7 @@ layout/drc-lvs/run.sh --current
 Each run prints its own output directory under `layout/drc-lvs/.cache/current-*/`,
 including the row streams and control references. To replay the
 [2026-12-29 section](#2026-12-29--three-cells-redrawn-with-the-1680-nm-output-pmos)
-alone, on the working tree's streams, run
+in a temporary checkout of `eb9ff9d`, run
 
 ```bash
 layout/drc-lvs/run.sh --output-stage
@@ -327,4 +417,29 @@ pairs offline, run `python3 -I layout/drc-lvs/test_census.py`. The first two
 sections use the GDS and SPICE checksums from the historical revision in
 [`pre-resize.sha256`](pre-resize.sha256). The historical replay also compares
 that file with the original inputs and the two generated width controls.
-The 2026-12-29 checks use the committed GDS and netlists.
+The December 29 offline checks use the clocked snapshot and the unchanged
+netlists. Fetch `eb9ff9d4668c6e9a0eda3533d15b3f45f6079e21` if the historical
+replay needs that revision.
+
+For January 1, run the standalone comparisons and both single rows,
+then the two sweeps. The latter split the shifts into sheets of up to
+12 shifts (25 rows). Adjust `--jobs` for local CPU capacity. Each output
+must be a new file.
+
+```bash
+layout/drc-lvs/run.sh --tap-column
+spec=$(jq -r .klt.install_spec layout/toolchain.json)
+out=$(mktemp -d)
+for name in control flipped; do
+    flags=()
+    if [[ $name == control ]]; then flags+=(--control); fi
+    uv run --no-project --with "$spec" --with klayout==0.30.14 python layout/drc-lvs/flipped.py \
+        "${flags[@]}" --jobs 8 --out "$out/$name.json"
+    cmp "layout/drc-lvs/tap-column/$name.json" "$out/$name.json"
+done
+```
+
+For a faster replay, run `uv run --no-project --with klayout==0.30.14 python -I layout/drc-lvs/test_flipped.py`.
+It rebuilds each sheet, compares its hash with the DRC input and checks
+its placement coverage. Without KLayout the offline tests check the
+reported counts, source hashes, LEF widths and phase ranges.

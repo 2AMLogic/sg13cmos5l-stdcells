@@ -1,7 +1,8 @@
 # Supply and body-tie ERC · 2026-12-28
 
 The December 28 reports below use the [pre-resize inputs](https://github.com/2AMLogic/sg13cmos5l-stdcells/tree/2bcf44d3210eab8cd4dab2e3cf3505882450a7eb/layout/gds).
-The [December 29 redraw](#output-stage-redraw) has its own reports and replay command.
+The [December 29 redraw](#output-stage-redraw) and [January 1 tap columns](#tap-columns)
+have separate reports and replay commands.
 
 `klt erc` at klt 0.10.9 gives `erc_status` `clean` on each of the 39
 committed cells: both supplies resolve to one labelled island, every
@@ -313,9 +314,39 @@ up from 1600 nm. In the enclosing-substrate control the
 `extent_uncovered_fraction` changed from 0.510778 to 0.505849. Extraction
 assigned different anonymous net names to bars in NAND3B and NAND4.
 
-Run `layout/erc/run.sh --output-stage` to compare a fresh run on the
-working tree with all 47 published reports. The seven linked redraw
+Run `layout/erc/run.sh --output-stage` to replay all 47 published reports
+in a temporary checkout of `eb9ff9d4668c6e9a0eda3533d15b3f45f6079e21`. The seven linked redraw
 records supply the changed bytes. The other 40 use the original files.
 Run `layout/erc/run.sh` to replay December 28 in a temporary checkout of
 `2bcf44d3210eab8cd4dab2e3cf3505882450a7eb`. In a shallow clone, fetch that
 revision with `git fetch origin 2bcf44d3210eab8cd4dab2e3cf3505882450a7eb`.
+
+## Tap columns
+
+On 2027-01-01, the [39 cells](tap-column/cells/) and [abutted row](tap-column/row.json)
+each reported **one `erc.missing_tie`** under the unchanged supply spec.
+Every finding names VSS and lies at y = 3360–3580 nm. The well ends at
+the VDD centreline. Metal1 continues 220 nm higher, so the bounding box
+used for the substrate complement includes a strip above the well. Clipping
+at the sides isolates that strip from the substrate below the well. The
+tap contacts now sit beside the devices in the first site. Both supplies
+resolve to one labelled island each, with no floating gates or supply shorts.
+
+The [standalone controls](tap-column/controls/enclosing-substrate/) and
+[row control](tap-column/controls/row.enclosing-substrate.json) use the
+same GDS and extend the substrate model 1 µm past the bounding box on
+all sides, subtracting the drawn wells. All 40 give `erc_status` `clean`
+with zero uncovered tap area. This isolates the clipping effect. The
+controls assume substrate continuity beyond the cell or row. They do
+not establish power delivery on a block.
+
+| Additional control | Result with the new streams |
+|---|---|
+| [Remove the inverter's three well contacts](tap-column/controls/s5l_inv_1.no-well-tap.json) | A separate missing VDD tie inside the well, alongside the VSS strip |
+| [Cut VDD](tap-column/controls/s5l_inv_1.cut-vdd.json) | Both Metal1 claimants report the orphan at x = 1570–1680 nm |
+| [Remove the channel exclusion](tap-column/controls/row.ungated.json) | Both claimants flag the 67 bars in the 127-gate row, alongside the VSS strip |
+| [Extract the bars](tap-column/controls/row.bar-nets.json) | 67 probes resolve, with input digests for each cell |
+| [Inverter LVS with `metal0`](tap-column/controls/lvs/metal0.json) and [`metal1`](tap-column/controls/lvs/metal1.json) | Both match. Only `metal0` maps the label layer to the physical Metal1 and reports bodies verified. Both leave the separate power check unchecked. |
+
+Run `layout/erc/run.sh --tap-column` to regenerate and compare the 86
+reports. Run `python3 -I layout/erc/test_erc.py` for the offline checks.

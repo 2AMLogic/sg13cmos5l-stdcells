@@ -325,14 +325,14 @@ class ConfigTest(unittest.TestCase):
 # Decision record 0008 (issue #222): the three cells whose output PMOS the
 # config's `process.output_stage_sizing` widens, and the ten devices it
 # names. The committed SPICE and the committed GDS draw them alike, and the
-# cells keep the width they had at 1120 ng=1 (layout/census.md, 2026-12-29).
+# pre-tap widths are those at 1120 ng=1 (layout/census.md, 2026-12-29).
 SIZED = {
     "s5l_nand3_1": {"XMP0", "XMP1", "XMP2"},
     "s5l_nand3b_1": {"XMP1", "XMP2", "XMP3"},
     "s5l_nand4_1": {"XMP0", "XMP1", "XMP2", "XMP3"},
 }
 SIZED_PMOS = (1680, 2)
-SIZED_WIDTH_NM = {"s5l_nand3_1": 4620, "s5l_nand3b_1": 6300, "s5l_nand4_1": 11340}
+PRE_TAP_WIDTH_NM = {"s5l_nand3_1": 4620, "s5l_nand3b_1": 6300, "s5l_nand4_1": 11340}
 # The NAND3B input inverter sits on its own gate and keeps the unit sizing.
 UNIT_PMOS = (1120, 1)
 # Widths alone do not place (sg13g2-stdcells#530): without `keep_fingers` the
@@ -403,7 +403,7 @@ class SizingTest(unittest.TestCase):
     def test_two_fingers_are_drawn_per_sized_device(self):
         """1680 nm over two fingers is an 840 nm PMOS strip, and exactly two gate
         columns of each sized device reach it: the stack's remaining columns stop
-        below the strip, so the cells keep the width they had at 1120 ng=1."""
+        below the strip. Only the new tap site increases the width."""
         finger = SIZED_PMOS[0] // SIZED_PMOS[1]
         for name in SIZED:
             with self.subTest(cell=name):
@@ -412,9 +412,9 @@ class SizingTest(unittest.TestCase):
                 shapes, width, _ = gl.engine.layout_cell(
                     cell, config["process"], config["layout"], gl.engine.gn.output_stage_units(config, cell)
                 )
-                self.assertEqual(width, SIZED_WIDTH_NM[name])
-                # The device strips: the active between the two tap bands.
-                strips = [b[1:] for b in shapes.boxes if b[0] == "activ" and 1000 < b[2] < 3000]
+                self.assertEqual(width, PRE_TAP_WIDTH_NM[name] + 420)
+                # PMOS active lies above the channel, to the right of the tap column.
+                strips = [b[1:] for b in shapes.boxes if b[0] == "activ" and b[1] >= 420 and b[2] > 1680]
                 top = max(y1 for _, _, _, y1 in strips)
                 self.assertEqual(sorted(top - y0 for _, y0, _, _ in strips), sorted([finger] + ([UNIT_PMOS[0]] if name == "s5l_nand3b_1" else [])))
                 # Gate columns that reach the output strip: one per drawn PMOS finger.

@@ -56,8 +56,8 @@ class ScratchTest(unittest.TestCase):
         self.assertEqual(self.out.read_bytes(), b"edited")
 
     def test_grid_checks_the_port_not_the_label(self):
-        # A still covers (420, 1680) when only the label moves.
-        self.a.text_pos = db.Point(440, 1680)
+        # A still covers (840, 1680) when only the label moves.
+        self.a.text_pos += db.Vector(20, 0)
         self.layout.write(str(self.gds))
         result = generate(*self.args)
         self.assertEqual(result.returncode, 0, result.stdout)
@@ -68,7 +68,7 @@ class ScratchTest(unittest.TestCase):
         for shape in self.cell.shapes(self.layout.layer(8, 0)).each():
             if shape.box.contains(self.a.text_pos):
                 shape.box = shape.box.moved(180, 0)
-        self.a.text_pos = db.Point(620, 1680)
+        self.a.text_pos += db.Vector(180, 0)
         self.layout.write(str(self.gds))
         result = generate(*self.args)
         self.assertNotEqual(result.returncode, 0)
@@ -86,7 +86,7 @@ class ScratchTest(unittest.TestCase):
 
     def test_shared_component(self):
         self.cell.shapes(self.layout.layer(8, 25)).insert(
-            db.Text("internal", 430, 1680)
+            db.Text("internal", self.a.text_pos.x + 10, self.a.text_pos.y)
         )
         self.layout.write(str(self.gds))
         result = generate(*self.args)
@@ -99,8 +99,8 @@ class ScratchTest(unittest.TestCase):
 
     def test_unequal_rails(self):
         for shape in self.cell.shapes(self.layout.layer(8, 0)).each():
-            if shape.box == db.Box(0, 3140, 1260, 3580):
-                shape.box = db.Box(0, 3140, 1680, 3580)
+            if shape.box.bottom == 3140 and shape.box.left == 0:
+                shape.box = db.Box(0, 3140, shape.box.right + 420, 3580)
         self.layout.write(str(self.gds))
         result = generate(*self.args)
         self.assertIn("rail spans must match", result.stdout)

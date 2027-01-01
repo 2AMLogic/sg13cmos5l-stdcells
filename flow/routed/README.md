@@ -5,6 +5,13 @@ combinational designs. Both start from the mapped netlists of the
 [December 29 synthesis record](../benchmark/records/20261229-b320b4f/RECORD.md).
 Issue #30 owns the graded benchmark.
 
+**The routed blocks are not DRC clean.** The December 31 runs below
+predate the [tap-column change](../../layout/census.md). The router's
+violation count excludes cell-level shared-rail interactions. Even with
+[occupied rows passing curated DRC](../../layout/drc-lvs/README.md#occupied-flipped-rows),
+empty sites can cause N-well spacing failures. [Issue #401](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/401)
+covers the filler decision, rerouting and layout verification of all three blocks.
+
 All six December 31 runs routed with the 10 ns virtual clock and 2 ns input
 and output delays. Each had zero router violations, zero unwired
 multi-terminal signal nets in the DEF and only allowed cells. Pin connectivity
@@ -38,10 +45,14 @@ scripts/setup-env.sh && source .cache/env.sh
 .venv/bin/python -I flow/routed/run_routed.py --record flow/routed/records/<date>-<sha>
 ```
 
-The [default configuration](config.json) selects the redrawn LEF, the
-39 GDS files and the characterized project TT Liberty from the working tree.
-The runner archives those files and the mapped netlists under `inputs/` and
-verifies the LEF, original Liberty and netlist digests against synthesis.
+The [default configuration](config.json) selects the [December 31
+snapshot](records/20261231-8d1ba95/inputs/) with `input_record`. Its 39
+GDS files, LEF, Liberty and mapped netlists stay together. The runner
+checks the entire snapshot against `routed.json` and verifies the LEF,
+original Liberty and netlist digests against synthesis. For a future
+run on the wider cells, first synthesize with their LEF. In a copy of the
+configuration, remove `input_record` and select that new `synthesis_record`.
+Pass the copy with `--config`.
 For clocked comparisons it writes the project routing and timing Liberty to
 `staged/project.lib`. Each cell with a LEF macro gets its `SIZE` width ×
 height in µm². MUX4 is excluded because it has no LEF macro. The restricted

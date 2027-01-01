@@ -1,6 +1,6 @@
 """Run the supply and body-tie ERC on the committed cells and one abutted row.
 
-Invoke via layout/erc/run.sh --output-stage. Compare the fresh ERC, LVS and
+Invoke via layout/erc/run.sh --tap-column. Compare the fresh ERC, LVS and
 extraction reports to the published records for the redrawn streams.
 """
 
@@ -68,9 +68,9 @@ def read_cell(name):
 def no_well_tap(scratch, controls):
     layout, top = read_cell("s5l_inv_1")
     contacts = top.shapes(layout.layer(*LAYERS["cont"]))
-    # Both well-tap contacts sit above y = 3300 nm; nothing else does.
-    removed = [shape for shape in contacts.each() if shape.bbox().bottom >= 3300]
-    assert len(removed) == 2, removed
+    # Only the VDD well tie has contacts in the top half of the first site.
+    removed = [s for s in contacts.each() if s.bbox().right <= 420 and s.bbox().bottom > 1680]
+    assert len(removed) == 3, removed
     for shape in removed:
         contacts.erase(shape)
     path = scratch / "no-well-tap.gds"
@@ -81,7 +81,7 @@ def no_well_tap(scratch, controls):
 def cut_vdd(scratch, controls):
     layout, top = read_cell("s5l_inv_1")
     metal = layout.layer(*LAYERS["metal1"])
-    severed = db.Region(top.shapes(metal)) - db.Region(db.Box(1050, 3100, 1150, 3600))
+    severed = db.Region(top.shapes(metal)) - db.Region(db.Box(1470, 3100, 1570, 3600))
     top.shapes(metal).clear()
     top.shapes(metal).insert(severed)
     path = scratch / "cut-vdd.gds"
@@ -94,13 +94,13 @@ def ungated(spec):
         del net["unlabelled_allowed_boxes"]
 
 
-def enclosing_substrate_boxes(row_path):
-    """Rectangles whose union is (row extent + MARGIN_UM) minus the drawn wells."""
+def enclosing_substrate_boxes(path):
+    """Rectangles whose union is (layout extent + MARGIN_UM) minus the drawn wells."""
     layout = db.Layout()
-    layout.read(str(row_path))
-    wells = db.Region(db.RecursiveShapeIterator(layout, layout.cell("row"), layout.layer(31, 0)))
+    layout.read(str(path))
+    wells = db.Region(db.RecursiveShapeIterator(layout, layout.top_cell(), layout.layer(31, 0)))
     wells.merge()
-    extent = db.Region(layout.cell("row").bbox().enlarged(MARGIN_UM / layout.dbu, MARGIN_UM / layout.dbu))
+    extent = db.Region(layout.top_cell().bbox().enlarged(MARGIN_UM / layout.dbu, MARGIN_UM / layout.dbu))
     substrate = (extent - wells).merged()
     edges = {extent.bbox().bottom, extent.bbox().top}
     edges.update(edge.y1 for polygon in substrate.each() for edge in polygon.each_edge() if edge.dy() == 0)
@@ -121,23 +121,28 @@ def row_controls(row_path, replay_root, controls):
     # klt includes the literal spec argument in its JSON. Recreate the original
     # relative names inside this invocation's private directory.
     scratch = HERE / ".cache"
-    (replay_root / scratch).mkdir(parents=True)
+    (replay_root / scratch).mkdir(parents=True, exist_ok=True)
     ungated_spec = scratch / "row.ungated.json"
     write_spec(replay_root / ungated_spec, "Control: the committed spec without the routing-channel carve-out.", ungated)
     erc(row_path, "row", ungated_spec, controls / "row.ungated.json", cwd=replay_root)
 
+    enclosing_control(row_path, "row", replay_root, controls / "row.enclosing-substrate.json")
+
+
+def enclosing_control(path, top, replay_root, output):
     def assert_substrate(spec):
         substrate_tie = next(tie for tie in spec["ties"] if tie["name"] == "substrate_tie")
         del substrate_tie["well_complement_of"]
-        substrate_tie["well_boxes"] = enclosing_substrate_boxes(row_path)
+        substrate_tie["well_boxes"] = enclosing_substrate_boxes(path)
 
-    enclosing_spec = scratch / "row.enclosing-substrate.json"
+    enclosing_spec = HERE / ".cache" / f"{top}.enclosing-substrate.json"
+    (replay_root / enclosing_spec).parent.mkdir(parents=True, exist_ok=True)
     write_spec(
         replay_root / enclosing_spec,
-        "Control: the substrate is asserted to continue 1 um beyond the row (klt erc docs, 'A row boundary that clips the substrate complement').",
+        "Control: the substrate is asserted to continue 1 um beyond the layout (klt erc docs, 'A row boundary that clips the substrate complement').",
         assert_substrate,
     )
-    erc(row_path, "row", enclosing_spec, controls / "row.enclosing-substrate.json", cwd=replay_root)
+    erc(path.resolve(), top, enclosing_spec, output, cwd=replay_root)
 
 
 def bar_nets(offsets, controls):
@@ -184,11 +189,13 @@ def lvs_controls(controls):
 
 def generate(output, scratch):
     controls = output / "controls"
-    for directory in (output / "cells", controls / "lvs", scratch):
+    for directory in (output / "cells", controls / "lvs", controls / "enclosing-substrate", scratch):
         directory.mkdir(parents=True, exist_ok=True)
     names = (HERE / "cells.txt").read_text().splitlines()
     for name in names:
-        erc(GDS / f"{name}.gds", name, SPEC, output / f"cells/{name}.json")
+        path = GDS / f"{name}.gds"
+        erc(path, name, SPEC, output / f"cells/{name}.json")
+        enclosing_control(path, name, scratch, controls / f"enclosing-substrate/{name}.json")
     row_path = scratch / "row.gds"
     top, slots = write_row([(name, False) for name in names], row_path)
     # Each cell is placed once, so its name identifies its slot.
@@ -203,10 +210,8 @@ def generate(output, scratch):
 
 def main():
     toolchain_pin.check("via run.sh", extra=("extract",))
-    baseline = [HERE / "row.json", *(HERE / "cells").glob("*.json"), *(HERE / "controls").rglob("*.json")]
-    expected = {path.relative_to(HERE): path for path in baseline}
-    redraw = HERE / "output-stage"
-    expected.update((path.relative_to(redraw), path) for path in redraw.rglob("*.json"))
+    published = HERE / "tap-column"
+    expected = {path.relative_to(published): path for path in published.rglob("*.json")}
     with tempfile.TemporaryDirectory() as tmp:
         output = Path(tmp) / "reports"
         generate(output, Path(tmp) / "scratch")

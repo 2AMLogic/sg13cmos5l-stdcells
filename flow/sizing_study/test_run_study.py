@@ -37,6 +37,18 @@ class StudyRecordTest(unittest.TestCase):
         expected = {f"{n}.spice": (st.ROOT / "design/netlists" / f"{n}.spice").read_text() for n in names}
         self.assertEqual(st.pair_netlists(st.BASE_PAIR, names), expected)
 
+    def test_layout_versions_select_only_the_requested_cell(self):
+        for name in ("s5l_nand3_1", "s5l_inv_1"):
+            original = st.layout_config(name, st.BASE_PAIR, original=True)
+            self.assertNotIn("tap_column_nm", original["layout"])
+            self.assertNotIn("sizing", original)
+            live = st.layout_config(name, st.BASE_PAIR, original=False)
+            self.assertEqual(live["layout"]["tap_column_nm"], 420)
+            if name == "s5l_inv_1":
+                self.assertNotIn("sizing", live)
+            else:
+                self.assertEqual(list(live["sizing"]["output_stage"]["cells"]), [name])
+
     def test_a_width_edit_in_a_netlist_is_refused(self):
         spice = self.copy / "pairs/370x560/netlists/s5l_and2_1.spice"
         text, edits = re.subn(r"w=740n", "w=1480n", spice.read_text())
@@ -204,7 +216,7 @@ class StudyRecordTest(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("klayout"), "regeneration needs klayout")
     def test_the_generator_refuses_those_edits(self):
         (st.ROOT / "flow/build").mkdir(parents=True, exist_ok=True)
-        built = dict(st.replay_physical(), pdk_size_um=self.study["pdk_size_um"])
+        built = dict(st.replay_physical(original=True), pdk_size_um=self.study["pdk_size_um"])
         self.assert_width_and_finger_edits_refused(built)
 
     def test_a_fully_characterized_study_needs_no_restrict(self):

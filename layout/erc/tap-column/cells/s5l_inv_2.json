@@ -1,0 +1,186 @@
+{
+  "schema_version": 2,
+  "file": {
+    "path": "layout/gds/s5l_inv_2.gds",
+    "scope": "repo"
+  },
+  "top": "s5l_inv_2",
+  "spec": "layout/erc/sg13cmos5l-supply.json",
+  "pdk": null,
+  "findings_only": true,
+  "gate_role": "gatpoly",
+  "gate_count": 1,
+  "antenna_tables_omitted": true,
+  "gates": [],
+  "nets": [
+    {
+      "name": "VDD",
+      "matched_islands": 1,
+      "expected_islands": 1,
+      "roles": [
+        "metal1"
+      ],
+      "unlabelled_islands": 0,
+      "unlabelled_area_um2": 0.0,
+      "unlabelled_bbox": null,
+      "unlabelled_allowed_islands": 0
+    },
+    {
+      "name": "VSS",
+      "matched_islands": 1,
+      "expected_islands": 1,
+      "roles": [
+        "metal1"
+      ],
+      "unlabelled_islands": 0,
+      "unlabelled_area_um2": 0.0,
+      "unlabelled_bbox": null,
+      "unlabelled_allowed_islands": 0
+    }
+  ],
+  "erc_findings": [
+    {
+      "rule": "erc.missing_tie",
+      "description": "well/tub region has no 'substrate_tie' tap contact drawn inside it",
+      "net": "VSS",
+      "other_net": null,
+      "gate_id": null,
+      "layer": "substrate_tie",
+      "bbox": {
+        "left": -135,
+        "bottom": 3360,
+        "right": 2140,
+        "top": 3580
+      },
+      "islands": null
+    }
+  ],
+  "erc_finding_count": 1,
+  "erc_status": "violations",
+  "status": "violations",
+  "coverage": {
+    "scope": "antenna",
+    "schema_version": 1,
+    "known": true,
+    "checked": [],
+    "skipped": [
+      {
+        "id": "antenna:[]",
+        "reason": "findings_only",
+        "count": 1
+      }
+    ],
+    "inapplicable": [
+      {
+        "id": "antenna:[\"gate_reference_level\"]",
+        "reason": "gate_reference_level",
+        "count": 1
+      }
+    ],
+    "unknown": [],
+    "nothing_checked": true,
+    "nothing_checked_reasons": [
+      "findings_only",
+      "gate_reference_level"
+    ]
+  },
+  "erc_coverage": {
+    "scope": "connectivity",
+    "schema_version": 1,
+    "known": true,
+    "checked": [
+      "erc.floating_gate:[\"gate0\"]",
+      "erc.missing_tie:[\"nwell_tie\"]",
+      "erc.missing_tie:[\"substrate_tie\"]",
+      "erc.net_connectivity:[\"VDD\"]",
+      "erc.net_connectivity:[\"VSS\"]",
+      "erc.supply_short",
+      "erc.supply_short.substrate"
+    ],
+    "skipped": [],
+    "inapplicable": [],
+    "unknown": [],
+    "nothing_checked": false,
+    "nothing_checked_reasons": [],
+    "missing_tie_checked": true,
+    "checked_by_assertion": [],
+    "checked_by_well_assertion": [
+      "erc.missing_tie:[\"substrate_tie\"]"
+    ],
+    "layers_in_stream_without_declaration": [],
+    "well_assertion_coverage": [],
+    "well_selection_coverage": []
+  },
+  "ties_disclosure": null,
+  "provenance": {
+    "klt_version": "0.10.9",
+    "klt_git_commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
+    "klt_reinstall_spec": "klayout-tools==0.10.9",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": {
+      "name": "sg13cmos5l",
+      "content_hash": "sha256:fabcfa5293acf50dcf62c6212dc74ad5af1a0830143e93a93615b0a19a63690d",
+      "released": true
+    },
+    "input": {
+      "content_hash": "sha256:6c87e187cfe6c11b6c4cf602a075253b69f13c78dfeec60289f2e4db3685cbdf",
+      "role": "layout"
+    },
+    "spec": {
+      "content_hash": "sha256:c8ebcc0b7c122ee36d8b1b5cf9db3a2b2a1dc4bdb40a81ac1fd223f4b2b888ab"
+    },
+    "devices": [],
+    "net_exclusions": [
+      {
+        "net": "VDD",
+        "boxes": [
+          [
+            -1.0,
+            0.22,
+            1000.0,
+            3.14
+          ]
+        ],
+        "excluded_islands": 0,
+        "excluded_area_um2": 0.0
+      },
+      {
+        "net": "VSS",
+        "boxes": [
+          [
+            -1.0,
+            0.22,
+            1000.0,
+            3.14
+          ]
+        ],
+        "excluded_islands": 0,
+        "excluded_area_um2": 0.0
+      }
+    ],
+    "label_layers": [
+      {
+        "name": "metal1",
+        "label_layer": "8/25",
+        "label_text_count": 4
+      }
+    ],
+    "substrate_bodies": [
+      {
+        "kind": "substrate",
+        "id": "vsubs",
+        "ties": [
+          "substrate_tie"
+        ]
+      },
+      {
+        "kind": "well",
+        "id": "-135,1600,2140,3360",
+        "ties": [
+          "nwell_tie"
+        ]
+      }
+    ]
+  }
+}
