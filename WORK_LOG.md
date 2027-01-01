@@ -5,18 +5,30 @@ Maintained by the Guide triage role.
 
 ## Archives
 
+- [2026-11](work_log/WORK_LOG_2026-11.md)
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
 ## Entries
 
+### 2027-01-01
+
+- **PR #404**: Fill the empty sites of the routed blocks and verify the three blocks (#401)
+- **PR #403**: fix(layout): move body ties off shared row rails
+- **PR #400**: Verify the clocked routes: equivalence, pin connectivity, LVS and DRC
+- **Issue #401** (closed): Decide how to fill empty sites and recheck the three clocked blocks after routing
+- **Issue #399** (closed): Committed cells fail curated DRC when flipped rows share a rail
+- **Issue #397** (closed): flow/routed: verify as-routed equivalence, GDS pin connectivity, and curated-deck DRC/LVS on the clocked designs
+
 ### 2026-12-31
 
+- **PR #394**: feat(routed): publish clocked comparison with redrawn LEF placement areas
 - **PR #391**: fix: explain clocked placement growth from missing Liberty buffer areas
 - **PR #389**: Share the klt capability check between setup and layout runners
 - **PR #388**: Use the shared Liberty parser in the mux-tree functional check
 - **PR #387**: Share the rail-based row writer across layout censuses
 - **PR #386**: Share mux study request data before rendering
 - **PR #385**: Refresh the T1 roadmap for the 39-cell layout and NAND resize
+- **Issue #393** (closed): flow/routed: stamp LEF placement areas into staged project Liberty and record clocked redrawn-LEF routed comparison
 - **Issue #390** (closed): Find why clocked place-and-route fails placement on the project library (DPL-0038) and record the cause
 - **Issue #357** (closed): Share the klt capability check between setup and layout runners
 - **Issue #379** (closed): Use the shared Liberty parser in the mux-tree functional check
@@ -358,8 +370,4 @@ Maintained by the Guide triage role.
 - **PR #62**: ci: cite item-9 attestation in manifest and re-check it in CI
 - **Issue #31** (closed): T1 item 9 (testbenches shipped): testbench inventory over the smoke and characterization benches, attested with klt signoff --attest 9
 - **PR #61**: fix(verification): re-record item 6 spec hash and run its check in CI
-
-### 2026-11-01
-
-- **PR #59**: Bump Repo Skills 0.24.7 -> 0.25.1
 

@@ -4,7 +4,7 @@ Roadmap generated from GitHub label state by the Guide triage role.
 Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-31T11:00:28Z (snapshot; compare against live labels)_
+_Generated: 2027-01-01T13:09:21Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -71,6 +71,9 @@ Issues carrying `loom:curated`.
 ## Proposed (Architect / Hermit)
 
 - **#371**: Share one vendored netlist module between the layout and netlist generators *(hermit)* *(held)*
+- **#395**: Remove the unused variant directory from the item-5 sizing request builder *(hermit)*
+- **#398**: Share the MUX4 voltage grading rule across both functional checks *(hermit)*
+- **#402**: Reuse each validated place-and-route response when deriving benchmark results *(hermit)*
 
 ## Epics
 
@@ -85,10 +88,10 @@ _None._
 | Important | 6 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 0 |
-| Held, no other bucket | 4 |
+| Held, no other bucket | 5 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
 | Curated | 5 |
-| Architect / Hermit proposals | 1 |
+| Architect / Hermit proposals | 4 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
