@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from contextlib import ExitStack
 from importlib import metadata
+from itertools import product
 from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -124,7 +125,7 @@ class EngineNoteTest(unittest.TestCase):
 
 
 class PlacementRecordTest(unittest.TestCase):
-    """Reads the committed trial record; the router itself is not rerun here."""
+    """Check the replay inputs and committed trials without running the router."""
 
     def setUp(self):
         record = json.loads((HERE / "placement" / "results.json").read_text())
@@ -132,13 +133,36 @@ class PlacementRecordTest(unittest.TestCase):
         self.trials = {(t["settings"], t["circuit"], t["stage_order"]): t for t in record["trials"]}
 
     def test_every_combination_was_tried(self):
-        self.assertEqual(len(self.trials), 8)
+        expected = product(("library", "upstream"), ("1x", "2x"), (True, False))
+        self.assertEqual(set(self.trials), set(expected))
         for t in self.trials.values():
             self.assertIn("width_nm" if t["placed"] else "diagnostic", t)
 
     def test_1x_control_reproduces_upstream_gds(self):
         control = self.trials["upstream", "1x", True]
         self.assertEqual(control["gds_sha256"], self.record["upstream_1x_gds_sha256"])
+
+    def test_replay_uses_the_recorded_settings(self):
+        with mock.patch.object(sys, "path", sys.path.copy()):
+            place = load("mux_tree_2x_place", HERE / "placement" / "try_place.py")
+        for name, settings in self.record["settings"].items():
+            snapshot = HERE / "placement" / settings["source"]
+            self.assertEqual(compare.sha(snapshot), settings["sha256"])
+            archived = json.loads(snapshot.read_text())
+            for circuit, ordered in product(("1x", "2x"), (True, False)):
+                with self.subTest(name=name, circuit=circuit, ordered=ordered):
+                    config = place.build(name, circuit, ordered)
+                    self.assertNotIn("tap_column_nm", config["layout"])
+                    self.assertNotIn("cell_width_step_nm", config["layout"])
+                    self.assertEqual(config["layout"], archived["layout"])
+                    self.assertEqual(config["process"], archived["process"])
+
+    def test_comparison_identifies_the_historical_settings(self):
+        note = compare.placement_note(self.record)
+        self.assertIn("rail taps", note)
+        self.assertIn("9603e8c", note)
+        for settings in self.record["settings"].values():
+            self.assertIn("placement/" + settings["source"], note)
 
 
 class FreshnessTest(unittest.TestCase):

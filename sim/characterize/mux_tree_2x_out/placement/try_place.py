@@ -6,7 +6,8 @@ layout/gen_layouts.py; it is not edited. Two settings are tried, each with and
 without the upstream `stage_order` (without it the generator uses its pattern
 planner):
 
-  library   process and layout of layout/sg13cmos5l-cells.config.json
+  library   library_rail_tap_config.json, the process and layout at 9603e8c
+            without comments or the NAND output_stage_sizing override
   upstream  upstream_mux4_config.json, a byte copy of layout/mux4/config.json
             in 2AMLogic/sg13g2-stdcells at 7e6c9fe4
 
@@ -30,6 +31,8 @@ sys.path.insert(0, str(ROOT / "layout"))
 import gen_layouts as adapter  # noqa: E402
 
 CELL = "s5l_mux4_1"
+LIBRARY = HERE / "library_rail_tap_config.json"
+UPSTREAM = HERE / "upstream_mux4_config.json"
 NETLISTS = {"1x": STUDY.parent / "mux_tree_360" / "netlists" / f"{CELL}.spice",
             "2x": STUDY / "netlists" / f"{CELL}.spice"}
 # The generator's own way to widen an output stage; matches the study netlist.
@@ -40,12 +43,9 @@ UPSTREAM_1X_GDS_SHA256 = "833db6d5d6660b3fba1189604e057a257a6484547080d5c2676b1d
 
 def configs():
     """{settings name: a one-cell 1x config with stage_order}."""
-    upstream = json.loads((HERE / "upstream_mux4_config.json").read_text())
-    library = json.loads(adapter.CONFIG.read_text())
-    cell = upstream["cells"][0]
-    process = dict(library["process"])
-    process.pop("output_stage_sizing", None)
-    return {"library": dict(upstream, process=process, layout=library["layout"], cells=[cell]),
+    upstream = json.loads(UPSTREAM.read_text())
+    library = json.loads(LIBRARY.read_text())
+    return {"library": dict(upstream, process=library["process"], layout=library["layout"]),
             "upstream": upstream}
 
 
@@ -112,19 +112,19 @@ def generator():
 
 
 def render(gds_dir=None):
-    library = json.loads(adapter.CONFIG.read_text())
+    library = configs()["library"]
     record = {
         "label": "layout generator trial; scratch only; DRC and LVS NOT run", "issue": 377,
         "generator": generator(),
         "settings": {
-            "library": {"source": "layout/sg13cmos5l-cells.config.json (process without "
-                                  "output_stage_sizing, and layout)",
+            "library": {"source": LIBRARY.name,
+                        "sha256": hashlib.sha256(LIBRARY.read_bytes()).hexdigest(),
+                        "origin": "9603e8c75785e272d1c6493a79d18e2234cbc617:layout/sg13cmos5l-cells.config.json",
                         "layout": {k: library["layout"][k] for k in
                                    ("row_height_nm", "gate_pitch_nm", "n_diff_y0_nm",
                                     "p_diff_top_margin_nm")}},
-            "upstream": {"source": "upstream_mux4_config.json",
-                         "sha256": hashlib.sha256(
-                             (HERE / "upstream_mux4_config.json").read_bytes()).hexdigest()}},
+            "upstream": {"source": UPSTREAM.name,
+                         "sha256": hashlib.sha256(UPSTREAM.read_bytes()).hexdigest()}},
         "output_2x_sizing": OUTPUT_2X,
         "upstream_1x_gds_sha256": UPSTREAM_1X_GDS_SHA256,
         "trials": [trial(s, c, o, gds_dir) for s in ("library", "upstream")
