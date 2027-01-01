@@ -7,10 +7,16 @@ Issue #30 owns the graded benchmark.
 
 All six December 31 runs routed with the 10 ns virtual clock and 2 ns input
 and output delays. Each had zero router violations, zero unwired
-multi-terminal signal nets in the DEF and only allowed cells. Pin connectivity
-is `unchecked` on both legs. The redrawn NAND geometry supplies the placement
-areas, while the TT timing and power tables for `s5l_nand3_1`, `s5l_nand3b_1`
-and `s5l_nand4_1` predate their output PMOS resize.
+multi-terminal signal nets in the DEF and only allowed cells. The placement
+reports left pin connectivity unchecked. A subsequent block verification
+probed every project signal terminal and found 2,925 curated DRC violations
+across the three project blocks. Flipped rows of one cell reproduce the Activ
+spacing and P+ enclosure rules that account for 2,817 of them.
+[Block verification](verification/20270101-eb9ff9d/RECORD.md)
+
+The redrawn NAND geometry supplies the placement areas. The TT timing and power
+tables for `s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1` predate their
+output PMOS resize.
 [Clocked routed record](records/20261231-8d1ba95/RECORD.md)
 
 | Design | Routed instance area, project / PDK | Project delay (ns) | PDK delay (ns) | Extracted-wire delay, project / PDK |
@@ -78,3 +84,54 @@ record path in a copy of its saved configuration and pass it with `--config`.
 The runner verifies the complete snapshot before applying those settings.
 New records publish by directory rename and a second writer to the same
 destination exits with an error.
+
+## Verify the clocked routes
+
+The January 1 record checks both libraries’ final Verilog against the benchmark
+RTL and grades the project streams assembled from the archived December 31 DEF,
+cell LEF and placed cell GDS. The technology LEF supplies the wire widths and
+via masters. The pinned PDK map assigns the routed shapes, I/O rectangles and
+labels to stream layers. The assembler replaces the LEF abstracts with the
+actual cell streams and writes the placed hierarchy with fixed GDS timestamps.
+Cell labels come from those streams, including the Metal1 text on 8/25.
+
+The expected signal terminals come from the final Verilog. The pinned klt
+geometry probe connects overlapping conductors through each cut layer and
+locates the labeled master pins under their placement transforms. A missing
+or ambiguous signal probe remains in the denominator. VDD and VSS probes also
+expose shorts between a signal and a local rail. The LVS power check reports
+supply fragmentation separately. Block LVS independently reads
+the same Verilog, abstracts the standard cells at their labeled interfaces
+and checks the top-level port count and names. The historical project SPICE
+archive supplies only the subcircuit port orders for this gate-level comparison.
+[Results, coverage and controls](verification/20270101-eb9ff9d/RECORD.md)
+
+Run the offline checks from the repository root with Python 3.10 or newer.
+
+```bash
+record=flow/routed/verification/20270101-eb9ff9d
+python3 -I flow/routed/verify_clocked.py --record "$record" --check
+python3 -I flow/routed/run_routed.py --record flow/routed/records/20261231-8d1ba95 --check
+```
+
+For a fresh run, put Yosys on PATH. Use the versions in the record to reproduce
+the tool results. The two archived PDK files suffice for assembly. The same
+`--pdk` option also accepts the pinned `ihp-sg13cmos5l` variant directory.
+
+```bash
+uv venv .venv --allow-existing --python 3.12
+uv pip install --python .venv/bin/python 'klayout-tools==0.10.9' 'klayout==0.30.14'
+PATH="$PWD/.venv/bin:$PATH" .venv/bin/python -I flow/routed/verify_clocked.py \
+  --pdk "$record/inputs" --record flow/routed/verification/replay
+```
+
+Each leg saves its Yosys script and SAT transcript. For each project block
+the runner stages its final Verilog as `as_routed.v` and the master port orders
+in `pin_order.spice`. It runs `klt drc --deck sg13cmos5l --top <design> block.gds`
+and `klt lvs lvs-request.json` against the same stream. To inspect a report, run
+`gzip -dc "$record/ctrl/project/drc.json.gz" | jq .rule_counts`.
+The runner retains a physical verdict for klt exit 3 and aborts publication on
+tool or input errors. It also runs DRC on three stacked rows of `s5l_inv_1`, flipped
+about the shared rails, to separate cell-geometry findings from routing and
+assembly. The offline checker rehashes the archived inputs and
+artifacts, derives the proof and physical results, and verifies the controls.
