@@ -189,6 +189,28 @@ class StudyRecordTest(unittest.TestCase):
         del study["capacity_refusals"]
         self.assertNotIn("capacity", st.render(study))
 
+    def test_the_original_study_renders_byte_for_byte(self):
+        self.assertNotIn("layout", self.study)
+        self.assertEqual(st.render(self.study).encode(), (RECORD / "RECORD.md").read_bytes())
+
+    def test_a_tap_column_report_has_no_rail_tap_area_baseline(self):
+        heading = "## Does this extend to the full library?"
+        original = st.render(self.study)
+        full = json.loads((st.FULL_RECORD / "benchmark.json").read_text())["designs"]
+        # No archived ratio is even read for the new layout.
+        with mock.patch.object(st, "FULL_RECORD", st.ROOT / "flow/benchmark/records/absent"):
+            tap = st.render(dict(self.study, layout="tap-column"))
+        self.assertEqual(tap.split(heading)[0], original.split(heading)[0])
+        section = tap.split(heading)[1]
+        self.assertIn("Not checked.", section)
+        self.assertNotIn("| Design |", section)
+        self.assertNotIn("The reading of these tables is in", section)
+        for top, design in full.items():
+            ratio = f"{design['ratios']['project/pdk_restricted']['area']}x"
+            with self.subTest(design=top):
+                self.assertIn(ratio, original.split(heading)[1])
+                self.assertNotIn(ratio, tap)
+
     def test_the_width_comparison_has_one_cell_set(self):
         common = self.study["sets"]["C"]
         self.assertEqual(common["pairs"], [st.key(p) for p in st.PAIRS])

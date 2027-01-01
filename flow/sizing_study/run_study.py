@@ -616,7 +616,6 @@ def cross_check(record: Path) -> dict | None:
 def render(study: dict) -> str:
     pairs = [key(p) for p in study["pairs"]]
     name_of = {key(p): label(p) for p in study["pairs"]}
-    full = json.loads((FULL_RECORD / "benchmark.json").read_text())["designs"]
     lines = [
         "# Unit-width study record (issue #359)", "",
         "Written by `flow/sizing_study/run_study.py`; `study.json` is the machine-readable copy. Every delay is",
@@ -704,18 +703,28 @@ def render(study: dict) -> str:
         for k, t in rows.items():
             lines.append(f"| {set_name} | {name_of[k]} | {t['arcs']} | {t['delay_vs_base']}x | {t['worst_delay_ns']} | "
                          f"{t['worst_arc']} | {t['points_over_limit']} |")
-    lines += ["", "## Does this extend to the full library?", "",
-              "Check of how well a subset stands for the library: every set includes today's sizing, whose full 39-cell",
-              "ratio is known (`flow/benchmark/records/20261228-0770e09`).", "",
-              "| Design | Full library, " + label(BASE_PAIR) + " | "
-              + " | ".join(f"Set {n}, {label(BASE_PAIR)}" for n in study["sets"]) + " |",
-              "|---|---|" + "---|" * len(study["sets"])]
-    for top in next(iter(study["results"].values())):
-        lines.append(f"| {top} | {full[top]['ratios']['project/pdk_restricted']['area']}x | " + " | ".join(
-            f"{study['results'][n][top][key(BASE_PAIR)]['area_ratio']}x" for n in study["sets"]) + " |")
+    lines += ["", "## Does this extend to the full library?", ""]
+    decision = "`spec/decision-records/0014-unit-device-width.md`"
+    if "layout" in study:
+        # FULL_RECORD mapped the narrower rail-tap cells, so its ratios are no baseline here.
+        lines += ["Not checked. This study uses the tap-column cells, and the archived full-library benchmark",
+                  f"(`{FULL_RECORD.relative_to(ROOT).as_posix()}`) used the narrower rail-tap cells. Comparing the",
+                  "subsets with the library needs a full-library benchmark of the tap-column cells."]
+        reading = f"{decision} reads the earlier rail-tap study, not these tables."
+    else:
+        full = json.loads((FULL_RECORD / "benchmark.json").read_text())["designs"]
+        lines += ["Check of how well a subset stands for the library: every set includes today's sizing, whose full 39-cell",
+                  "ratio is known (`flow/benchmark/records/20261228-0770e09`).", "",
+                  "| Design | Full library, " + label(BASE_PAIR) + " | "
+                  + " | ".join(f"Set {n}, {label(BASE_PAIR)}" for n in study["sets"]) + " |",
+                  "|---|---|" + "---|" * len(study["sets"])]
+        for top in next(iter(study["results"].values())):
+            lines.append(f"| {top} | {full[top]['ratios']['project/pdk_restricted']['area']}x | " + " | ".join(
+                f"{study['results'][n][top][key(BASE_PAIR)]['area_ratio']}x" for n in study["sets"]) + " |")
+        reading = f"The reading of these tables is in {decision}."
     lines += ["",
               "Cells that do not place have no area, so no ratio here is a full-library ratio at a smaller size.",
-              "The reading of these tables is in `spec/decision-records/0014-unit-device-width.md`.", ""]
+              reading, ""]
     return "\n".join(lines)
 
 

@@ -317,6 +317,8 @@ assigned different anonymous net names to bars in NAND3B and NAND4.
 Run `layout/erc/run.sh --output-stage` to replay all 47 published reports
 in a temporary checkout of `eb9ff9d4668c6e9a0eda3533d15b3f45f6079e21`. The seven linked redraw
 records supply the changed bytes. The other 40 use the original files.
+The run then compares the original and redraw reports in your checkout
+with the replayed revision and fails if any byte differs.
 Run `layout/erc/run.sh` to replay December 28 in a temporary checkout of
 `2bcf44d3210eab8cd4dab2e3cf3505882450a7eb`. In a shallow clone, fetch that
 revision with `git fetch origin 2bcf44d3210eab8cd4dab2e3cf3505882450a7eb`.

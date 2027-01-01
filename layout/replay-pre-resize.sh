@@ -25,7 +25,12 @@ trap 'git worktree remove --force "$checkout"' EXIT
 
 if [[ $# == 2 && $1 != maximal ]]; then
     "$checkout/layout/$1/run.sh" --output-stage
-    diff -qr "layout/$1/output-stage" "$checkout/layout/$1/output-stage"
+    entries=(output-stage)
+    # The ERC replay also covers the reports the redraw left unchanged.
+    if [[ $1 == erc ]]; then entries+=(cells controls row.json); fi
+    for entry in "${entries[@]}"; do
+        diff -qr "layout/$1/$entry" "$checkout/layout/$1/$entry"
+    done
     exit
 fi
 
