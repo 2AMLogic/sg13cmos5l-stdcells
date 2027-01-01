@@ -3,7 +3,8 @@
 The 2026-12-25 and 2026-12-28 sections report the streams as drawn before
 issue #222 resized the output PMOS of three NAND cells. Their input digests
 come from the bytes at 2bcf44d3210eab8cd4dab2e3cf3505882450a7eb
-(pre-resize.sha256). The 2026-12-29 section reports the working tree.
+(pre-resize.sha256). The December 29 streams survive in the clocked routed
+snapshot. The January 1 section checks the working tree.
 """
 
 import contextlib
@@ -22,10 +23,12 @@ ROOT = HERE.parents[1]
 spec = importlib.util.spec_from_file_location("census", HERE / "census.py")
 census = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(census)
+from census_row import OUTPUT_STAGE_GDS
 
 FIRST = "## 2026-12-25 · "
 ADDED = "## 2026-12-28 · "
 RESIZED = "## 2026-12-29 · "
+TAPS = "## 2027-01-01 · "
 SIZED = ("s5l_nand3_1", "s5l_nand3b_1", "s5l_nand4_1")
 # Where each section's reports live, relative to this directory.
 FIRST_REPORTS, RESIZED_REPORTS = "", "output-stage"
@@ -54,9 +57,9 @@ PRE_RESIZE = {path: checksum for checksum, path in
 
 
 class CensusTest(unittest.TestCase):
-    def current(self, name):
-        """The inputs of the 2026-12-29 section: the committed streams."""
-        return (ROOT / f"layout/gds/{name}.gds").read_bytes(), (ROOT / f"design/netlists/{name}.spice").read_bytes()
+    def inputs(self, name, reports):
+        gds = OUTPUT_STAGE_GDS if reports == RESIZED_REPORTS else census.GDS
+        return (ROOT / gds / f"{name}.gds").read_bytes(), (ROOT / f"design/netlists/{name}.spice").read_bytes()
 
     def check_cells(self, cells, section, reports):
         coverage = read(FIRST_REPORTS, "controls", "row.json")["coverage"]
@@ -69,7 +72,7 @@ class CensusTest(unittest.TestCase):
                     layout_hash = PRE_RESIZE[f"layout/gds/{name}.gds"]
                     reference_hash = PRE_RESIZE[f"design/netlists/{name}.spice"]
                 else:
-                    gds, spice = self.current(name)
+                    gds, spice = self.inputs(name, reports)
                     layout_hash, reference_hash = digest(gds), digest(spice)
                 for report in (drc, lvs):
                     self.assertEqual(report["top"], name)
@@ -101,7 +104,7 @@ class CensusTest(unittest.TestCase):
     def test_redraw_changes_only_the_three_named_streams(self):
         for name in names("cells.txt") + names("added.txt"):
             with self.subTest(cell=name):
-                gds, spice = self.current(name)
+                gds, spice = self.inputs(name, RESIZED_REPORTS)
                 self.assertEqual(digest(gds) == PRE_RESIZE[f"layout/gds/{name}.gds"], name not in SIZED)
                 self.assertEqual(digest(spice) == PRE_RESIZE[f"design/netlists/{name}.spice"], name not in SIZED)
 
@@ -166,7 +169,7 @@ class CensusTest(unittest.TestCase):
         streams."""
         for directory in ("drc", "lvs"):
             self.assertEqual({p.stem for p in (HERE / RESIZED_REPORTS / directory).glob("*.json")}, set(SIZED))
-        section = self.section(RESIZED, "## Reproduce")
+        section = self.section(RESIZED, TAPS)
         self.assertEqual(section.count("| `s5l_"), len(SIZED))
         self.check_cells(SIZED, section, RESIZED_REPORTS)
         self.assertIn("[DRC coverage](#drc-coverage)", section)
@@ -191,6 +194,27 @@ class CensusTest(unittest.TestCase):
                 self.assertNotEqual(row["provenance"]["input"], read(FIRST_REPORTS, "controls", f"{name}.json")["provenance"]["input"])
                 self.assertIn(f"]({report_path(RESIZED_REPORTS, 'controls', f'{name}.json')})", section)
         self.assertEqual({p.stem for p in (HERE / RESIZED_REPORTS / "controls").glob("*.json")}, {"row", "row39"})
+
+    def test_tap_column_cells_and_rows(self):
+        cells = names("cells.txt") + names("added.txt")
+        section = self.section(TAPS, "## Reproduce")
+        self.assertEqual(section.count("| `s5l_"), len(cells))
+        self.check_cells(cells, section, "tap-column")
+        for name in cells:
+            with self.subTest(cell=name):
+                old = RESIZED_REPORTS if name in SIZED else FIRST_REPORTS
+                previous = read(old, "lvs", f"{name}.json")["environment"]
+                lvs = read("tap-column", "lvs", f"{name}.json")
+                self.assertNotEqual(lvs["environment"]["layout_sha256"], previous["layout_sha256"])
+                self.assertEqual(lvs["environment"]["reference_sha256"], previous["reference_sha256"])
+                self.assertEqual(read("tap-column", "drc", f"{name}.json")["status"], "clean")
+                self.assertEqual(lvs["status"], "match")
+        for name in ("row", "row39"):
+            row = read("tap-column", "controls", f"{name}.json")
+            old = read(RESIZED_REPORTS, "controls", f"{name}.json")
+            self.assertEqual((row["status"], row["violation_count"], row["top"]), ("clean", 0, "row"))
+            self.assertEqual(row["coverage"], old["coverage"])
+            self.assertNotEqual(row["provenance"]["input"], old["provenance"]["input"])
 
     def test_ng_is_the_only_change(self):
         for name, count in [("s5l_inv_1", 1), ("s5l_nand2_1", 2)]:

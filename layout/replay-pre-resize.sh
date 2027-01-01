@@ -2,8 +2,8 @@
 # Replay a published census with its original tracked input paths and tools.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-if [[ $# != 1 ]]; then
-    echo "Usage: $0 {drc-lvs|erc|maximal}" >&2
+if [[ $# != 1 && ! ( $# == 2 && $2 == --output-stage ) ]]; then
+    echo "Usage: $0 {drc-lvs|erc|maximal} [--output-stage]" >&2
     exit 2
 fi
 case "$1" in
@@ -12,13 +12,27 @@ case "$1" in
 esac
 
 rev=2bcf44d3210eab8cd4dab2e3cf3505882450a7eb
+if [[ $# == 2 ]]; then
+    rev=eb9ff9d4668c6e9a0eda3533d15b3f45f6079e21
+fi
 git cat-file -e "$rev^{commit}" || {
-    echo "The census needs its pre-resize revision. Run: git fetch origin $rev" >&2
+    echo "The census needs its historical revision. Run: git fetch origin $rev" >&2
     exit 1
 }
 checkout=$(mktemp -d)
 git worktree add --quiet --detach "$checkout" "$rev"
 trap 'git worktree remove --force "$checkout"' EXIT
+
+if [[ $# == 2 && $1 != maximal ]]; then
+    "$checkout/layout/$1/run.sh" --output-stage
+    entries=(output-stage)
+    # The ERC replay also covers the reports the redraw left unchanged.
+    if [[ $1 == erc ]]; then entries+=(cells controls row.json); fi
+    for entry in "${entries[@]}"; do
+        diff -qr "layout/$1/$entry" "$checkout/layout/$1/$entry"
+    done
+    exit
+fi
 
 case "$1" in
     drc-lvs)
@@ -41,6 +55,8 @@ case "$1" in
         cp "$deck" "$checkout/$deck"
         (cd "$checkout" && uv run --no-project --with "$(jq -r .klt.install_spec layout/toolchain.json)" \
             --with klayout==0.30.14 python layout/drc-lvs/maximal.py)
-        diff -u layout/drc-lvs/maximal-counts.md "$checkout/layout/drc-lvs/maximal-counts.md"
+        table=maximal-counts.md
+        if [[ $# == 2 ]]; then table=maximal-counts-output-stage.md; fi
+        diff -u "layout/drc-lvs/$table" "$checkout/layout/drc-lvs/$table"
         ;;
 esac

@@ -243,8 +243,8 @@ class CommittedRecords(unittest.TestCase):
 
 
 class PublishedViews(unittest.TestCase):
-    def test_both_december_28_records_resolve_their_project_views(self):
-        for name in ("20261228-6993baa", "20261228-0770e09"):
+    def test_published_records_resolve_their_project_views(self):
+        for name in ("20261228-6993baa", "20261228-0770e09", "20261229-b320b4f"):
             record = rb.ROOT / "flow/benchmark/records" / name
             summary = json.loads((record / "benchmark.json").read_text())
             with self.subTest(record=name), rb.replay_project(record, summary) as project:
@@ -426,14 +426,14 @@ class SavedEvidence(unittest.TestCase):
     def test_published_record_and_renamed_copy_use_the_archived_lef(self):
         archive = self.record.parent / "inputs"
         shutil.copytree(rb.ROOT / "layout", archive / "layout")
-        published = rb.ROOT / "flow/benchmark/records" / rb.PRE_REDRAW_RECORDS[0]
+        published = rb.ROOT / "flow/benchmark/records/fixture"
         shutil.copytree(self.record, published)
         self.addCleanup(shutil.rmtree, published)
         live_lef = rb.ROOT / "layout/cells.lef"
         self.addCleanup(live_lef.write_bytes, live_lef.read_bytes())
         live_lef.write_text(live_lef.read_text() + "# redrawn pins\n")
 
-        with mock.patch.object(rb, "PRE_REDRAW_INPUTS", archive):
+        with mock.patch.dict(rb.ARCHIVES, {"fixture": archive}):
             for record in (published, self.record):
                 with self.subTest(record=record), contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(rb.main(["--record", str(record), "--check"]), 0)
@@ -462,7 +462,7 @@ class SavedEvidence(unittest.TestCase):
         self.summary["designs"]["add16"]["legs"]["project"]["artifacts"]["yosys.log"] = shared.sha256(log)
         self.save_summary()
 
-        with mock.patch.object(rb, "PRE_REDRAW_INPUTS", archive):
+        with mock.patch.dict(rb.ARCHIVES, {"fixture": archive}):
             self.assertEqual(rb.check_record(self.record), [])
             log.write_text(log.read_text() + "edited\n")
             self.assert_rejected("yosys.log")

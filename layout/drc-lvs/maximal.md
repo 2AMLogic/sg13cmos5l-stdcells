@@ -1,7 +1,8 @@
 # SG13CMOS5L maximal DRC census · 2026-12-29
 
 The first table records the pre-resize streams. The
-[output-stage redraw](#output-stage-redraw) has its own table and replay.
+[output-stage redraw](#output-stage-redraw) and [tap columns](#tap-columns)
+have their own tables and replays.
 
 All 39 standalone cells at `e3184f9` fail the PDK maximal deck. It reports
 2,901 violations across five rules. The 47-instance abutted row produces
@@ -117,8 +118,43 @@ counts are in the two tables.
 [Pre-resize counts](maximal-counts.md) · [Pre-resize GDS](https://github.com/2AMLogic/sg13cmos5l-stdcells/tree/2bcf44d3210eab8cd4dab2e3cf3505882450a7eb/layout/gds) ·
 [Redraw counts](maximal-counts-output-stage.md) · [Redrawn GDS](https://github.com/2AMLogic/sg13cmos5l-stdcells/tree/cbe5f73687ff67cd7aa078423c4bddc39814b2c5/layout/gds)
 
-With the [pinned deck installed](#reproduce), this command compares the
-table generated from the working GDS with the published redraw table.
+With the [pinned deck installed](#reproduce), run
+`layout/replay-pre-resize.sh maximal --output-stage` to replay this table
+at `eb9ff9d4668c6e9a0eda3533d15b3f45f6079e21`.
+
+## Tap columns
+
+The 2027-01-01 run used the same deck hash, 271 categories, KLayout
+application 0.30.12 and Python wheel 0.30.14. All 39 cells still fail.
+The [full table](maximal-counts-tap-column.md) includes every cell, input
+digests for the rows and the broken inverter, and the invocation.
+
+| Input | Total | Act.d | Cnt.f | M1.c1 | M1.d | NW.d | pSD.b | pSD.i |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Standalone sum | 2,440 | 2 | 1,225 | 823 | 90 | 0 | 0 | 300 |
+| Same 47 placements as December 29 | 2,836 | 2 | 1,415 | 966 | 98 | 7 | 0 | 348 |
+| Three occupied rows | 9,988 | 8 | 4,900 | 3,292 | 360 | 4 | 224 | 1,200 |
+
+The standalone sum fell by 500 and the single row by 752. The two new
+`Act.d` markers are the substrate ties of `s5l_nor2_1` and `s5l_nor2_2`.
+Each has 300 × 370 nm of Activ, or 0.111 µm² against 0.122 µm² required.
+The [105 nm tap enclosure](../census.md) gives their implant 510 × 580 nm
+(0.2958 µm²), above the 0.25 µm² `pSD.k` minimum. No `pSD.k` or `pSD.j`
+markers remain. The row adds `NW.d`, the rule for well spacing to external
+N+ Activ. The maximal run and its counts use the PDK's own layer derivations.
+
+The three-row sample uses the [occupied-row writer](flipped.py) with
+shift one. Its middle row is flipped and displaced 420 nm relative to the
+outer rows. Each row holds 78 instances plus four for padding. This sample
+adds `pSD.b` markers. Only the [curated sweep](README.md#occupied-flipped-rows)
+covers every overlapping offset. Marker counts are hierarchical.
+
+The [broken-inverter control](maximal-counts-tap-column.md#broken-inverter)
+now cuts Y at x = 1180–1340 nm, one site to the right. Both `M1.c1` and
+`M1.d` increase. The curated deck still reports zero on that control.
+
+With the [pinned deck installed](#reproduce), compare the generated table
+with the committed one.
 
 ```bash
 uv run --no-project --with "$(jq -r .klt.install_spec layout/toolchain.json)" \

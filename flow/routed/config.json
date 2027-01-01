@@ -1,5 +1,6 @@
 {
   "clocked_comparison": true,
+  "input_record": "flow/routed/records/20261231-8d1ba95",
   "synthesis_record": "flow/benchmark/records/20261229-b320b4f",
   "designs": ["add16", "mult8x8", "ctrl"],
   "legs": {

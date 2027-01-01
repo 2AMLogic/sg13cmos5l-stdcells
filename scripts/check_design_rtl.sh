@@ -33,7 +33,7 @@ python3 sim/characterize/gen_requests.py --check
 # `--check` writes nothing.
 python3 -I layout/gen_layouts.py --out layout/gds --check
 
-python3 -m unittest design/test_check_catalog.py layout/tests/test_gen_layouts.py design/tests/test_gen_netlists.py design/tests/test_gen_item1_inventory.py rtl/tests/test_gen_models.py sim/characterize/test_margin.py sim/characterize/test_check_lib_coverage.py sim/characterize/mux_tree_360/control/test_run_control.py sim/characterize/mux_tree_2x_out/test_study.py
+python3 -m unittest design/test_check_catalog.py layout/tests/test_gen_layouts.py layout/tests/test_replay.py design/tests/test_gen_netlists.py design/tests/test_gen_item1_inventory.py rtl/tests/test_gen_models.py sim/characterize/test_margin.py sim/characterize/test_check_lib_coverage.py sim/characterize/mux_tree_360/control/test_run_control.py sim/characterize/mux_tree_2x_out/test_study.py
 
 # The issue #377 study (harness only so far): its requests are generated from
 # committed files, and test_study.py checks the three-way comparison once
@@ -44,6 +44,8 @@ python3 sim/characterize/mux_tree_2x_out/gen_requests.py --check
 # Historical sizing decks and published DRC/LVS hashes can be checked offline.
 python3 -m unittest sim/characterize/probe_item5_sizing/test_gen_probe.py
 python3 -I layout/drc-lvs/test_census.py
+python3 -I layout/drc-lvs/test_flipped.py
+python3 -I layout/erc/test_erc.py
 
 # The netlist side is the committed records/tt.report.json: no PDK, no SPICE
 # run.

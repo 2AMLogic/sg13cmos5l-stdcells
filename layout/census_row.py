@@ -13,6 +13,8 @@ except ImportError:  # the offline tests import the censuses without KLayout
     db = None
 
 GDS = Path("layout/gds")
+# Byte-identical to layout/gds at eb9ff9d, before the tap-column change.
+OUTPUT_STAGE_GDS = Path("flow/routed/records/20261231-8d1ba95/inputs/layout/gds")
 CONFIG = Path(__file__).resolve().with_name("sg13cmos5l-cells.config.json")
 LAYERS = json.loads(CONFIG.read_text())["layout"]["layers"]
 

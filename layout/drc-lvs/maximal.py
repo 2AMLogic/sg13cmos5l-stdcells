@@ -4,6 +4,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
+import flipped
 from census import DECK as CURATED_DECK
 from census import GDS, HERE, LAYERS, SCRATCH, db, record, row39, toolchain_pin, write_gds, write_row
 
@@ -28,20 +29,20 @@ def break_landing(path):
     metal = layout.cell(INVERTER).shapes(layout.layer(*LAYERS["metal1"]))
     region = db.Region(metal)
     for bottom, top in [(2.210, 2.390), (2.550, 2.730)]:
-        gap = db.DBox(0.760, bottom, 0.920, top).to_itype(layout.dbu)
+        gap = db.DBox(1.180, bottom, 1.340, top).to_itype(layout.dbu)
         region -= db.Region(gap)
     metal.clear()
     metal.insert(region)
     write_gds(layout, path)
 
 
-def write_summary(cells, row, broken, curated):
+def write_summary(cells, row, stacked, broken, curated):
     baseline = cells[INVERTER]
     provenance = baseline["provenance"]
     totals = Counter()
     for report in cells.values():
         totals.update(report["rule_counts"])
-    rules = sorted(totals.keys() | row["rule_counts"].keys() | broken["rule_counts"].keys())
+    rules = sorted(totals.keys() | row["rule_counts"].keys() | stacked["rule_counts"].keys() | broken["rule_counts"].keys())
 
     def table_row(label, count, by_rule):
         columns = [label, str(count)] + [str(by_rule.get(rule, 0)) for rule in rules]
@@ -53,7 +54,7 @@ def write_summary(cells, row, broken, curated):
         f"klt {provenance['klt_version']}, KLayout application {provenance['klayout_version']}. "
         f"The deck declared {len(baseline['coverage']['rule_categories'])} rule categories. "
         "Every category omitted from the tables had zero markers on all inputs. "
-        "[Output-stage redraw and reproduction](maximal.md#output-stage-redraw)",
+        "[Tap columns and reproduction](maximal.md#tap-columns)",
         "", "Command from the repository root for each input and top cell below.", "",
         "```bash", 'stem=$(basename "$input" .gds)',
         f'klt drc {" ".join(OPTIONS)} --keep-deck-artifacts "{CACHE}/$stem" --top "$top" "$input" --format json',
@@ -67,14 +68,16 @@ def write_summary(cells, row, broken, curated):
         lines.append(table_row(name, report["violation_count"], report["rule_counts"]))
     lines.append(table_row("Standalone sum", totals.total(), totals))
 
-    for title, layout, report in [("Abutted row", "row39", row), ("Broken inverter", "broken", broken)]:
+    for title, layout, report in [("Abutted row", "row39", row),
+                                  ("Three occupied rows", "flipped", stacked),
+                                  ("Broken inverter", "broken", broken)]:
         lines.extend(["", f"## {title}", "",
                       f"Input `{CACHE / (layout + '.gds')}`, top `{report['top']}`, "
                       f"`{report['provenance']['input']['content_hash']}`.", "", *header,
                       table_row(layout, report["violation_count"], report["rule_counts"])])
     lines.extend(["", f"The curated `{CURATED_DECK}` deck reports `{curated['status']}` "
                   f"({curated['violation_count']} violations) on the same broken GDS."])
-    counts = CACHE / "maximal-counts-output-stage.md"
+    counts = CACHE / "maximal-counts-tap-column.md"
     counts.write_text("\n".join(lines) + "\n")
     published = HERE / counts.name
     if counts.read_bytes() != published.read_bytes():
@@ -93,6 +96,11 @@ def main():
     top, _ = write_row(row39(first, added), path)
     row = check(path, top)
 
+    path = CACHE / "flipped.gds"
+    widths, _ = flipped.library(GDS)
+    top = flipped.write_sheet(GDS, widths, range(1, 2), path)
+    stacked = check(path, top)
+
     path = CACHE / "broken.gds"
     break_landing(path)
     broken = check(path, INVERTER)
@@ -100,7 +108,7 @@ def main():
         if broken["rule_counts"].get(rule, 0) <= cells[INVERTER]["rule_counts"].get(rule, 0):
             raise SystemExit(f"Broken landing did not increase {rule} on {INVERTER}")
     curated = record(CACHE / "broken-curated.json", "drc", "--deck", CURATED_DECK, "--top", INVERTER, path)
-    write_summary(cells, row, broken, curated)
+    write_summary(cells, row, stacked, broken, curated)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,94 @@ placed cells and the question about finger counts below. Where a dated
 section compares the layouts with "the committed SPICE" or names a netlist
 pin, it means the netlists of that date.
 
+## 2027-01-01 · one site for both body ties
+
+The [layout config](sg13cmos5l-cells.config.json) now uses the tap column
+at the existing `855f7a27` pin (#399). The generator still places 39 of 40
+cells on the 3360 nm row with 420 nm pitch. MUX4 still requests 15 Metal1
+tracks. The generator, device sizing, finger counts and SPICE are unchanged.
+All 139 signal pins in the [new LEF](lef/sg13cmos5l-stdcells.lef) cover a
+grid point. KLayout 0.30.14 read back all 39 macros with the pinned technology LEF.
+
+Previously the inverter's well tie crossed VDD at y = 3360 nm. Its reflection
+reached y = 3140 nm, only 110 nm from PMOS Activ at 3030 nm. The curated
+minimum is 210 nm. A 420 nm column moves both ties beside their device
+strips and preserves every signal's grid phase. The inverter now leaves
+660 nm between facing PMOS strips and 700 nm between facing NMOS strips.
+The wells reach the side edges and end at VDD, so the flipped well joins
+along the rail. The column is one site, the smallest positive whole-site
+increase. The well overhang is outside the placement width.
+
+The tie Activ spans x = 105–405 nm. Two reflected ties therefore meet the
+210 nm spacing limit. The first device implant starts at x = 510 nm
+(840 − 150 − 180). The chosen 105 nm tap enclosure uses that gap without
+overlapping the opposite implant. It gives small taps more implant area
+than the 40 nm trial. The generator lets the layout choose this enclosure.
+See the [maximal-deck results](drc-lvs/maximal.md#tap-columns).
+
+| Cell | `eb9ff9d` width (nm) | New cell width (nm) |
+|---|---:|---:|
+| `s5l_a21o_1` | 7560 | 7980 |
+| `s5l_a21o_2` | 7980 | 8400 |
+| `s5l_a21oi_1` | 5880 | 6300 |
+| `s5l_a21oi_2` | 8400 | 8820 |
+| `s5l_a221oi_1` | 9660 | 10080 |
+| `s5l_a22oi_1` | 7980 | 8400 |
+| `s5l_and2_1` | 5460 | 5880 |
+| `s5l_and2_2` | 5880 | 6300 |
+| `s5l_and3_1` | 6300 | 6720 |
+| `s5l_and3_2` | 6720 | 7140 |
+| `s5l_and4_1` | 13020 | 13440 |
+| `s5l_buf_1` | 1680 | 2100 |
+| `s5l_buf_2` | 3360 | 3780 |
+| `s5l_buf_4` | 4620 | 5040 |
+| `s5l_inv_1` | 1260 | 1680 |
+| `s5l_inv_2` | 1680 | 2100 |
+| `s5l_inv_4` | 2520 | 2940 |
+| `s5l_mux2_1` | 11760 | 12180 |
+| `s5l_mux2_2` | 12180 | 12600 |
+| `s5l_nand2_1` | 3780 | 4200 |
+| `s5l_nand2_2` | 5460 | 5880 |
+| `s5l_nand2b_1` | 5460 | 5880 |
+| `s5l_nand3_1` | 4620 | 5040 |
+| `s5l_nand3b_1` | 6300 | 6720 |
+| `s5l_nand4_1` | 11340 | 11760 |
+| `s5l_nor2_1` | 3780 | 4200 |
+| `s5l_nor2_2` | 5460 | 5880 |
+| `s5l_nor2b_1` | 5460 | 5880 |
+| `s5l_nor3_1` | 4620 | 5040 |
+| `s5l_nor3_2` | 10920 | 11340 |
+| `s5l_nor4_1` | 11340 | 11760 |
+| `s5l_o21ai_1` | 5880 | 6300 |
+| `s5l_or2_1` | 5460 | 5880 |
+| `s5l_or2_2` | 5880 | 6300 |
+| `s5l_or3_1` | 6300 | 6720 |
+| `s5l_or3_2` | 6720 | 7140 |
+| `s5l_or4_1` | 13020 | 13440 |
+| `s5l_xnor2_1` | 12180 | 12600 |
+| `s5l_xor2_1` | 13860 | 14280 |
+| **Sum** | **271740** | **288120** |
+
+The [archived LEF](../flow/routed/records/20261231-8d1ba95/inputs/layout/lef/sg13cmos5l-stdcells.lef)
+and new LEF differ by 420 nm on every macro, or 6.03% in total. Each
+instance gains 1.4112 µm². Holding the [December 31 instance counts](../flow/routed/records/20261231-8d1ba95/routed.json)
+fixed gives +8.40% on add16 (104), +6.83% on mult8x8 (360) and +7.40% on
+ctrl (45). These estimates exclude any changes in mapping and routing.
+
+The [occupied-row census](drc-lvs/README.md#occupied-flipped-rows) checks
+both supply seams. The [ERC controls](erc/README.md#tap-columns) isolate
+substrate clipping. **The routed blocks are still not DRC clean.**
+[Issue #401](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/401)
+covers empty sites, the filler decision and the reruns. Items 2–4 remain open.
+
+Reproduce the streams, MUX4 refusal and pin checks from the repository root.
+
+```bash
+python3 -I layout/gen_layouts.py --out layout/gds --check
+python3 -I layout/tests/test_gen_layouts.py
+uv run --no-project --with klayout==0.30.14 python -I layout/gen_lef.py --check
+```
+
 ## 2026-12-29 · upstream `855f7a27` draws the three resized NAND cells
 
 The layout pin in `reuse.lock.json` moved from `304a877` to

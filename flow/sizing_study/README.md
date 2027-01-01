@@ -20,6 +20,13 @@ the recommendation is the proposed decision record
 Provenance of the committed record: `klt` 0.10.9 client; PDK at the
 `sim/pdk.json` pin (the host's installed copy); TT `mos_tt`, 1.20 V, 25 C.
 
+The original placement experiment at `2824b9f` used rail taps and
+predates the NAND output-stage resize. Replay restores those settings
+for the original record. Newly prepared records identify the tap-column
+layout in `study.json` and select the sizing overrides for each cell.
+Their reports omit the comparison with the full library, because the
+archived benchmark `20261228-0770e09` used the narrower rail-tap cells.
+
 ## Run it
 
 The PDK must be at the `sim/pdk.json` pin and `klt` at the

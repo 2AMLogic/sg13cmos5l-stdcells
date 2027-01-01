@@ -1,4 +1,4 @@
-"""Run the curated deck on the working tree. Invoke via layout/drc-lvs/run.sh (--current, --output-stage)."""
+"""Run the curated deck on the working tree. Invoke via layout/drc-lvs/run.sh (--current, --tap-column)."""
 
 import argparse
 import json
@@ -73,9 +73,9 @@ def negative_controls(controls):
     name = "s5l_inv_1"
     layout = db.Layout()
     layout.read(str(GDS / f"{name}.gds"))
-    # Leave a 100 nm gap to Y's right edge at x = 920 nm.
+    # Leave a 100 nm gap to Y's right edge at x = 1340 nm.
     metal = layout.layer(*LAYERS["metal1"])
-    layout.top_cell().shapes(metal).insert(db.DBox(1.020, 1.000, 1.180, 1.160))
+    layout.top_cell().shapes(metal).insert(db.DBox(1.440, 1.000, 1.600, 1.160))
     write_gds(layout, controls / "spacing.gds")
     drc(controls / "spacing.gds", name, controls / "spacing.json")
     width_control(name, controls / "width.json")

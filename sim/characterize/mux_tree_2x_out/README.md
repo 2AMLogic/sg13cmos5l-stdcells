@@ -22,6 +22,21 @@ in `placement/results.json`). The trials therefore did not place exactly the
 simulated circuit, and they do not show whether a one-finger S1 inverter would
 change the result.
 
+## Replay the December 29 placement trials
+
+Run `python3 -I sim/characterize/mux_tree_2x_out/placement/try_place.py --check`
+from the repository root. The four `library` trials use the [archived rail-tap
+settings](placement/library_rail_tap_config.json) from
+`layout/sg13cmos5l-cells.config.json` at `9603e8c`, the original study commit.
+The snapshot keeps the process and layout blocks, omitting comments, citations
+and the NAND output-stage overrides. The four `upstream` trials use the
+[upstream MUX4 settings](placement/upstream_mux4_config.json), which also
+supply the cell and optional `stage_order` for both sets.
+
+These trials predate the tap-column layout. With the tap column enabled,
+the pinned generator rejects `stage_order` before it checks gate pitch or
+finger width. Keep any tap-column trials in a separate record.
+
 ## Not done
 
 1. From the repository root, load the environment from `scripts/setup-env.sh`
@@ -64,8 +79,9 @@ not been investigated.
 
 ## CI
 
-`npm run check:ci` checks the requests, the variant netlist and the committed
-placement record. The comparison test in `test_study.py` is skipped while there
+`npm run check:ci` checks the requests, the variant netlist, the archived
+placement settings and the committed trial record without rerouting. The
+comparison test in `test_study.py` is skipped while there
 is no `records/` directory and no comparison file. Once any of them exists it
 runs `compare.py --check`, which needs all three corners.
 

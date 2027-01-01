@@ -1,0 +1,193 @@
+{
+  "schema_version": 2,
+  "file": {
+    "path": "layout/gds/s5l_a221oi_1.gds",
+    "scope": "repo"
+  },
+  "top": "s5l_a221oi_1",
+  "spec": "layout/erc/.cache/s5l_a221oi_1.enclosing-substrate.json",
+  "pdk": null,
+  "findings_only": true,
+  "gate_role": "gatpoly",
+  "gate_count": 5,
+  "antenna_tables_omitted": true,
+  "gates": [],
+  "nets": [
+    {
+      "name": "VDD",
+      "matched_islands": 1,
+      "expected_islands": 1,
+      "roles": [
+        "metal1"
+      ],
+      "unlabelled_islands": 4,
+      "unlabelled_area_um2": 2.7232,
+      "unlabelled_bbox": {
+        "left": 1180,
+        "bottom": 810,
+        "right": 9740,
+        "top": 2890
+      },
+      "unlabelled_allowed_islands": 4
+    },
+    {
+      "name": "VSS",
+      "matched_islands": 1,
+      "expected_islands": 1,
+      "roles": [
+        "metal1"
+      ],
+      "unlabelled_islands": 4,
+      "unlabelled_area_um2": 2.7232,
+      "unlabelled_bbox": {
+        "left": 1180,
+        "bottom": 810,
+        "right": 9740,
+        "top": 2890
+      },
+      "unlabelled_allowed_islands": 4
+    }
+  ],
+  "erc_findings": [],
+  "erc_finding_count": 0,
+  "erc_status": "clean",
+  "status": "not_checked",
+  "coverage": {
+    "scope": "antenna",
+    "schema_version": 1,
+    "known": true,
+    "checked": [],
+    "skipped": [
+      {
+        "id": "antenna:[]",
+        "reason": "findings_only",
+        "count": 5
+      }
+    ],
+    "inapplicable": [
+      {
+        "id": "antenna:[\"gate_reference_level\"]",
+        "reason": "gate_reference_level",
+        "count": 5
+      }
+    ],
+    "unknown": [],
+    "nothing_checked": true,
+    "nothing_checked_reasons": [
+      "findings_only",
+      "gate_reference_level"
+    ]
+  },
+  "erc_coverage": {
+    "scope": "connectivity",
+    "schema_version": 1,
+    "known": true,
+    "checked": [
+      "erc.floating_gate:[\"gate0\"]",
+      "erc.floating_gate:[\"gate1\"]",
+      "erc.floating_gate:[\"gate2\"]",
+      "erc.floating_gate:[\"gate3\"]",
+      "erc.floating_gate:[\"gate4\"]",
+      "erc.missing_tie:[\"nwell_tie\"]",
+      "erc.missing_tie:[\"substrate_tie\"]",
+      "erc.net_connectivity:[\"VDD\"]",
+      "erc.net_connectivity:[\"VSS\"]",
+      "erc.supply_short",
+      "erc.supply_short.substrate"
+    ],
+    "skipped": [],
+    "inapplicable": [],
+    "unknown": [],
+    "nothing_checked": false,
+    "nothing_checked_reasons": [],
+    "missing_tie_checked": true,
+    "checked_by_assertion": [],
+    "checked_by_well_assertion": [
+      "erc.missing_tie:[\"substrate_tie\"]"
+    ],
+    "layers_in_stream_without_declaration": [],
+    "well_assertion_coverage": [
+      {
+        "id": "erc.missing_tie:[\"substrate_tie\"]",
+        "tap_layer": "1/0",
+        "drawn_tap_area_um2": 5.55,
+        "uncovered_tap_area_um2": 0.0,
+        "uncovered_tap_fraction": 0.0,
+        "extent_uncovered_fraction": 0.463158
+      }
+    ],
+    "well_selection_coverage": []
+  },
+  "ties_disclosure": null,
+  "provenance": {
+    "klt_version": "0.10.9",
+    "klt_git_commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
+    "klt_reinstall_spec": "klayout-tools==0.10.9",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": {
+      "name": "sg13cmos5l",
+      "content_hash": "sha256:fabcfa5293acf50dcf62c6212dc74ad5af1a0830143e93a93615b0a19a63690d",
+      "released": true
+    },
+    "input": {
+      "content_hash": "sha256:301a92ae04618713ee8aef77b8eb376d36ff2639323bc042d3fa3d5a34fb89f1",
+      "role": "layout"
+    },
+    "spec": {
+      "content_hash": "sha256:657ba4b005e69e29f57bac17a4ca8e59d597df385b2cab6209cf647248291dda"
+    },
+    "devices": [],
+    "net_exclusions": [
+      {
+        "net": "VDD",
+        "boxes": [
+          [
+            -1.0,
+            0.22,
+            1000.0,
+            3.14
+          ]
+        ],
+        "excluded_islands": 4,
+        "excluded_area_um2": 2.7232
+      },
+      {
+        "net": "VSS",
+        "boxes": [
+          [
+            -1.0,
+            0.22,
+            1000.0,
+            3.14
+          ]
+        ],
+        "excluded_islands": 4,
+        "excluded_area_um2": 2.7232
+      }
+    ],
+    "label_layers": [
+      {
+        "name": "metal1",
+        "label_layer": "8/25",
+        "label_text_count": 8
+      }
+    ],
+    "substrate_bodies": [
+      {
+        "kind": "substrate",
+        "id": "vsubs",
+        "ties": [
+          "substrate_tie"
+        ]
+      },
+      {
+        "kind": "well",
+        "id": "-135,1600,10120,3360",
+        "ties": [
+          "nwell_tie"
+        ]
+      }
+    ]
+  }
+}

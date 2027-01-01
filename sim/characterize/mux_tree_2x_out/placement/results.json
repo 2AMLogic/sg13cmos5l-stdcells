@@ -12,7 +12,9 @@
   },
   "settings": {
     "library": {
-      "source": "layout/sg13cmos5l-cells.config.json (process without output_stage_sizing, and layout)",
+      "source": "library_rail_tap_config.json",
+      "sha256": "2ada68ed350a78ae6917084a57aae16802a7c6d5e85f781e9a7b45e871c31c16",
+      "origin": "9603e8c75785e272d1c6493a79d18e2234cbc617:layout/sg13cmos5l-cells.config.json",
       "layout": {
         "row_height_nm": 3360,
         "gate_pitch_nm": 420,
