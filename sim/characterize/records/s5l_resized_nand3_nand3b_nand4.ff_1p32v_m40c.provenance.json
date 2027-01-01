@@ -1,0 +1,291 @@
+{
+  "label": "SIMULATED (never measured); append-only",
+  "issue": 220,
+  "status": "COMPLETE for the three resized cells at this corner: s5l_nand3_1, s5l_nand3b_1 and s5l_nand4_1 with the 1680n ng=2 output PMOS of decision record 0008. Three cells only; this is not a 40-cell library.",
+  "record": "ADDITIVE -- a new file. It does not rewrite sim/characterize/records/s5l_ff_1p32v_m40c.lib, which still holds these three cells as characterized BEFORE the resize (output PMOS 1120n ng=1) and is left byte-identical. The two files must not be checked as one record: the three cells would be in both (check_lib_coverage.py reports duplicate_cells).",
+  "corner": "ff_1p32v_m40c (mos_ff, 1.32 V, -40 C) -- a STRETCH corner per spec/target-spec.md; the ratified target corner is TT.",
+  "cells": [
+    "s5l_nand3_1",
+    "s5l_nand3b_1",
+    "s5l_nand4_1"
+  ],
+  "design_state": "Post-resize, PRE-LAYOUT: the cells are the committed schematic netlists under design/netlists/ (sha256 per cell below), with no extracted parasitics. The committed layouts do match these netlists: layout/drc-lvs/tap-column/lvs/<cell>.json reports LVS 'match' for all three and binds both the netlist and the layout/gds/<cell>.gds hashes of this revision (issue #222, PR #372, redrew them after the resize). No post-layout corner is recorded (#29).",
+  "source_revision": "1ab9afc86207b04e594fbc596462d8f414e517b2",
+  "source_revision_note": "The worktree HEAD the requests, netlists and scripts were read from. It contains PR #370 (merge f9394c7, commit 39bb67c: output PMOS of the three cells 1120n ng=1 -> 1680n ng=2) and PR #372 (merge b6182cd, the three layouts redrawn).",
+  "request": "sim/characterize/requests/ff.request.json",
+  "request_sha256": "256c0d94e564009aca45c351c44a44a446b9783415e81fde0cf5a3178ed96b60",
+  "request_freshness": "python3 -I sim/characterize/gen_requests.py --check -> 'gen_requests: 3 requests fresh', exit 0 (the committed request is what the generator emits; it was not regenerated). The request's own output.lib points at the pre-resize record, so both -o and --lib were redirected to a scratch directory.",
+  "lib": "sim/characterize/records/s5l_resized_nand3_nand3b_nand4.ff_1p32v_m40c.lib",
+  "lib_sha256": "a2f8777e3e237cabd6cc0688df9ffcf157abf7c824dbe4250efbd4ad9756c2eb",
+  "pre_resize_record": {
+    "lib": "sim/characterize/records/s5l_ff_1p32v_m40c.lib",
+    "lib_sha256": "a1e8fad076020fbce78fd2be637d2efcfb28b5cd1b7189042575bd327ac219d4",
+    "note": "unchanged by this run; read here only for the comparison under checks"
+  },
+  "pdk_commit": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+  "models_lib": "libs.tech/ngspice/models/cornerMOSlv.lib section mos_ff",
+  "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+  "models_note": "models_lib_sha256 is the CLIENT-side hash of cornerMOSlv.lib at the pinned PDK commit. The model files were not shipped with the jobs: klt characterize at this pin does not forward the request's options.stage_model_inputs to the generated sim requests (klayout-tools#12538), so every report has staged_model_inputs [] and models_staged false, and each fleet worker read its own PDK install. Every worker reports that install at version f7bca32694fe3d58be0cc7d9df4b9f5db7161a14, which is the pinned commit; klt's pdk_stamp_comparison is 'not_comparable' on every cell, so this run did not verify the worker's model bytes against the client's.",
+  "klt": "client klt 0.10.9: the repo pin of record (layout/toolchain.json, klayout-tools==0.10.9, commit af4268097dde4c1abbd3bc862dd3fa95b6c5e952), installed by scripts/setup-env.sh into the worktree's .venv. The host klt (0.10.19.dev149+g8c1e680d937c) was NOT used for the characterization. Fleet runner klt 0.10.0; runner_compatibility match.",
+  "ngspice": "fleet workers ngspice-47 for all three cells (the repo pin in sim/toolchain.json is ngspice-47). Single-engine: every cell of this record ran on the same ngspice version.",
+  "single_engine": true,
+  "liberty_roundtrip": "klt's own native/statime Liberty round-trip was SKIPPED (the klt_statime_native extension is not in the pinned PyPI install), so the parse evidence is this repo's own readers: check_lib_coverage.check and margin.py both parse this file.",
+  "command": "klt characterize sim/characterize/requests/ff.request.json --cell s5l_nand3_1 --cell s5l_nand3b_1 --cell s5l_nand4_1 --backend batch --wait-for-capacity 600 --timeout-s 3000 --resume --keep-going --format json -o <scratch> --lib <scratch>/s5l_ff_1p32v_m40c.lib ; the emitted file was then copied byte for byte to sim/characterize/records/s5l_resized_nand3_nand3b_nand4.ff_1p32v_m40c.lib (the lib_sha256 above is the emitted file's)",
+  "split_grid": "not used: each cell's whole 7 x 7 grid ran as one fleet job inside the 3600 s whole-job ceiling",
+  "run_note": "Run as 5 client passes of the same command with the same -o and --resume, from 2027-01-01T17:53:06Z to 2027-01-01T19:54:13Z, because the fleet's shared vCPU budget (BATCH_MAX_VCPU=1024) was full for most of that time: a pass whose launch was still refused when its 600 s capacity wait ran out ended with that cell in failed_cells ('batch-fleet-provision.sh launch failed (exit 75) ... exceeds BATCH_MAX_VCPU=1024'), and the next pass retried only the cells not yet collected. The first pass (2027-01-01T17:53:06Z to 2027-01-01T18:11:02Z) had all three launches refused and ran nothing. A refused launch fails before any instance is created (launch exit 75), so by the client's record no cell was simulated twice; the fleet job ids under cell_runs are the jobs whose results were collected (at 2027-01-01T19:21:07Z, 2027-01-01T19:33:16Z, 2027-01-01T19:54:10Z). Pass start and end times are under passes.",
+  "passes": [
+    {
+      "started": "2027-01-01T17:53:06Z",
+      "ended": "2027-01-01T18:11:02Z"
+    },
+    {
+      "started": "2027-01-01T18:44:35Z",
+      "ended": "2027-01-01T18:58:14Z"
+    },
+    {
+      "started": "2027-01-01T19:00:07Z",
+      "ended": "2027-01-01T19:21:08Z"
+    },
+    {
+      "started": "2027-01-01T19:21:08Z",
+      "ended": "2027-01-01T19:33:17Z"
+    },
+    {
+      "started": "2027-01-01T19:33:17Z",
+      "ended": "2027-01-01T19:54:13Z"
+    }
+  ],
+  "fleet_sim_seconds_total": 950,
+  "cell_runs": {
+    "s5l_nand3_1": {
+      "status": "pass",
+      "fleet_job_id": "klt-sim-efd4f1e1cd67",
+      "instance_type": "m6i.4xlarge",
+      "lifecycle": "spot",
+      "elapsed_s": 213,
+      "runner_ngspice": "ngspice-47",
+      "runner_klt": "0.10.0",
+      "client_submitted_at": "2027-01-01T19:21:11.867547Z",
+      "client_collected_at": "2027-01-01T19:33:16.478402Z",
+      "job_bound_s": 3120.0,
+      "exceeds_ceiling": false,
+      "netlist_sha256": "9b49f7140107c00737dc9e5c849cb3f49ad4d8df704a281ef4f6bbe8ca6c2be7"
+    },
+    "s5l_nand3b_1": {
+      "status": "pass",
+      "fleet_job_id": "klt-sim-369c4cc49b67",
+      "instance_type": "m6i.4xlarge",
+      "lifecycle": "spot",
+      "elapsed_s": 272,
+      "runner_ngspice": "ngspice-47",
+      "runner_klt": "0.10.0",
+      "client_submitted_at": "2027-01-01T19:00:17.160899Z",
+      "client_collected_at": "2027-01-01T19:21:07.876893Z",
+      "job_bound_s": 3120.0,
+      "exceeds_ceiling": false,
+      "netlist_sha256": "af65a961b283760e8b34a6548cfb0c5425e245cea041acc1a04c7a07e1b0c30a"
+    },
+    "s5l_nand4_1": {
+      "status": "pass",
+      "fleet_job_id": "klt-sim-bbc166ed276a",
+      "instance_type": "c7i.4xlarge",
+      "lifecycle": "spot",
+      "elapsed_s": 465,
+      "runner_ngspice": "ngspice-47",
+      "runner_klt": "0.10.0",
+      "client_submitted_at": "2027-01-01T19:33:18.695753Z",
+      "client_collected_at": "2027-01-01T19:54:10.597262Z",
+      "job_bound_s": 3120.0,
+      "exceeds_ceiling": false,
+      "netlist_sha256": "d01dd7e3d419a2fece390728d1c683968b5dc2d8dbfbe6adae9ab2b266e14e49"
+    }
+  },
+  "checks": {
+    "coverage": "check_lib_coverage.check([this file], ['s5l_nand3_1', 's5l_nand3b_1', 's5l_nand4_1']) -> corner ff_1p32v_m40c; present 3/3; absent, missing_tables, short_tables, cells_without_both_edges, unexpected, duplicate_cells and corner_mismatch all empty; 10 arcs, each with rise and fall 7 x 7 tables. The full-catalog CLI (check_lib_coverage.py <this file>) exits 1 by construction, 37 of 40 cells absent; that exit status is not this record's criterion.",
+    "points": "980 delay points = 10 arcs x 2 edges x 7 slews x 7 loads; 1 negative delay: -0.0197759 ns at s5l_nand4_1 Y<-D fall, slew 2.5074, load 0.001 (pre-resize: -0.083219 ns at the same point, and 10 negative delays over the same three cells)",
+    "margin": "python3 -I sim/characterize/margin.py <this file> with LIMIT_NS = 2.5074 ns (unchanged) -> 980 points, 0 missing arc tables, 0 FAIL (exit 0); least margin 1.25959 ns at s5l_nand4_1 Y<-D rise, slew 2.5074, load 0.3. The same three cells in the pre-resize record sim/characterize/records/s5l_ff_1p32v_m40c.lib: 0 FAIL. SIMULATED, never measured.",
+    "resize_took_effect": "Against the pre-resize tables of the same three cells in sim/characterize/records/s5l_ff_1p32v_m40c.lib, at the grid's worst point (slew 2.5074 ns, load 0.3 pF): the 10 rise arcs change by -0.3001 to -0.1707 ns and the 10 fall arcs by +0.0125 to +0.0185 ns; 0 of the 980 points are bit-identical to the pre-resize value. SIMULATED, never measured.",
+    "worst_point_per_arc": [
+      {
+        "arc": "s5l_nand3_1 Y<-A fall",
+        "delay_ns": 1.11264,
+        "margin_ns": 1.39476,
+        "result": "pass",
+        "pre_resize_delay_ns": 1.09632,
+        "pre_resize_margin_ns": 1.41108,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand3_1 Y<-A rise",
+        "delay_ns": 1.19412,
+        "margin_ns": 1.31328,
+        "result": "pass",
+        "pre_resize_delay_ns": 1.48833,
+        "pre_resize_margin_ns": 1.01907,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand3_1 Y<-B fall",
+        "delay_ns": 1.04943,
+        "margin_ns": 1.45797,
+        "result": "pass",
+        "pre_resize_delay_ns": 1.03567,
+        "pre_resize_margin_ns": 1.47173,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand3_1 Y<-B rise",
+        "delay_ns": 1.20572,
+        "margin_ns": 1.30168,
+        "result": "pass",
+        "pre_resize_delay_ns": 1.50147,
+        "pre_resize_margin_ns": 1.00593,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand3_1 Y<-C fall",
+        "delay_ns": 0.92849,
+        "margin_ns": 1.57891,
+        "result": "pass",
+        "pre_resize_delay_ns": 0.91598,
+        "pre_resize_margin_ns": 1.59142,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand3_1 Y<-C rise",
+        "delay_ns": 1.2169,
+        "margin_ns": 1.2905,
+        "result": "pass",
+        "pre_resize_delay_ns": 1.51414,
+        "pre_resize_margin_ns": 0.99326,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand3b_1 Y<-A_N fall",
+        "delay_ns": 0.63497,
+        "margin_ns": 1.87243,
+        "result": "pass",
+        "pre_resize_delay_ns": 0.62058,
+        "pre_resize_margin_ns": 1.88682,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand3b_1 Y<-A_N rise",
+        "delay_ns": 0.64943,
+        "margin_ns": 1.85797,
+        "result": "pass",
+        "pre_resize_delay_ns": 0.82014,
+        "pre_resize_margin_ns": 1.68726,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand3b_1 Y<-B fall",
+        "delay_ns": 1.04992,
+        "margin_ns": 1.45748,
+        "result": "pass",
+        "pre_resize_delay_ns": 1.03613,
+        "pre_resize_margin_ns": 1.47127,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand3b_1 Y<-B rise",
+        "delay_ns": 1.20567,
+        "margin_ns": 1.30173,
+        "result": "pass",
+        "pre_resize_delay_ns": 1.50143,
+        "pre_resize_margin_ns": 1.00597,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand3b_1 Y<-C fall",
+        "delay_ns": 0.92916,
+        "margin_ns": 1.57824,
+        "result": "pass",
+        "pre_resize_delay_ns": 0.9166,
+        "pre_resize_margin_ns": 1.5908,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand3b_1 Y<-C rise",
+        "delay_ns": 1.21686,
+        "margin_ns": 1.29054,
+        "result": "pass",
+        "pre_resize_delay_ns": 1.51411,
+        "pre_resize_margin_ns": 0.99329,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand4_1 Y<-A fall",
+        "delay_ns": 1.04205,
+        "margin_ns": 1.46535,
+        "result": "pass",
+        "pre_resize_delay_ns": 1.02354,
+        "pre_resize_margin_ns": 1.48386,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand4_1 Y<-A rise",
+        "delay_ns": 1.20625,
+        "margin_ns": 1.30115,
+        "result": "pass",
+        "pre_resize_delay_ns": 1.49994,
+        "pre_resize_margin_ns": 1.00746,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand4_1 Y<-B fall",
+        "delay_ns": 1.00447,
+        "margin_ns": 1.50293,
+        "result": "pass",
+        "pre_resize_delay_ns": 0.98886,
+        "pre_resize_margin_ns": 1.51854,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand4_1 Y<-B rise",
+        "delay_ns": 1.22071,
+        "margin_ns": 1.28669,
+        "result": "pass",
+        "pre_resize_delay_ns": 1.51661,
+        "pre_resize_margin_ns": 0.99079,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand4_1 Y<-C fall",
+        "delay_ns": 0.91439,
+        "margin_ns": 1.59301,
+        "result": "pass",
+        "pre_resize_delay_ns": 0.90041,
+        "pre_resize_margin_ns": 1.60699,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand4_1 Y<-C rise",
+        "delay_ns": 1.2346,
+        "margin_ns": 1.2728,
+        "result": "pass",
+        "pre_resize_delay_ns": 1.53265,
+        "pre_resize_margin_ns": 0.97475,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand4_1 Y<-D fall",
+        "delay_ns": 0.81814,
+        "margin_ns": 1.68926,
+        "result": "pass",
+        "pre_resize_delay_ns": 0.80533,
+        "pre_resize_margin_ns": 1.70207,
+        "pre_resize_result": "pass"
+      },
+      {
+        "arc": "s5l_nand4_1 Y<-D rise",
+        "delay_ns": 1.24781,
+        "margin_ns": 1.25959,
+        "result": "pass",
+        "pre_resize_delay_ns": 1.54794,
+        "pre_resize_margin_ns": 0.95946,
+        "pre_resize_result": "pass"
+      }
+    ]
+  }
+}
