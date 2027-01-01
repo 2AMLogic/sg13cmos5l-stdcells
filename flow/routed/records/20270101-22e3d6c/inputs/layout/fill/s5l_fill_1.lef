@@ -1,0 +1,25 @@
+MACRO s5l_fill_1
+  CLASS CORE SPACER ;
+  ORIGIN 0 0 ;
+  SIZE 0.420 BY 3.360 ;
+  SYMMETRY X Y ;
+  SITE S5LCore ;
+  PIN VSS
+    DIRECTION INOUT ;
+    USE GROUND ;
+    SHAPE ABUTMENT ;
+    PORT
+      LAYER Metal1 ;
+        RECT 0.000 -0.220 0.420 0.220 ;
+    END
+  END VSS
+  PIN VDD
+    DIRECTION INOUT ;
+    USE POWER ;
+    SHAPE ABUTMENT ;
+    PORT
+      LAYER Metal1 ;
+        RECT 0.000 3.140 0.420 3.580 ;
+    END
+  END VDD
+END s5l_fill_1

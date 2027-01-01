@@ -2,29 +2,46 @@
 
 The project library and the restricted PDK library implement the same three
 combinational designs. Both start from the mapped netlists of the
-[December 29 synthesis record](../benchmark/records/20261229-b320b4f/RECORD.md).
-Issue #30 owns the graded benchmark.
+[January 1 synthesis record](../benchmark/records/20270101-22e3d6c/RECORD.md),
+made with the [tap-column cells](../../layout/census.md). Issue #30 owns the
+graded benchmark.
 
-**The routed blocks are not DRC clean.** The December 31 runs below
-predate the [tap-column change](../../layout/census.md). The router's
-violation count excludes cell-level shared-rail interactions. Even with
-[occupied rows passing curated DRC](../../layout/drc-lvs/README.md#occupied-flipped-rows),
-empty sites can cause N-well spacing failures. [Issue #401](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/401)
-covers the filler decision, rerouting and layout verification of all three blocks.
+**The three filled project blocks pass the curated deck.** The
+[January 1 record](records/20270101-22e3d6c/RECORD.md) reroutes `add16`,
+`mult8x8` and `ctrl` from that synthesis on both legs with the same clock,
+utilization, density and seed as before, and fills every empty site after
+routing with cells outside the logic mapping
+([decision record 0015](../../spec/decision-records/0015-fill-cells.md)).
+Its [verification](verification/20270101-22e3d6c/RECORD.md) finds zero
+curated DRC findings on each filled project block, a gate-level LVS match,
+every signal terminal connected with no short to a rail, one net per drawn
+rail and no well without a tie. The same DEFs without fillers fail the
+N-well rules and leave the rails cut.
 
-All six December 31 runs routed with the 10 ns virtual clock and 2 ns input
-and output delays. Each had zero router violations, zero unwired
-multi-terminal signal nets in the DEF and only allowed cells. The placement
-reports left pin connectivity unchecked. A subsequent block verification
-probed every project signal terminal and found 2,925 curated DRC violations
-across the three project blocks. Flipped rows of one cell reproduce the Activ
-spacing and P+ enclosure rules that account for 2,817 of them.
-[Block verification](verification/20270101-eb9ff9d/RECORD.md)
+| Design | Routed instance area, project / PDK | Core area | Project delay (ns) | PDK delay (ns) | Extracted-wire delay, project / PDK |
+|---|---:|---:|---:|---:|---:|
+| add16 | 2.3034× | 2.4667× | 1.748 | 2.539 | 0.6885× |
+| mult8x8 | 2.4102× | 2.5609× | 1.859 | 2.877 | 0.6462× |
+| ctrl | 2.2139× | 2.2825× | 0.582 | 0.896 | 0.6496× |
 
-The redrawn NAND geometry supplies the placement areas. The TT timing and power
-tables for `s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1` predate their
-output PMOS resize.
-[Clocked routed record](records/20261231-8d1ba95/RECORD.md)
+Fill is reported apart from logic on both legs. The project leg places
+`s5l_fill_1`, 1,281 / 5,448 / 563 one-site fillers on the three designs
+(1,807.7 / 7,688.2 / 794.5 um2); the PDK leg its own `sg13cmos5l_fill_*`
+cells (676.8 / 2,808.7 / 335.7 um2). No empty site remains on either leg.
+
+The TT timing and power tables for `s5l_nand3_1`, `s5l_nand3b_1` and
+`s5l_nand4_1` predate their output PMOS resize (#220).
+
+## Earlier records
+
+The [December 31 record](records/20261231-8d1ba95/RECORD.md) routed the
+[December 29 synthesis](../benchmark/records/20261229-b320b4f/RECORD.md) on
+the pre-tap-column cells with no filler. All six runs had zero router
+violations, zero unwired multi-terminal signal nets and only allowed cells,
+yet its [block verification](verification/20270101-eb9ff9d/RECORD.md) found
+2,925 curated violations across the three project blocks: 2,817 from the
+flipped-row cell geometry that [#403](https://github.com/2AMLogic/sg13cmos5l-stdcells/pull/403)
+fixed and 108 from N-well spacing at empty sites.
 
 | Design | Routed instance area, project / PDK | Project delay (ns) | PDK delay (ns) | Extracted-wire delay, project / PDK |
 |---|---:|---:|---:|---:|
@@ -51,14 +68,14 @@ scripts/setup-env.sh && source .cache/env.sh
 .venv/bin/python -I flow/routed/run_routed.py --record flow/routed/records/<date>-<sha>
 ```
 
-The [default configuration](config.json) selects the [December 31
-snapshot](records/20261231-8d1ba95/inputs/) with `input_record`. Its 39
-GDS files, LEF, Liberty and mapped netlists stay together. The runner
-checks the entire snapshot against `routed.json` and verifies the LEF,
-original Liberty and netlist digests against synthesis. For a future
-run on the wider cells, first synthesize with their LEF. In a copy of the
-configuration, remove `input_record` and select that new `synthesis_record`.
-Pass the copy with `--config`.
+The [default configuration](config.json) selects the [January 1 synthesis
+record](../benchmark/records/20270101-22e3d6c/) with `synthesis_record` and
+the fill cells of each leg with `fill`. The runner snapshots the mapped
+netlists, LEF, Liberty, GDS, the filler views and the PDK cell LEF under
+`inputs/` and verifies the LEF, original Liberty and netlist digests against
+synthesis. For a rerun against an archived input set, set `input_record` to
+a previous record path in a copy of its saved configuration and pass it with
+`--config`. The two earlier records have no `fill` and carry no filled DEF.
 For clocked comparisons it writes the project routing and timing Liberty to
 `staged/project.lib`. Each cell with a LEF macro gets its `SIZE` width ×
 height in µm². MUX4 is excluded because it has no LEF macro. The restricted
@@ -66,10 +83,15 @@ PDK leg uses its original Liberty.
 
 Each run saves the place-and-route request, klt response, routed DEF and
 netlist, router violation report, extraction and timing scripts and tool logs.
-The DEF census counts multi-terminal signal nets without a wire. klt reports
-pin connectivity separately. Successful OpenRCX extraction produces a SPEF
-for STA on the routed netlist. A failed extraction or STA leaves the delay
-and its ratio missing and retains the diagnostic.
+After routing, [`fill.py`](fill.py) reads the routed DEF and the LEF widths
+and writes `<design>_filled.def`: a filler on every empty site of every row
+that holds a logic cell, widest first, with the row's orientation. A row
+without a logic cell stays empty and is counted. `--check` re-derives the
+filled DEF byte for byte. The DEF census counts multi-terminal signal nets
+without a wire. klt reports pin connectivity separately. Successful OpenRCX
+extraction produces a SPEF for STA on the routed netlist; the fillers carry
+no signal, so extraction reads the unfilled DEF. A failed extraction or STA
+leaves the delay and its ratio missing and retains the diagnostic.
 
 The pinned klt enables timing-driven placement when the clock is present.
 Its built-in `post_route_spef` option lacks an extraction deck for these
@@ -80,13 +102,15 @@ libraries, so the runner calls OpenRCX with the PDK's rules.
 ## Check the records offline
 
 ```bash
+python3 -I flow/routed/run_routed.py --record flow/routed/records/20270101-22e3d6c --check
 python3 -I flow/routed/run_routed.py --record flow/routed/records/20261231-8d1ba95 --check
 python3 -I flow/routed/run_routed.py --record flow/routed/records/20261228-9e674fe --check
 ```
 
 Each check uses the record's saved configuration. It verifies file digests,
 reconstructs the clocked project's staged Liberty from the archived original
-and LEF, checks the tool deck and netlist digests for each successful request,
+and LEF, re-derives each filled DEF from the routed DEF and the archived LEF
+widths, checks the tool deck and netlist digests for each successful request,
 and derives the comparison from the saved outputs. Python's standard library
 is sufficient.
 
@@ -96,9 +120,52 @@ The runner verifies the complete snapshot before applying those settings.
 New records publish by directory rename and a second writer to the same
 destination exits with an error.
 
-## Verify the clocked routes
+## Verify the filled routes
 
-The January 1 record checks both libraries’ final Verilog against the benchmark
+[`verify_filled.py`](verify_filled.py) takes a filled routed record and
+writes [`verification/20270101-22e3d6c`](verification/20270101-22e3d6c/RECORD.md).
+It proves both libraries' final Verilog against the benchmark RTL on every
+output bit, assembles each project block from its **filled** DEF, the LEF
+macros, the 39 cell streams and the filler stream, and grades it:
+
+- `klt drc --deck sg13cmos5l`, with coverage and counts by rule;
+- `klt lvs` against the as-routed Verilog, cell interfaces abstracted, the
+  filler pruned by klt as a power-only cell;
+- the conductor probe of every expected signal terminal and of every VDD and
+  VSS pin of each logic cell and filler, so a signal touching a rail is a
+  short;
+- the distinct nets each supply reaches, against the rails the DEF rows draw;
+- every N-well island, counted and checked for a tie to Metal1.
+
+The same DEF **without** fillers is the control: its rails are cut and its
+wells break the deck. The negative controls are chosen from the record's own
+data: the first inverter driving an output bit, flipped to a buffer, must
+fail its SAT proof; the first via that ends a routed output net, removed,
+must open that net and nothing else. Three stacked `s5l_inv_1` rows at the
+two offsets are clean, so a finding on a block is not cell geometry.
+
+```bash
+routed=flow/routed/records/20270101-22e3d6c
+python3 -I flow/routed/verify_filled.py --routed "$routed" --record flow/routed/verification/20270101-22e3d6c --check
+python3 -I flow/routed/run_routed.py --record "$routed" --check
+```
+
+For a fresh run put Yosys on PATH and use the versions in the record:
+
+```bash
+uv venv .venv --allow-existing --python 3.12
+uv pip install --python .venv/bin/python 'klayout-tools==0.10.9' 'klayout==0.30.14'
+PATH="$PWD/.venv/bin:$PATH" PDK_ROOT=<ihp-open-pdk> .venv/bin/python -I flow/routed/verify_filled.py \
+  --routed "$routed" --record flow/routed/verification/replay
+```
+
+To inspect a report, run `gzip -dc verification/20270101-22e3d6c/ctrl/project/drc.json.gz | jq .rule_counts`.
+
+## Verify the December 31 routes
+
+[`verify_clocked.py`](verify_clocked.py) is the frozen runner of the
+[January 1 verification](verification/20270101-eb9ff9d/RECORD.md) of the
+unfilled December 31 routes. It checks both libraries’ final Verilog against the benchmark
 RTL and grades the project streams assembled from the archived December 31 DEF,
 cell LEF and placed cell GDS. The technology LEF supplies the wire widths and
 via masters. The pinned PDK map assigns the routed shapes, I/O rectangles and

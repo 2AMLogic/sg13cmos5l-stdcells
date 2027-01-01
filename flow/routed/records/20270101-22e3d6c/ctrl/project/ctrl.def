@@ -1,0 +1,931 @@
+VERSION 5.8 ;
+DIVIDERCHAR "/" ;
+BUSBITCHARS "[]" ;
+DESIGN ctrl ;
+UNITS DISTANCE MICRONS 1000 ;
+DIEAREA ( 0 0 ) ( 46800 46800 ) ;
+ROW ROW_0 S5LCore 2100 3360 N DO 101 BY 1 STEP 420 0 ;
+ROW ROW_1 S5LCore 2100 6720 FS DO 101 BY 1 STEP 420 0 ;
+ROW ROW_2 S5LCore 2100 10080 N DO 101 BY 1 STEP 420 0 ;
+ROW ROW_3 S5LCore 2100 13440 FS DO 101 BY 1 STEP 420 0 ;
+ROW ROW_4 S5LCore 2100 16800 N DO 101 BY 1 STEP 420 0 ;
+ROW ROW_5 S5LCore 2100 20160 FS DO 101 BY 1 STEP 420 0 ;
+ROW ROW_6 S5LCore 2100 23520 N DO 101 BY 1 STEP 420 0 ;
+ROW ROW_7 S5LCore 2100 26880 FS DO 101 BY 1 STEP 420 0 ;
+ROW ROW_8 S5LCore 2100 30240 N DO 101 BY 1 STEP 420 0 ;
+ROW ROW_9 S5LCore 2100 33600 FS DO 101 BY 1 STEP 420 0 ;
+ROW ROW_10 S5LCore 2100 36960 N DO 101 BY 1 STEP 420 0 ;
+ROW ROW_11 S5LCore 2100 40320 FS DO 101 BY 1 STEP 420 0 ;
+TRACKS X 480 DO 97 STEP 480 LAYER Metal1 ;
+TRACKS Y 420 DO 111 STEP 420 LAYER Metal1 ;
+TRACKS X 480 DO 97 STEP 480 LAYER Metal2 ;
+TRACKS Y 420 DO 111 STEP 420 LAYER Metal2 ;
+TRACKS X 480 DO 97 STEP 480 LAYER Metal3 ;
+TRACKS Y 420 DO 111 STEP 420 LAYER Metal3 ;
+TRACKS X 480 DO 97 STEP 480 LAYER Metal4 ;
+TRACKS Y 420 DO 111 STEP 420 LAYER Metal4 ;
+TRACKS X 1640 DO 14 STEP 3280 LAYER TopMetal1 ;
+TRACKS Y 1640 DO 14 STEP 3280 LAYER TopMetal1 ;
+GCELLGRID X 0 DO 6 STEP 7200 ;
+GCELLGRID Y 0 DO 6 STEP 7200 ;
+COMPONENTS 41 ;
+    - _35_ s5l_nand3_1 + PLACED ( 10080 20160 ) FS ;
+    - _36_ s5l_nand3b_1 + PLACED ( 30240 3360 ) N ;
+    - _37_ s5l_nand3_1 + PLACED ( 26880 16800 ) N ;
+    - _38_ s5l_or3_1 + PLACED ( 5040 10080 ) N ;
+    - _39_ s5l_nand3b_1 + PLACED ( 11760 10080 ) N ;
+    - _40_ s5l_nand3b_1 + PLACED ( 8820 3360 ) N ;
+    - _41_ s5l_inv_1 + PLACED ( 8820 16800 ) N ;
+    - _42_ s5l_xnor2_1 + PLACED ( 3360 13440 ) FS ;
+    - _43_ s5l_a221oi_1 + PLACED ( 5880 6720 ) FS ;
+    - _44_ s5l_inv_1 + PLACED ( 15960 13440 ) FS ;
+    - _45_ s5l_nand3_1 + PLACED ( 26880 26880 ) FS ;
+    - _46_ s5l_nand2_1 + PLACED ( 16380 23520 ) N ;
+    - _47_ s5l_and2_1 + PLACED ( 31920 10080 ) N ;
+    - _48_ s5l_nand3_1 + PLACED ( 33600 6720 ) FS ;
+    - _49_ s5l_nand3b_1 + PLACED ( 27720 13440 ) FS ;
+    - _50_ s5l_nand2_1 + PLACED ( 35280 20160 ) FS ;
+    - _51_ s5l_nor2_1 + PLACED ( 25200 23520 ) N ;
+    - _52_ s5l_nand2_1 + PLACED ( 33180 33600 ) FS ;
+    - _53_ s5l_nand2_1 + PLACED ( 31920 40320 ) FS ;
+    - _54_ s5l_nor2_1 + PLACED ( 31920 26880 ) FS ;
+    - _55_ s5l_nor3_1 + PLACED ( 26460 36960 ) N ;
+    - _56_ s5l_nand3_1 + PLACED ( 36120 40320 ) FS ;
+    - _57_ s5l_nand3_1 + PLACED ( 30240 20160 ) FS ;
+    - _58_ s5l_nor2b_1 + PLACED ( 23100 20160 ) FS ;
+    - _59_ s5l_o21ai_1 + PLACED ( 29400 23520 ) N ;
+    - _60_ s5l_nand2_1 + PLACED ( 21420 30240 ) N ;
+    - _61_ s5l_nand2b_1 + PLACED ( 31500 36960 ) N ;
+    - _62_ s5l_nand2_1 + PLACED ( 31920 16800 ) N ;
+    - _63_ s5l_nand3_1 + PLACED ( 28140 33600 ) FS ;
+    - _64_ s5l_nand2_1 + PLACED ( 22680 33600 ) FS ;
+    - _65_ s5l_nand2_1 + PLACED ( 25200 10080 ) N ;
+    - _66_ s5l_xnor2_1 + PLACED ( 3780 23520 ) N ;
+    - _67_ s5l_mux2_1 + PLACED ( 25620 30240 ) N ;
+    - _68_ s5l_xnor2_1 + PLACED ( 8400 26880 ) FS ;
+    - _69_ s5l_xnor2_1 + PLACED ( 5040 36960 ) N ;
+    - _70_ s5l_xnor2_1 + PLACED ( 7560 33600 ) FS ;
+    - _71_ s5l_xnor2_1 + PLACED ( 4200 40320 ) FS ;
+    - _72_ s5l_nand2b_1 + PLACED ( 10500 16800 ) N ;
+    - _73_ s5l_xnor2_1 + PLACED ( 5040 30240 ) N ;
+    - _74_ s5l_nand3b_1 + PLACED ( 26880 6720 ) FS ;
+    - _75_ s5l_o21ai_1 + PLACED ( 23940 3360 ) N ;
+END COMPONENTS
+PINS 20 ;
+    - en + NET en + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 13920 360 ) N ;
+    - flags[0] + NET flags[0] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 23520 360 ) N ;
+    - flags[1] + NET flags[1] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 28320 360 ) N ;
+    - grant[0] + NET grant[0] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 21600 360 ) N ;
+    - grant[1] + NET grant[1] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 20640 360 ) N ;
+    - grant[2] + NET grant[2] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 24480 360 ) N ;
+    - mask[0] + NET mask[0] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 19680 360 ) N ;
+    - mask[1] + NET mask[1] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 29280 360 ) N ;
+    - mask[2] + NET mask[2] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 31200 360 ) N ;
+    - mode[0] + NET mode[0] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 25440 360 ) N ;
+    - mode[1] + NET mode[1] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 16800 360 ) N ;
+    - req[0] + NET req[0] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 18720 360 ) N ;
+    - req[1] + NET req[1] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 27360 360 ) N ;
+    - req[2] + NET req[2] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 26400 360 ) N ;
+    - req[3] + NET req[3] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 22560 360 ) N ;
+    - req[4] + NET req[4] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 15840 360 ) N ;
+    - req[5] + NET req[5] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 30240 360 ) N ;
+    - req[6] + NET req[6] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 32160 360 ) N ;
+    - req[7] + NET req[7] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 14880 360 ) N ;
+    - valid + NET valid + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal2 ( -100 -360 ) ( 100 360 )
+        + PLACED ( 17760 360 ) N ;
+END PINS
+NETS 55 ;
+    - _00_ ( _69_ A ) ( _63_ A ) ( _56_ A ) ( _52_ A ) ( _38_ A ) ( _35_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 8640 20580 ) ( * 34860 )
+      NEW Metal2 ( 8160 20580 ) ( 8640 * )
+      NEW Metal2 ( 8640 37800 ) ( 9240 * )
+      NEW Metal2 ( 8640 34860 ) ( * 37800 )
+      NEW Metal2 ( 8160 11760 ) ( * 20580 )
+      NEW Metal3 ( 8160 20580 ) ( 14400 * )
+      NEW Metal2 ( 29400 34860 ) ( * 34925 )
+      NEW Metal2 ( 29280 34860 ) ( 29400 * )
+      NEW Metal2 ( 34560 34860 ) ( * 35700 )
+      NEW Metal3 ( 29280 34860 ) ( 34560 * )
+      NEW Metal2 ( 37440 34860 ) ( * 41645 )
+      NEW Metal3 ( 34560 34860 ) ( 37440 * )
+      NEW Metal2 ( 14400 20580 ) ( * 21000 )
+      NEW Metal3 ( 8640 34860 ) ( 29280 * )
+      NEW Metal1 ( 8160 11760 ) Via1_YY
+      NEW Metal2 ( 8160 20580 ) Via2_YX
+      NEW Metal2 ( 8640 34860 ) Via2_YX
+      NEW Metal1 ( 9240 37800 ) Via1_YY
+      NEW Metal1 ( 29400 34925 ) Via1_XY
+      NEW Metal2 ( 29280 34860 ) Via2_YX
+      NEW Metal1 ( 34560 35700 ) Via1_XY
+      NEW Metal2 ( 34560 34860 ) Via2_YX
+      NEW Metal1 ( 37440 41645 ) Via1_XY
+      NEW Metal2 ( 37440 34860 ) Via2_YX
+      NEW Metal1 ( 14400 21000 ) Via1_XY
+      NEW Metal2 ( 14400 20580 ) Via2_YX
+      NEW Metal2 ( 29400 34925 ) RECT ( -100 0 100 390 ) 
+      NEW Metal2 ( 14400 21000 ) RECT ( -100 0 100 155 )  ;
+    - _01_ ( _69_ B ) ( _62_ A ) ( _56_ B ) ( _52_ B ) ( _38_ B ) ( _36_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 8925 11760 ) ( 9120 * )
+      NEW Metal2 ( 13920 11760 ) ( * 38220 )
+      NEW Metal3 ( 9120 11760 ) ( 33600 * )
+      NEW Metal2 ( 13920 38220 ) ( 14400 * )
+      NEW Metal2 ( 36240 35700 ) ( 36960 * )
+      NEW Metal2 ( 36960 35700 ) ( * 42420 )
+      NEW Metal2 ( 36960 42420 ) ( 38400 * )
+      NEW Metal2 ( 38400 41790 ) ( * 42420 )
+      NEW Metal2 ( 33120 18480 ) ( 33180 * )
+      NEW Metal3 ( 33120 18480 ) ( 37440 * )
+      NEW Metal2 ( 37440 18480 ) ( * 26040 )
+      NEW Metal2 ( 36960 26040 ) ( 37440 * )
+      NEW Metal2 ( 36960 26040 ) ( * 35700 )
+      NEW Metal2 ( 33180 18480 ) ( 33600 * )
+      NEW Metal2 ( 33600 5880 ) ( * 18480 )
+      NEW Metal2 ( 9120 11760 ) Via2_YX
+      NEW Metal1 ( 8925 11760 ) Via1_YY
+      NEW Metal2 ( 13920 11760 ) Via2_YX
+      NEW Metal1 ( 33600 5880 ) Via1_XY
+      NEW Metal2 ( 33600 11760 ) Via2_YX
+      NEW Metal1 ( 36240 35700 ) Via1_XY
+      NEW Metal1 ( 38400 41790 ) Via1_XY
+      NEW Metal1 ( 33180 18480 ) Via1_XY
+      NEW Metal2 ( 33120 18480 ) Via2_YX
+      NEW Metal2 ( 37440 18480 ) Via2_YX
+      NEW Metal1 ( 14400 38220 ) Via1_XY
+      NEW Metal2 ( 9120 11760 ) RECT ( -100 0 100 380 ) 
+      NEW Metal3 ( 13920 11760 ) RECT ( -575 -100 0 100 ) 
+      NEW Metal2 ( 33600 11760 ) RECT ( -100 -570 100 0 ) 
+      NEW Metal2 ( 33180 18480 ) RECT ( -100 0 100 515 ) 
+      NEW Metal2 ( 14400 38220 ) RECT ( -100 -240 100 0 )  ;
+    - _02_ ( _70_ A ) ( _61_ B ) ( _53_ A ) ( _38_ C ) ( _37_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 36000 38220 ) ( 36120 * )
+      NEW Metal3 ( 10560 36120 ) ( 11760 * )
+      NEW Metal4 ( 10560 15120 ) ( * 36120 )
+      NEW Metal2 ( 10560 11760 ) ( * 15120 )
+      NEW Metal2 ( 10080 11760 ) ( 10560 * )
+      NEW Metal2 ( 28800 19320 ) ( * 21000 )
+      NEW Metal3 ( 10560 21000 ) ( 28800 * )
+      NEW Metal3 ( 28800 38220 ) ( 36000 * )
+      NEW Metal4 ( 28800 21000 ) ( * 38220 )
+      NEW Metal2 ( 33120 42000 ) ( 33180 * )
+      NEW Metal2 ( 33120 38220 ) ( * 42000 )
+      NEW Metal1 ( 36120 38220 ) Via1_XY
+      NEW Metal1 ( 11760 36120 ) Via1_YY
+      NEW Metal2 ( 11760 36120 ) Via2_YX
+      NEW Metal3 ( 10560 36120 ) Via3_XY
+      NEW Metal2 ( 10560 15120 ) Via2_YX
+      NEW Metal3 ( 10560 15120 ) Via3_XY
+      NEW Metal1 ( 10080 11760 ) Via1_XY
+      NEW Metal1 ( 28800 19320 ) Via1_XY
+      NEW Metal2 ( 28800 21000 ) Via2_YX
+      NEW Metal3 ( 10560 21000 ) Via3_XY
+      NEW Metal2 ( 36000 38220 ) Via2_YX
+      NEW Metal3 ( 28800 38220 ) Via3_XY
+      NEW Metal3 ( 28800 21000 ) Via3_XY
+      NEW Metal1 ( 33180 42000 ) Via1_XY
+      NEW Metal2 ( 33120 38220 ) Via2_YX
+      NEW Metal2 ( 36120 38220 ) RECT ( -100 0 100 455 ) 
+      NEW Metal2 ( 11760 36120 ) RECT ( -100 -570 100 0 ) 
+      NEW Metal3 ( 10560 15120 ) RECT ( -570 -100 0 100 ) 
+      NEW Metal4 ( 10560 21000 ) RECT ( -100 -575 100 0 ) 
+      NEW Metal2 ( 36000 38220 ) RECT ( -100 -600 100 0 ) 
+      NEW Metal3 ( 28800 21000 ) RECT ( -570 -100 0 100 ) 
+      NEW Metal3 ( 33120 38220 ) RECT ( -575 -100 0 100 )  ;
+    - _03_ ( _43_ A2 ) ( _38_ X ) + USE SIGNAL
+      + ROUTED Metal2 ( 12480 8400 ) ( 12600 * )
+      NEW Metal3 ( 5760 8400 ) ( 12480 * )
+      NEW Metal2 ( 5760 8400 ) ( * 10920 )
+      NEW Metal2 ( 5760 10920 ) ( 5880 * )
+      NEW Metal1 ( 12600 8400 ) Via1_XY
+      NEW Metal2 ( 12480 8400 ) Via2_YX
+      NEW Metal2 ( 5760 8400 ) Via2_YX
+      NEW Metal1 ( 5880 10920 ) Via1_YY
+      NEW Metal2 ( 12600 8400 ) RECT ( -100 0 100 455 )  ;
+    - _04_ ( _66_ A ) ( _60_ A ) ( _46_ A ) ( _42_ B ) ( _39_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 7980 24360 ) ( * 24780 )
+      NEW Metal2 ( 7980 24780 ) ( 8160 * )
+      NEW Metal2 ( 12480 15540 ) ( 12600 * )
+      NEW Metal2 ( 12480 15540 ) ( * 18900 )
+      NEW Metal3 ( 10080 18900 ) ( 12480 * )
+      NEW Metal2 ( 10080 18900 ) ( * 21420 )
+      NEW Metal2 ( 10080 21420 ) ( 10560 * )
+      NEW Metal2 ( 10560 21420 ) ( * 24780 )
+      NEW Metal3 ( 17760 24780 ) ( 22560 * )
+      NEW Metal2 ( 22560 24780 ) ( * 31500 )
+      NEW Metal2 ( 22560 31500 ) ( 22680 * )
+      NEW Metal3 ( 8160 24780 ) ( 17760 * )
+      NEW Metal2 ( 17760 12600 ) ( * 24780 )
+      NEW Metal1 ( 7980 24360 ) Via1_YY
+      NEW Metal2 ( 8160 24780 ) Via2_YX
+      NEW Metal1 ( 12600 15540 ) Via1_XY
+      NEW Metal2 ( 12480 18900 ) Via2_YX
+      NEW Metal2 ( 10080 18900 ) Via2_YX
+      NEW Metal2 ( 10560 24780 ) Via2_YX
+      NEW Metal1 ( 17760 12600 ) Via1_XY
+      NEW Metal1 ( 17760 24780 ) Via1_XY
+      NEW Metal2 ( 17760 24780 ) Via2_YX
+      NEW Metal2 ( 22560 24780 ) Via2_YX
+      NEW Metal1 ( 22680 31500 ) Via1_XY
+      NEW Metal3 ( 10560 24780 ) RECT ( -575 -100 0 100 ) 
+      NEW Metal2 ( 17760 24780 ) RECT ( -100 -570 100 0 )  ;
+    - _05_ ( _70_ B ) ( _61_ A_N ) ( _53_ B ) ( _41_ A ) ( _40_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 9600 5880 ) ( 12480 * )
+      NEW Metal2 ( 9600 18480 ) ( * 30240 )
+      NEW Metal2 ( 9600 5880 ) ( * 18480 )
+      NEW Metal2 ( 16800 30240 ) ( * 35700 )
+      NEW Metal2 ( 32160 38220 ) ( 32340 * )
+      NEW Metal2 ( 32160 35700 ) ( * 38220 )
+      NEW Metal3 ( 16800 35700 ) ( 32160 * )
+      NEW Metal2 ( 35040 35700 ) ( * 42420 )
+      NEW Metal3 ( 32160 35700 ) ( 35040 * )
+      NEW Metal3 ( 9600 30240 ) ( 16800 * )
+      NEW Metal1 ( 12480 5880 ) Via1_XY
+      NEW Metal1 ( 9600 18480 ) Via1_YY
+      NEW Metal2 ( 9600 30240 ) Via2_YX
+      NEW Metal1 ( 16800 35700 ) Via1_XY
+      NEW Metal2 ( 16800 30240 ) Via2_YX
+      NEW Metal1 ( 32340 38220 ) Via1_XY
+      NEW Metal2 ( 32160 35700 ) Via2_YX
+      NEW Metal2 ( 16800 35700 ) Via2_YX
+      NEW Metal1 ( 35040 42420 ) Via1_XY
+      NEW Metal2 ( 35040 35700 ) Via2_YX
+      NEW Metal2 ( 16800 35700 ) RECT ( -100 -570 100 0 )  ;
+    - _06_ ( _43_ B1 ) ( _41_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 7680 8400 ) ( 8160 * )
+      NEW Metal2 ( 7680 8400 ) ( * 12600 )
+      NEW Metal3 ( 7680 12600 ) ( 10080 * )
+      NEW Metal2 ( 10080 12600 ) ( * 17640 )
+      NEW Metal1 ( 8160 8400 ) Via1_XY
+      NEW Metal2 ( 7680 12600 ) Via2_YX
+      NEW Metal2 ( 10080 12600 ) Via2_YX
+      NEW Metal1 ( 10080 17640 ) Via1_YY ;
+    - _07_ ( _43_ C1 ) ( _42_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 6720 8400 ) ( * 15540 )
+      NEW Metal1 ( 6720 8400 ) Via1_XY
+      NEW Metal1 ( 6720 15540 ) Via1_XY ;
+    - _08_ ( _44_ A ) ( _43_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 16800 15120 ) ( 16830 * )
+      NEW Metal3 ( 13440 15120 ) ( 16800 * )
+      NEW Metal2 ( 13440 8820 ) ( * 15120 )
+      NEW Metal1 ( 16830 15120 ) Via1_YY
+      NEW Metal2 ( 16800 15120 ) Via2_YX
+      NEW Metal2 ( 13440 15120 ) Via2_YX
+      NEW Metal1 ( 13440 8820 ) Via1_XY
+      NEW Metal2 ( 16830 15120 ) RECT ( -100 0 100 545 )  ;
+    - _09_ ( _66_ B ) ( _59_ B1 ) ( _46_ B ) ( _45_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 12960 24780 ) ( * 25620 )
+      NEW Metal2 ( 19200 24780 ) ( 19320 * )
+      NEW Metal2 ( 19200 24780 ) ( * 25620 )
+      NEW Metal2 ( 31200 25620 ) ( * 27720 )
+      NEW Metal3 ( 19200 25620 ) ( 31200 * )
+      NEW Metal2 ( 34560 24780 ) ( * 25620 )
+      NEW Metal3 ( 31200 25620 ) ( 34560 * )
+      NEW Metal3 ( 12960 25620 ) ( 19200 * )
+      NEW Metal1 ( 12960 24780 ) Via1_XY
+      NEW Metal2 ( 12960 25620 ) Via2_YX
+      NEW Metal1 ( 19320 24780 ) Via1_XY
+      NEW Metal2 ( 19200 25620 ) Via2_YX
+      NEW Metal1 ( 31200 27720 ) Via1_XY
+      NEW Metal2 ( 31200 25620 ) Via2_YX
+      NEW Metal1 ( 34560 24780 ) Via1_XY
+      NEW Metal2 ( 34560 25620 ) Via2_YX ;
+    - _10_ ( _58_ A ) ( _55_ A ) ( _51_ A ) ( _46_ Y ) + USE SIGNAL
+      + ROUTED Metal3 ( 26640 25200 ) ( 27360 * )
+      NEW Metal2 ( 27360 25200 ) ( * 28140 )
+      NEW Metal2 ( 27360 28140 ) ( 27840 * )
+      NEW Metal2 ( 27840 28140 ) ( * 38640 )
+      NEW Metal2 ( 24480 21840 ) ( * 25200 )
+      NEW Metal3 ( 24480 25200 ) ( 26640 * )
+      NEW Metal2 ( 17280 25200 ) ( * 25620 )
+      NEW Metal3 ( 17280 25200 ) ( 24480 * )
+      NEW Metal1 ( 26640 25200 ) Via1_YY
+      NEW Metal2 ( 26640 25200 ) Via2_YX
+      NEW Metal2 ( 27360 25200 ) Via2_YX
+      NEW Metal1 ( 27840 38640 ) Via1_YY
+      NEW Metal1 ( 24480 21840 ) Via1_XY
+      NEW Metal2 ( 24480 25200 ) Via2_YX
+      NEW Metal1 ( 17280 25620 ) Via1_XY
+      NEW Metal2 ( 17280 25200 ) Via2_YX
+      NEW Metal2 ( 26640 25200 ) RECT ( -100 0 100 570 ) 
+      NEW Metal2 ( 17280 25620 ) RECT ( -100 0 100 155 )  ;
+    - _11_ ( _67_ A0 ) ( _59_ A1 ) ( _47_ X ) + USE SIGNAL
+      + ROUTED Metal2 ( 31200 12600 ) ( 32760 * )
+      NEW Metal2 ( 30720 24780 ) ( * 31920 )
+      NEW Metal3 ( 30720 31920 ) ( 36480 * )
+      NEW Metal2 ( 30720 24780 ) ( 31200 * )
+      NEW Metal2 ( 31200 12600 ) ( * 24780 )
+      NEW Metal1 ( 32760 12600 ) Via1_YY
+      NEW Metal1 ( 30720 24780 ) Via1_XY
+      NEW Metal2 ( 30720 31920 ) Via2_YX
+      NEW Metal1 ( 36480 31920 ) Via1_XY
+      NEW Metal2 ( 36480 31920 ) Via2_YX
+      NEW Metal2 ( 36480 31920 ) RECT ( -100 -570 100 0 )  ;
+    - _12_ ( _67_ A1 ) ( _57_ A ) ( _50_ A ) ( _48_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 36000 8820 ) ( 36480 * )
+      NEW Metal2 ( 36480 7560 ) ( * 8820 )
+      NEW Metal2 ( 35520 7560 ) ( 36480 * )
+      NEW Metal2 ( 31680 21550 ) ( * 28560 )
+      NEW Metal3 ( 28320 28560 ) ( 31680 * )
+      NEW Metal3 ( 28320 28560 ) ( * 28980 )
+      NEW Metal2 ( 28320 28980 ) ( * 31920 )
+      NEW Metal2 ( 36480 22260 ) ( 36540 * )
+      NEW Metal3 ( 31680 22260 ) ( 36480 * )
+      NEW Metal2 ( 36000 22260 ) ( 36480 * )
+      NEW Metal2 ( 36000 8820 ) ( * 22260 )
+      NEW Metal1 ( 35520 7560 ) Via1_XY
+      NEW Metal1 ( 31680 21550 ) Via1_YY
+      NEW Metal2 ( 31680 28560 ) Via2_YX
+      NEW Metal2 ( 28320 28980 ) Via2_YX
+      NEW Metal1 ( 28320 31920 ) Via1_XY
+      NEW Metal1 ( 36540 22260 ) Via1_XY
+      NEW Metal2 ( 36480 22260 ) Via2_YX
+      NEW Metal2 ( 31680 22260 ) Via2_YX
+      NEW Metal2 ( 36540 22260 ) RECT ( -100 0 100 515 ) 
+      NEW Metal2 ( 31680 22260 ) RECT ( -100 -570 100 0 )  ;
+    - _13_ ( _67_ S ) ( _59_ A2 ) ( _57_ B ) ( _50_ B ) ( _49_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 32160 24780 ) ( 32340 * )
+      NEW Metal2 ( 32160 24780 ) ( * 32760 )
+      NEW Metal2 ( 30240 32760 ) ( 32160 * )
+      NEW Metal2 ( 30240 31920 ) ( * 32760 )
+      NEW Metal2 ( 32340 21630 ) ( * 21840 )
+      NEW Metal2 ( 32160 21840 ) ( 32340 * )
+      NEW Metal2 ( 32160 21840 ) ( * 24780 )
+      NEW Metal2 ( 30240 15960 ) ( 30720 * )
+      NEW Metal2 ( 30720 15960 ) ( * 21840 )
+      NEW Metal3 ( 30720 21840 ) ( 32160 * )
+      NEW Metal2 ( 38400 21840 ) ( * 22260 )
+      NEW Metal3 ( 32160 21840 ) ( 38400 * )
+      NEW Metal1 ( 32340 24780 ) Via1_XY
+      NEW Metal1 ( 30240 31920 ) Via1_XY
+      NEW Metal1 ( 32340 21630 ) Via1_XY
+      NEW Metal1 ( 30240 15960 ) Via1_XY
+      NEW Metal2 ( 30720 21840 ) Via2_YX
+      NEW Metal2 ( 32160 21840 ) Via2_YX
+      NEW Metal1 ( 38400 22260 ) Via1_XY
+      NEW Metal2 ( 38400 21840 ) Via2_YX
+      NEW Metal2 ( 32160 21840 ) RECT ( -100 0 100 570 ) 
+      NEW Metal2 ( 38400 22260 ) RECT ( -100 0 100 155 )  ;
+    - _14_ ( _55_ B ) ( _51_ B ) ( _50_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 36960 21210 ) ( * 25200 )
+      NEW Metal4 ( 28320 25200 ) ( * 38640 )
+      NEW Metal3 ( 28320 38640 ) ( 28800 * )
+      NEW Metal2 ( 28665 38640 ) ( 28800 * )
+      NEW Metal3 ( 28320 25200 ) ( 36960 * )
+      NEW Metal2 ( 36960 25200 ) Via2_YX
+      NEW Metal1 ( 36960 21210 ) Via1_XY
+      NEW Metal1 ( 28320 25200 ) Via1_YY
+      NEW Metal2 ( 28320 25200 ) Via2_YX
+      NEW Metal3 ( 28320 25200 ) Via3_XY
+      NEW Metal3 ( 28320 38640 ) Via3_XY
+      NEW Metal2 ( 28800 38640 ) Via2_YX
+      NEW Metal1 ( 28665 38640 ) Via1_YY
+      NEW Metal2 ( 28320 25200 ) RECT ( -100 -570 100 0 ) 
+      NEW Metal3 ( 28320 25200 ) RECT ( -570 -100 0 100 ) 
+      NEW Metal2 ( 28800 38640 ) RECT ( -100 0 100 440 )  ;
+    - _15_ ( _74_ A_N ) ( _65_ A ) ( _63_ B ) ( _51_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 26640 11340 ) ( 27360 * )
+      NEW Metal2 ( 27720 8610 ) ( * 8820 )
+      NEW Metal2 ( 27360 8820 ) ( 27720 * )
+      NEW Metal2 ( 27360 8820 ) ( * 11340 )
+      NEW Metal2 ( 25920 24360 ) ( 26880 * )
+      NEW Metal2 ( 25920 24360 ) ( * 31920 )
+      NEW Metal2 ( 25920 31920 ) ( 26400 * )
+      NEW Metal2 ( 26400 31920 ) ( * 35280 )
+      NEW Metal3 ( 26400 35280 ) ( 30240 * )
+      NEW Metal2 ( 30240 35070 ) ( * 35280 )
+      NEW Metal2 ( 26880 24360 ) ( 27360 * )
+      NEW Metal2 ( 27360 11340 ) ( * 24360 )
+      NEW Metal1 ( 26640 11340 ) Via1_XY
+      NEW Metal1 ( 27720 8610 ) Via1_XY
+      NEW Metal1 ( 26880 24360 ) Via1_XY
+      NEW Metal2 ( 26400 35280 ) Via2_YX
+      NEW Metal2 ( 30240 35280 ) Via2_YX
+      NEW Metal1 ( 30240 35070 ) Via1_XY
+      NEW Metal2 ( 30240 35280 ) RECT ( -100 0 100 365 )  ;
+    - _16_ ( _54_ A ) ( _52_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 33360 28560 ) ( 34080 * )
+      NEW Metal2 ( 34080 28560 ) ( * 34860 )
+      NEW Metal1 ( 33360 28560 ) Via1_YY
+      NEW Metal1 ( 34080 34860 ) Via1_XY ;
+    - _17_ ( _56_ C ) ( _54_ B ) ( _53_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 35520 28560 ) ( * 41370 )
+      NEW Metal2 ( 35040 28560 ) ( 35520 * )
+      NEW Metal2 ( 39480 41580 ) ( * 41645 )
+      NEW Metal2 ( 39360 41580 ) ( 39480 * )
+      NEW Metal3 ( 35520 41580 ) ( 39360 * )
+      NEW Metal2 ( 35520 41370 ) ( * 41580 )
+      NEW Metal1 ( 35520 41370 ) Via1_YY
+      NEW Metal1 ( 35040 28560 ) Via1_YY
+      NEW Metal1 ( 39480 41645 ) Via1_XY
+      NEW Metal2 ( 39360 41580 ) Via2_YX
+      NEW Metal2 ( 35520 41580 ) Via2_YX
+      NEW Metal2 ( 39480 41645 ) RECT ( -100 0 100 390 ) 
+      NEW Metal2 ( 35520 41580 ) RECT ( -100 0 100 510 )  ;
+    - _18_ ( _74_ B ) ( _65_ B ) ( _55_ C ) ( _54_ Y ) + USE SIGNAL
+      + ROUTED Metal3 ( 28320 11340 ) ( 30720 * )
+      NEW Metal2 ( 30720 8820 ) ( * 11340 )
+      NEW Metal3 ( 29760 29400 ) ( 33600 * )
+      NEW Metal2 ( 29760 35700 ) ( * 38640 )
+      NEW Metal2 ( 29760 35700 ) ( 29820 * )
+      NEW Metal2 ( 29820 34440 ) ( * 35700 )
+      NEW Metal2 ( 29760 34440 ) ( 29820 * )
+      NEW Metal2 ( 29760 29400 ) ( * 34440 )
+      NEW Metal2 ( 29760 11340 ) ( * 29400 )
+      NEW Metal1 ( 28320 11340 ) Via1_XY
+      NEW Metal2 ( 28320 11340 ) Via2_YX
+      NEW Metal2 ( 30720 11340 ) Via2_YX
+      NEW Metal1 ( 30720 8820 ) Via1_XY
+      NEW Metal2 ( 29760 11340 ) Via2_YX
+      NEW Metal1 ( 33600 29400 ) Via1_XY
+      NEW Metal2 ( 33600 29400 ) Via2_YX
+      NEW Metal2 ( 29760 29400 ) Via2_YX
+      NEW Metal1 ( 29760 38640 ) Via1_YY
+      NEW Metal2 ( 28320 11340 ) RECT ( -100 -570 100 0 ) 
+      NEW Metal3 ( 29760 11340 ) RECT ( -575 -100 0 100 ) 
+      NEW Metal2 ( 33600 29400 ) RECT ( -100 0 100 570 )  ;
+    - _19_ ( _57_ C ) ( _56_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 33600 21420 ) ( * 21485 )
+      NEW Metal3 ( 33600 21420 ) ( 40320 * )
+      NEW Metal2 ( 40320 21420 ) ( * 41160 )
+      NEW Metal1 ( 33600 21485 ) Via1_XY
+      NEW Metal2 ( 33600 21420 ) Via2_YX
+      NEW Metal2 ( 40320 21420 ) Via2_YX
+      NEW Metal1 ( 40320 41160 ) Via1_XY
+      NEW Metal2 ( 33600 21485 ) RECT ( -100 0 100 510 )  ;
+    - _20_ ( _58_ B_N ) ( _57_ Y ) + USE SIGNAL
+      + ROUTED Metal3 ( 28560 21840 ) ( 28800 * )
+      NEW Metal3 ( 28800 21420 ) ( * 21840 )
+      NEW Metal3 ( 28800 21420 ) ( 32160 * )
+      NEW Metal3 ( 32160 21000 ) ( * 21420 )
+      NEW Metal1 ( 28560 21840 ) Via1_YY
+      NEW Metal2 ( 28560 21840 ) Via2_YX
+      NEW Metal1 ( 32160 21000 ) Via1_XY
+      NEW Metal2 ( 32160 21000 ) Via2_YX
+      NEW Metal2 ( 28560 21840 ) RECT ( -100 0 100 570 ) 
+      NEW Metal2 ( 32160 21000 ) RECT ( -100 -570 100 0 )  ;
+    - _21_ ( _60_ B ) ( _59_ Y ) + USE SIGNAL
+      + ROUTED Metal3 ( 24480 31500 ) ( 32640 * )
+      NEW Metal2 ( 32640 27720 ) ( * 31500 )
+      NEW Metal2 ( 32640 27720 ) ( 33120 * )
+      NEW Metal2 ( 33120 25200 ) ( * 27720 )
+      NEW Metal1 ( 24480 31500 ) Via1_XY
+      NEW Metal2 ( 24480 31500 ) Via2_YX
+      NEW Metal2 ( 32640 31500 ) Via2_YX
+      NEW Metal1 ( 33120 25200 ) Via1_XY
+      NEW Metal2 ( 24480 31500 ) RECT ( -100 -570 100 0 )  ;
+    - _22_ ( _64_ A ) ( _60_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 24000 32550 ) ( * 35280 )
+      NEW Metal1 ( 24000 35280 ) Via1_XY
+      NEW Metal1 ( 24000 32550 ) Via1_XY ;
+    - _23_ ( _62_ B ) ( _61_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 35040 18060 ) ( * 26460 )
+      NEW Metal2 ( 34560 26460 ) ( 35040 * )
+      NEW Metal2 ( 34560 26460 ) ( * 30660 )
+      NEW Metal3 ( 33600 30660 ) ( 34560 * )
+      NEW Metal2 ( 33600 30660 ) ( * 38220 )
+      NEW Metal2 ( 33600 38220 ) ( 34080 * )
+      NEW Metal1 ( 35040 18060 ) Via1_XY
+      NEW Metal2 ( 34560 30660 ) Via2_YX
+      NEW Metal2 ( 33600 30660 ) Via2_YX
+      NEW Metal1 ( 34080 38220 ) Via1_YY ;
+    - _24_ ( _63_ C ) ( _62_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 31680 34440 ) ( * 34990 )
+      NEW Metal3 ( 31680 34440 ) ( 36000 * )
+      NEW Metal2 ( 36000 28140 ) ( * 34440 )
+      NEW Metal2 ( 35520 28140 ) ( 36000 * )
+      NEW Metal2 ( 35520 19110 ) ( * 28140 )
+      NEW Metal1 ( 31680 34990 ) Via1_YY
+      NEW Metal2 ( 31680 34440 ) Via2_YX
+      NEW Metal2 ( 36000 34440 ) Via2_YX
+      NEW Metal1 ( 35520 19110 ) Via1_YY ;
+    - _25_ ( _64_ B ) ( _63_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 25680 34925 ) ( * 35280 )
+      NEW Metal2 ( 25680 34925 ) ( 25920 * )
+      NEW Metal2 ( 25920 34440 ) ( * 34925 )
+      NEW Metal3 ( 25920 34440 ) ( 30240 * )
+      NEW Metal1 ( 25680 35280 ) Via1_XY
+      NEW Metal2 ( 25920 34440 ) Via2_YX
+      NEW Metal1 ( 30240 34440 ) Via1_XY
+      NEW Metal2 ( 30240 34440 ) Via2_YX
+      NEW Metal2 ( 30240 34440 ) RECT ( -100 -570 100 0 )  ;
+    - _26_ ( _68_ A ) ( _66_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 10080 24780 ) ( * 25200 )
+      NEW Metal3 ( 10080 25200 ) ( 12480 * )
+      NEW Metal2 ( 12480 25200 ) ( * 29400 )
+      NEW Metal2 ( 12480 29400 ) ( 12600 * )
+      NEW Metal1 ( 10080 24780 ) Via1_XY
+      NEW Metal2 ( 10080 25200 ) Via2_YX
+      NEW Metal2 ( 12480 25200 ) Via2_YX
+      NEW Metal1 ( 12600 29400 ) Via1_YY
+      NEW Metal2 ( 10080 24780 ) RECT ( -100 -155 100 0 )  ;
+    - _27_ ( _68_ B ) ( _67_ X ) + USE SIGNAL
+      + ROUTED Metal3 ( 17760 28980 ) ( 26400 * )
+      NEW Metal2 ( 26400 28980 ) ( * 31080 )
+      NEW Metal1 ( 17760 28980 ) Via1_XY
+      NEW Metal2 ( 17760 28980 ) Via2_YX
+      NEW Metal2 ( 26400 28980 ) Via2_YX
+      NEW Metal1 ( 26400 31080 ) Via1_YY
+      NEW Metal2 ( 17760 28980 ) RECT ( -100 -570 100 0 )  ;
+    - _28_ ( _73_ A ) ( _68_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 9240 31080 ) ( 10080 * )
+      NEW Metal2 ( 10080 28980 ) ( * 31080 )
+      NEW Metal1 ( 9240 31080 ) Via1_YY
+      NEW Metal1 ( 10080 28980 ) Via1_XY ;
+    - _29_ ( _71_ A ) ( _69_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 8400 42840 ) ( * 42970 )
+      NEW Metal2 ( 8160 42840 ) ( 8400 * )
+      NEW Metal2 ( 8160 38220 ) ( * 42840 )
+      NEW Metal1 ( 8400 42970 ) Via1_YY
+      NEW Metal1 ( 8160 38220 ) Via1_XY ;
+    - _30_ ( _71_ B ) ( _70_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 13440 35700 ) ( * 42420 )
+      NEW Metal1 ( 13440 42420 ) Via1_XY
+      NEW Metal1 ( 13440 35700 ) Via1_XY ;
+    - _31_ ( _73_ B ) ( _71_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 10560 31500 ) ( * 42420 )
+      NEW Metal3 ( 10560 31500 ) ( 14400 * )
+      NEW Metal1 ( 10560 42420 ) Via1_XY
+      NEW Metal2 ( 10560 31500 ) Via2_YX
+      NEW Metal1 ( 14400 31500 ) Via1_XY
+      NEW Metal2 ( 14400 31500 ) Via2_YX
+      NEW Metal2 ( 14400 31500 ) RECT ( -100 -570 100 0 )  ;
+    - _32_ ( _75_ A1 ) ( _74_ C ) ( _72_ Y ) + USE SIGNAL
+      + ROUTED Metal3 ( 25440 8820 ) ( 32160 * )
+      NEW Metal2 ( 25440 8820 ) ( * 13440 )
+      NEW Metal3 ( 14400 13440 ) ( 25440 * )
+      NEW Metal2 ( 25305 4670 ) ( 25440 * )
+      NEW Metal2 ( 25440 4670 ) ( * 8820 )
+      NEW Metal2 ( 14400 13440 ) ( * 18480 )
+      NEW Metal1 ( 32160 8820 ) Via1_XY
+      NEW Metal2 ( 32160 8820 ) Via2_YX
+      NEW Metal2 ( 25440 8820 ) Via2_YX
+      NEW Metal2 ( 25440 13440 ) Via2_YX
+      NEW Metal2 ( 14400 13440 ) Via2_YX
+      NEW Metal1 ( 25305 4670 ) Via1_XY
+      NEW Metal1 ( 14400 18480 ) Via1_XY
+      NEW Metal2 ( 32160 8820 ) RECT ( -100 -570 100 0 )  ;
+    - _33_ ( _75_ A2 ) ( _73_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 11520 31080 ) ( * 31500 )
+      NEW Metal2 ( 25920 4620 ) ( 26880 * )
+      NEW Metal2 ( 25920 4620 ) ( * 14400 )
+      NEW Metal2 ( 25440 14400 ) ( * 31080 )
+      NEW Metal2 ( 25440 14400 ) ( 25920 * )
+      NEW Metal3 ( 11520 31080 ) ( 25440 * )
+      NEW Metal1 ( 11520 31500 ) Via1_XY
+      NEW Metal2 ( 11520 31080 ) Via2_YX
+      NEW Metal1 ( 26880 4620 ) Via1_XY
+      NEW Metal2 ( 25440 31080 ) Via2_YX
+      NEW Metal2 ( 11520 31500 ) RECT ( -100 0 100 155 )  ;
+    - _34_ ( _75_ B1 ) ( _74_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 29085 4670 ) ( * 5040 )
+      NEW Metal2 ( 29085 5040 ) ( 29280 * )
+      NEW Metal3 ( 29280 5040 ) ( 33120 * )
+      NEW Metal2 ( 33120 5040 ) ( * 7560 )
+      NEW Metal1 ( 29085 4670 ) Via1_XY
+      NEW Metal2 ( 29280 5040 ) Via2_YX
+      NEW Metal2 ( 33120 5040 ) Via2_YX
+      NEW Metal1 ( 33120 7560 ) Via1_YY ;
+    - en ( PIN en ) ( _49_ B ) ( _48_ B ) ( _45_ B ) ( _40_ B ) ( _39_ B ) ( _37_ C )
+      ( _36_ B ) ( _35_ B ) + USE SIGNAL
+      + ROUTED Metal2 ( 12720 4670 ) ( 13440 * )
+      NEW Metal2 ( 13440 3780 ) ( * 4670 )
+      NEW Metal2 ( 13440 3780 ) ( 13920 * )
+      NEW Metal2 ( 13920 420 0 ) ( * 3780 )
+      NEW Metal2 ( 15600 11760 ) ( * 12180 )
+      NEW Metal3 ( 13440 12180 ) ( 15600 * )
+      NEW Metal4 ( 13440 7560 ) ( * 12180 )
+      NEW Metal2 ( 13440 4670 ) ( * 7560 )
+      NEW Metal2 ( 12000 21485 ) ( 12180 * )
+      NEW Metal2 ( 12000 12180 ) ( * 21485 )
+      NEW Metal3 ( 12000 12180 ) ( 13440 * )
+      NEW Metal2 ( 30240 18060 ) ( * 18690 )
+      NEW Metal3 ( 12000 18060 ) ( 30240 * )
+      NEW Metal2 ( 31680 15540 ) ( * 18060 )
+      NEW Metal3 ( 30240 18060 ) ( 31680 * )
+      NEW Metal2 ( 34080 5040 ) ( * 15540 )
+      NEW Metal3 ( 31680 15540 ) ( 34080 * )
+      NEW Metal2 ( 35520 8190 ) ( 35700 * )
+      NEW Metal2 ( 35520 8190 ) ( * 8400 )
+      NEW Metal3 ( 34080 8400 ) ( 35520 * )
+      NEW Metal2 ( 29085 28205 ) ( * 28270 )
+      NEW Metal2 ( 29085 28205 ) ( 29280 * )
+      NEW Metal2 ( 29280 19740 ) ( * 28205 )
+      NEW Metal3 ( 29280 19740 ) ( 30240 * )
+      NEW Metal2 ( 30240 18690 ) ( * 19740 )
+      NEW Metal1 ( 12720 4670 ) Via1_YY
+      NEW Metal1 ( 15600 11760 ) Via1_XY
+      NEW Metal2 ( 15600 12180 ) Via2_YX
+      NEW Metal3 ( 13440 12180 ) Via3_XY
+      NEW Metal2 ( 13440 7560 ) Via2_YX
+      NEW Metal3 ( 13440 7560 ) Via3_XY
+      NEW Metal1 ( 12180 21485 ) Via1_XY
+      NEW Metal2 ( 12000 12180 ) Via2_YX
+      NEW Metal1 ( 30240 18690 ) Via1_XY
+      NEW Metal2 ( 30240 18060 ) Via2_YX
+      NEW Metal2 ( 12000 18060 ) Via2_YX
+      NEW Metal1 ( 31680 15540 ) Via1_XY
+      NEW Metal2 ( 31680 18060 ) Via2_YX
+      NEW Metal1 ( 34080 5040 ) Via1_XY
+      NEW Metal2 ( 34080 15540 ) Via2_YX
+      NEW Metal2 ( 31680 15540 ) Via2_YX
+      NEW Metal1 ( 35700 8190 ) Via1_XY
+      NEW Metal2 ( 35520 8400 ) Via2_YX
+      NEW Metal2 ( 34080 8400 ) Via2_YX
+      NEW Metal1 ( 29085 28270 ) Via1_YY
+      NEW Metal2 ( 29280 19740 ) Via2_YX
+      NEW Metal2 ( 30240 19740 ) Via2_YX
+      NEW Metal2 ( 15600 11760 ) RECT ( -100 -155 100 0 ) 
+      NEW Metal3 ( 13440 7560 ) RECT ( -570 -100 0 100 ) 
+      NEW Metal2 ( 12000 18060 ) RECT ( -100 -570 100 0 ) 
+      NEW Metal2 ( 31680 15540 ) RECT ( -100 -570 100 0 ) 
+      NEW Metal2 ( 35520 8400 ) RECT ( -100 0 100 185 ) 
+      NEW Metal2 ( 34080 8400 ) RECT ( -100 -570 100 0 )  ;
+    - flags[0] ( PIN flags[0] ) ( _44_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 23520 420 0 ) ( * 14280 )
+      NEW Metal3 ( 17280 14280 ) ( 23520 * )
+      NEW Metal2 ( 23520 14280 ) Via2_YX
+      NEW Metal1 ( 17280 14280 ) Via1_YY
+      NEW Metal2 ( 17280 14280 ) Via2_YX
+      NEW Metal2 ( 17280 14280 ) RECT ( -100 -570 100 0 )  ;
+    - flags[1] ( PIN flags[1] ) ( _75_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 28320 420 0 ) ( * 5040 )
+      NEW Metal1 ( 28320 5040 ) Via1_XY ;
+    - grant[0] ( PIN grant[0] ) ( _64_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 21600 34860 ) ( 23520 * )
+      NEW Metal2 ( 21600 420 0 ) ( * 34860 )
+      NEW Metal1 ( 23520 34860 ) Via1_XY ;
+    - grant[1] ( PIN grant[1] ) ( _58_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 20640 420 0 ) ( * 7980 )
+      NEW Metal3 ( 20640 7980 ) ( 24000 * )
+      NEW Metal2 ( 24000 7980 ) ( * 22260 )
+      NEW Metal2 ( 20640 7980 ) Via2_YX
+      NEW Metal2 ( 24000 7980 ) Via2_YX
+      NEW Metal1 ( 24000 22260 ) Via1_YY ;
+    - grant[2] ( PIN grant[2] ) ( _55_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 24480 420 0 ) ( * 14400 )
+      NEW Metal2 ( 24480 14400 ) ( 24960 * )
+      NEW Metal2 ( 24960 14400 ) ( * 37800 )
+      NEW Metal2 ( 24960 37800 ) ( 27360 * )
+      NEW Metal1 ( 27360 37800 ) Via1_XY ;
+    - mask[0] ( PIN mask[0] ) ( _48_ A ) ( _47_ A ) ( _39_ A_N ) ( _36_ A_N ) + USE SIGNAL
+      + ROUTED Metal2 ( 12000 7140 ) ( * 11340 )
+      NEW Metal2 ( 12000 11340 ) ( 12600 * )
+      NEW Metal2 ( 19680 420 0 ) ( * 7140 )
+      NEW Metal2 ( 31110 4620 ) ( 31200 * )
+      NEW Metal3 ( 19680 4620 ) ( 31200 * )
+      NEW Metal2 ( 35040 4620 ) ( * 8110 )
+      NEW Metal3 ( 31200 4620 ) ( 35040 * )
+      NEW Metal2 ( 35040 8110 ) ( * 11340 )
+      NEW Metal3 ( 12000 7140 ) ( 19680 * )
+      NEW Metal2 ( 12000 7140 ) Via2_YX
+      NEW Metal1 ( 12600 11340 ) Via1_XY
+      NEW Metal2 ( 19680 7140 ) Via2_YX
+      NEW Metal1 ( 31110 4620 ) Via1_YY
+      NEW Metal2 ( 31200 4620 ) Via2_YX
+      NEW Metal2 ( 19680 4620 ) Via2_YX
+      NEW Metal1 ( 35040 8110 ) Via1_YY
+      NEW Metal2 ( 35040 4620 ) Via2_YX
+      NEW Metal1 ( 35040 11340 ) Via1_XY
+      NEW Metal2 ( 31110 4620 ) RECT ( -100 0 100 485 ) 
+      NEW Metal2 ( 19680 4620 ) RECT ( -100 -570 100 0 )  ;
+    - mask[1] ( PIN mask[1] ) ( _49_ A_N ) ( _37_ A ) + USE SIGNAL
+      + ROUTED Metal2 ( 28530 15330 ) ( 28560 * )
+      NEW Metal2 ( 28530 14700 ) ( * 15330 )
+      NEW Metal2 ( 28530 14700 ) ( 28800 * )
+      NEW Metal2 ( 28800 7980 ) ( * 14700 )
+      NEW Metal2 ( 28800 7980 ) ( 29760 * )
+      NEW Metal2 ( 29760 4200 ) ( * 7980 )
+      NEW Metal2 ( 29280 4200 ) ( 29760 * )
+      NEW Metal2 ( 29280 420 0 ) ( * 4200 )
+      NEW Metal2 ( 27840 18690 ) ( 28320 * )
+      NEW Metal2 ( 27840 15115 ) ( * 18690 )
+      NEW Metal2 ( 27840 15115 ) ( 28530 * )
+      NEW Metal1 ( 28560 15330 ) Via1_XY
+      NEW Metal1 ( 28320 18690 ) Via1_XY ;
+    - mask[2] ( PIN mask[2] ) ( _45_ A ) ( _43_ A1 ) ( _40_ A_N ) ( _35_ A ) + USE SIGNAL
+      + ROUTED Metal2 ( 14400 6720 ) ( * 8400 )
+      NEW Metal3 ( 14400 6720 ) ( 30240 * )
+      NEW Metal2 ( 30240 3780 ) ( * 6720 )
+      NEW Metal2 ( 30240 3780 ) ( 31200 * )
+      NEW Metal2 ( 31200 420 0 ) ( * 3780 )
+      NEW Metal3 ( 9600 5040 ) ( 14400 * )
+      NEW Metal2 ( 14400 5040 ) ( * 6720 )
+      NEW Metal2 ( 11520 21420 ) ( * 21550 )
+      NEW Metal4 ( 11520 5040 ) ( * 21420 )
+      NEW Metal2 ( 28320 27720 ) ( * 28270 )
+      NEW Metal2 ( 27840 27720 ) ( 28320 * )
+      NEW Metal2 ( 27840 21420 ) ( * 27720 )
+      NEW Metal3 ( 11520 21420 ) ( 27840 * )
+      NEW Metal1 ( 14400 8400 ) Via1_XY
+      NEW Metal2 ( 14400 6720 ) Via2_YX
+      NEW Metal2 ( 30240 6720 ) Via2_YX
+      NEW Metal1 ( 9600 5040 ) Via1_YY
+      NEW Metal2 ( 9600 5040 ) Via2_YX
+      NEW Metal2 ( 14400 5040 ) Via2_YX
+      NEW Metal1 ( 11520 21550 ) Via1_YY
+      NEW Metal2 ( 11520 21420 ) Via2_YX
+      NEW Metal3 ( 11520 21420 ) Via3_XY
+      NEW Metal3 ( 11520 5040 ) Via3_XY
+      NEW Metal1 ( 28320 28270 ) Via1_YY
+      NEW Metal2 ( 27840 21420 ) Via2_YX
+      NEW Metal2 ( 9600 5040 ) RECT ( -100 -570 100 0 ) 
+      NEW Metal2 ( 11520 21550 ) RECT ( -100 0 100 445 ) 
+      NEW Metal3 ( 11520 21420 ) RECT ( -570 -100 0 100 ) 
+      NEW Metal3 ( 11520 5040 ) RECT ( -570 -100 0 100 )  ;
+    - mode[0] ( PIN mode[0] ) ( _72_ A_N ) ( _42_ A ) + USE SIGNAL
+      + ROUTED Metal2 ( 11040 18085 ) ( 11280 * )
+      NEW Metal2 ( 11280 18085 ) ( * 18270 )
+      NEW Metal2 ( 7560 15960 ) ( 7680 * )
+      NEW Metal2 ( 7680 13860 ) ( * 15960 )
+      NEW Metal2 ( 11040 13860 ) ( * 18085 )
+      NEW Metal2 ( 25440 420 0 ) ( * 840 )
+      NEW Metal3 ( 22080 840 ) ( 25440 * )
+      NEW Metal2 ( 22080 840 ) ( * 13860 )
+      NEW Metal3 ( 7680 13860 ) ( 22080 * )
+      NEW Metal2 ( 7680 13860 ) Via2_YX
+      NEW Metal2 ( 11040 13860 ) Via2_YX
+      NEW Metal1 ( 11280 18270 ) Via1_YY
+      NEW Metal1 ( 7560 15960 ) Via1_YY
+      NEW Metal2 ( 25440 840 ) Via2_YX
+      NEW Metal2 ( 22080 840 ) Via2_YX
+      NEW Metal2 ( 22080 13860 ) Via2_YX
+      NEW Metal3 ( 11040 13860 ) RECT ( -575 -100 0 100 )  ;
+    - mode[1] ( PIN mode[1] ) ( _72_ B ) ( _43_ B2 ) + USE SIGNAL
+      + ROUTED Metal2 ( 10560 7980 ) ( * 8400 )
+      NEW Metal2 ( 16800 420 0 ) ( * 7980 )
+      NEW Metal3 ( 14880 13020 ) ( 16320 * )
+      NEW Metal2 ( 16320 7980 ) ( * 13020 )
+      NEW Metal2 ( 16320 7980 ) ( 16800 * )
+      NEW Metal3 ( 10560 7980 ) ( 16800 * )
+      NEW Metal2 ( 14880 15120 ) ( 15360 * )
+      NEW Metal2 ( 15360 15120 ) ( * 18060 )
+      NEW Metal2 ( 15225 18060 ) ( 15360 * )
+      NEW Metal2 ( 14880 13020 ) ( * 15120 )
+      NEW Metal1 ( 10560 8400 ) Via1_XY
+      NEW Metal2 ( 10560 7980 ) Via2_YX
+      NEW Metal2 ( 16800 7980 ) Via2_YX
+      NEW Metal2 ( 14880 13020 ) Via2_YX
+      NEW Metal2 ( 16320 13020 ) Via2_YX
+      NEW Metal1 ( 15225 18060 ) Via1_XY
+      NEW Metal2 ( 10560 8400 ) RECT ( -100 0 100 155 )  ;
+    - req[0] ( PIN req[0] ) ( _39_ C ) + USE SIGNAL
+      + ROUTED Metal2 ( 18720 420 0 ) ( * 10500 )
+      NEW Metal2 ( 16800 10500 ) ( 18720 * )
+      NEW Metal2 ( 16800 10500 ) ( * 11340 )
+      NEW Metal1 ( 16800 11340 ) Via1_XY ;
+    - req[1] ( PIN req[1] ) ( _45_ C ) + USE SIGNAL
+      + ROUTED Metal2 ( 27360 420 0 ) ( * 7140 )
+      NEW Metal3 ( 27360 7140 ) ( 30720 * )
+      NEW Metal2 ( 30720 7140 ) ( * 7980 )
+      NEW Metal2 ( 30240 7980 ) ( 30720 * )
+      NEW Metal2 ( 30240 7980 ) ( * 8400 )
+      NEW Metal2 ( 29280 8400 ) ( 30240 * )
+      NEW Metal4 ( 29280 17640 ) ( * 20580 )
+      NEW Metal3 ( 29280 20580 ) ( 30240 * )
+      NEW Metal2 ( 30240 20580 ) ( * 28205 )
+      NEW Metal2 ( 29280 8400 ) ( * 17640 )
+      NEW Metal2 ( 27360 7140 ) Via2_YX
+      NEW Metal2 ( 30720 7140 ) Via2_YX
+      NEW Metal2 ( 29280 17640 ) Via2_YX
+      NEW Metal3 ( 29280 17640 ) Via3_XY
+      NEW Metal3 ( 29280 20580 ) Via3_XY
+      NEW Metal2 ( 30240 20580 ) Via2_YX
+      NEW Metal1 ( 30240 28205 ) Via1_XY
+      NEW Metal3 ( 29280 17640 ) RECT ( -570 -100 0 100 )  ;
+    - req[2] ( PIN req[2] ) ( _48_ C ) ( _47_ B ) + USE SIGNAL
+      + ROUTED Metal2 ( 36960 3360 ) ( * 8045 )
+      NEW Metal3 ( 26400 3360 ) ( 36960 * )
+      NEW Metal2 ( 26400 420 0 ) ( * 3360 )
+      NEW Metal2 ( 36480 11340 ) ( 36960 * )
+      NEW Metal2 ( 36960 8045 ) ( * 11340 )
+      NEW Metal1 ( 36960 8045 ) Via1_XY
+      NEW Metal2 ( 36960 3360 ) Via2_YX
+      NEW Metal2 ( 26400 3360 ) Via2_YX
+      NEW Metal1 ( 36480 11340 ) Via1_XY ;
+    - req[3] ( PIN req[3] ) ( _49_ C ) + USE SIGNAL
+      + ROUTED Metal2 ( 22560 420 0 ) ( * 13020 )
+      NEW Metal3 ( 22560 13020 ) ( 32640 * )
+      NEW Metal3 ( 32640 13020 ) ( * 13440 )
+      NEW Metal2 ( 32640 15120 ) ( 32760 * )
+      NEW Metal2 ( 32640 13440 ) ( * 15120 )
+      NEW Metal2 ( 22560 13020 ) Via2_YX
+      NEW Metal2 ( 32640 13440 ) Via2_YX
+      NEW Metal1 ( 32760 15120 ) Via1_XY ;
+    - req[4] ( PIN req[4] ) ( _35_ C ) + USE SIGNAL
+      + ROUTED Metal2 ( 12960 12600 ) ( * 14400 )
+      NEW Metal2 ( 12960 14400 ) ( 13020 * )
+      NEW Metal2 ( 13020 14400 ) ( * 15960 )
+      NEW Metal2 ( 12960 15960 ) ( 13020 * )
+      NEW Metal2 ( 12960 15960 ) ( * 18480 )
+      NEW Metal3 ( 12960 18480 ) ( * 19740 )
+      NEW Metal3 ( 12960 19740 ) ( 13440 * )
+      NEW Metal3 ( 13440 19740 ) ( * 20160 )
+      NEW Metal2 ( 13440 20160 ) ( * 21485 )
+      NEW Metal3 ( 12960 12600 ) ( 14400 * )
+      NEW Metal2 ( 15840 420 0 ) ( * 10920 )
+      NEW Metal3 ( 14400 10920 ) ( 15840 * )
+      NEW Metal2 ( 14400 10920 ) ( * 12600 )
+      NEW Metal2 ( 12960 12600 ) Via2_YX
+      NEW Metal2 ( 12960 18480 ) Via2_YX
+      NEW Metal2 ( 13440 20160 ) Via2_YX
+      NEW Metal1 ( 13440 21485 ) Via1_XY
+      NEW Metal2 ( 15840 10920 ) Via2_YX
+      NEW Metal2 ( 14400 10920 ) Via2_YX
+      NEW Metal2 ( 14400 12600 ) Via2_YX ;
+    - req[5] ( PIN req[5] ) ( _36_ C ) + USE SIGNAL
+      + ROUTED Metal2 ( 30240 420 0 ) ( * 840 )
+      NEW Metal3 ( 30240 840 ) ( 35520 * )
+      NEW Metal2 ( 35520 840 ) ( * 4620 )
+      NEW Metal2 ( 30240 840 ) Via2_YX
+      NEW Metal2 ( 35520 840 ) Via2_YX
+      NEW Metal1 ( 35520 4620 ) Via1_XY ;
+    - req[6] ( PIN req[6] ) ( _37_ B ) + USE SIGNAL
+      + ROUTED Metal2 ( 32160 420 0 ) ( * 840 )
+      NEW Metal2 ( 31680 840 ) ( 32160 * )
+      NEW Metal2 ( 31680 840 ) ( * 12180 )
+      NEW Metal2 ( 30720 12180 ) ( 31680 * )
+      NEW Metal3 ( 28800 15120 ) ( 30720 * )
+      NEW Metal3 ( 28800 15120 ) ( * 16380 )
+      NEW Metal2 ( 28800 16380 ) ( * 18480 )
+      NEW Metal2 ( 28800 18480 ) ( 28980 * )
+      NEW Metal2 ( 28980 18480 ) ( * 18690 )
+      NEW Metal2 ( 30720 12180 ) ( * 15120 )
+      NEW Metal2 ( 30720 15120 ) Via2_YX
+      NEW Metal2 ( 28800 16380 ) Via2_YX
+      NEW Metal1 ( 28980 18690 ) Via1_XY ;
+    - req[7] ( PIN req[7] ) ( _40_ C ) + USE SIGNAL
+      + ROUTED Metal2 ( 14880 420 0 ) ( * 840 )
+      NEW Metal2 ( 14880 840 ) ( 15360 * )
+      NEW Metal2 ( 15360 840 ) ( * 4620 )
+      NEW Metal3 ( 13920 4620 ) ( 15360 * )
+      NEW Metal1 ( 13920 4620 ) Via1_XY
+      NEW Metal2 ( 13920 4620 ) Via2_YX
+      NEW Metal2 ( 15360 4620 ) Via2_YX
+      NEW Metal2 ( 13920 4620 ) RECT ( -100 0 100 570 )  ;
+    - valid ( PIN valid ) ( _65_ Y ) + USE SIGNAL
+      + ROUTED Metal2 ( 17760 420 0 ) ( * 9660 )
+      NEW Metal3 ( 17760 9660 ) ( 27840 * )
+      NEW Metal2 ( 27840 9660 ) ( * 12390 )
+      NEW Metal2 ( 17760 9660 ) Via2_YX
+      NEW Metal2 ( 27840 9660 ) Via2_YX
+      NEW Metal1 ( 27840 12390 ) Via1_XY ;
+END NETS
+END DESIGN

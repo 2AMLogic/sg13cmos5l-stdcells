@@ -364,9 +364,10 @@ can cause several markers. Each report preserves the input hashes,
 tool and deck provenance, coverage, and the per-sheet stream hashes and
 rule counts. The [control streams](../../flow/routed/records/20261231-8d1ba95/inputs/layout/gds/)
 match the GDS at `eb9ff9d` byte for byte. The [PDK maximal deck](maximal.md#tap-columns)
-is a separate check. **The routed blocks are not DRC clean.** Empty
-sites can leave N-well spacing violations. The filler decision and block
-reruns are tracked in [#401](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/401).
+is a separate check. **The routed blocks are DRC clean once filled.** Empty
+sites break the N-well rules; [`layout/fill/`](../fill/controls/controls.json)
+isolates each one on two cells, and the three filled blocks pass the deck in the
+[January 1 verification](../../flow/routed/verification/20270101-22e3d6c/RECORD.md).
 
 ## Reproduce
 

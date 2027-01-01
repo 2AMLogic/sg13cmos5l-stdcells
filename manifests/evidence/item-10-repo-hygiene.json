@@ -34,7 +34,7 @@
         "role": "hygiene",
         "path": "README.md",
         "passed": true,
-        "content_hash": "sha256:5c0f33e0c59c5aec8c3fb57044a6d4f804a616f5fc4c625bb92ba8323619a03e"
+        "content_hash": "sha256:3da242b8a6c106dd0da50c819f8be8061678ed26cf38843a51bb13e7051a2f7c"
       },
       {
         "check": "present",
@@ -55,7 +55,7 @@
         "role": "hygiene",
         "path": "scripts/check_design_rtl.sh",
         "passed": true,
-        "content_hash": "sha256:45a77cc19354392f6930bcd8773ade6d2a9f492ecdb01132c1aa71ed61096891"
+        "content_hash": "sha256:715b05913da06b0022bf024b37dfcdf3b20370dc95bbd16bef8c11776507b211"
       },
       {
         "check": "present",

@@ -11,8 +11,11 @@ with the `s5l_mux4_1` refusal and the finger counts each cell draws.
 The tap column adds one 420 nm site per cell, moving both body ties off
 shared rails. All 39 standalone cells, both single rows and all 415,896
 occupied flipped placements passed [curated DRC](drc-lvs/README.md#occupied-flipped-rows).
-**The routed blocks are not DRC clean.** [Issue #401](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/401)
-covers empty sites and block verification. All 39 cells still fail
+The empty sites of a placed block are filled with [`s5l_fill_1`](fill/), a
+one-site cell drawn here
+([decision record 0015](../spec/decision-records/0015-fill-cells.md)); the
+three [filled routed blocks](../flow/routed/verification/20270101-22e3d6c/RECORD.md)
+pass the curated deck. All 39 cells still fail
 [PDK maximal DRC](drc-lvs/maximal.md#tap-columns), with 2,440 standalone
 markers and 2,836 on the 47-instance row.
 
@@ -29,6 +32,7 @@ Items 2, 3 and 4 remain `unmet` pending the full 40 cells (#24, #25, #26).
 | [`gds/`](gds) | the generated GDS, one per selected cell | generator output |
 | [`gen_lef.py`](gen_lef.py) | extracts the Metal1 ports and obstructions and checks signal pin access | this repo |
 | [`lef/sg13cmos5l-stdcells.lef`](lef/sg13cmos5l-stdcells.lef) | one core macro per GDS stream and their shared placement site | generator output |
+| [`fill/`](fill/) | the one-site filler `s5l_fill_1`: [`gen_fill.py`](fill/gen_fill.py) draws its stream and LEF macro from the config and the `s5l_inv_1` well edges; [`controls.py`](fill/controls.py) grades unfilled and filled rows on the curated deck and commits the streams and reports under [`fill/controls/`](fill/controls/controls.json) | this repo |
 | [`census.md`](census.md) | placement results and generator diagnostics for all 40 catalog cells, one dated section per run, with reproduction commands | this repo |
 | [`drc-lvs/`](drc-lvs/README.md) | per-cell DRC and LVS reports, row abutment, finger-count comparisons and negative controls | this repo |
 | [`erc/`](erc/README.md) | `klt erc` spec, per-cell and row supply-continuity and body-tie reports on the 39 streams, scratch controls and the LVS body-net comparison | this repo |

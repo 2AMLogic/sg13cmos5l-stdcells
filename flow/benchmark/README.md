@@ -50,8 +50,11 @@ tests are skipped, except under CI, which installs it and runs them in
 `npm run check:validate`.
 
 The committed record to read is
-[`records/20261229-b320b4f/`](records/20261229-b320b4f/RECORD.md)
-(`benchmark.json` beside it is the machine-readable copy). The earlier
+[`records/20270101-22e3d6c/`](records/20270101-22e3d6c/RECORD.md)
+(`benchmark.json` beside it is the machine-readable copy), mapped on the
+tap-column LEF of #403. The [`records/20261229-b320b4f/`](records/20261229-b320b4f/RECORD.md)
+record precedes the tap columns and is checked against the December 31
+routed snapshot. The earlier
 [`records/20261228-0770e09/`](records/20261228-0770e09/RECORD.md) holds area
 and delay only, from before the NAND redraw. The first
 [`records/20261228-347caae/`](records/20261228-347caae/RECORD.md) is kept
