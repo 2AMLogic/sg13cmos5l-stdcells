@@ -1,0 +1,397 @@
+{
+  "deck": "sg13cmos5l",
+  "site_nm": 420,
+  "row_height_nm": 3360,
+  "row_sites": 20,
+  "widths_sites": {
+    "s5l_inv_1": 4,
+    "s5l_nand2_1": 10,
+    "s5l_fill_1": 1
+  },
+  "inputs_sha256": {
+    "s5l_inv_1": "f552f1925dfab4fb2a99727669dad74c2a62a7de83c8603b6d280bef491a5f67",
+    "s5l_nand2_1": "714ce7ac81c1b1f0a1834f6757f60d8440ed602689a8c7e1f6138a69b600e59e",
+    "s5l_fill_1": "fa196b744d628533f56350b53898fa0968c13c1818f31e77359e52c94108b942"
+  },
+  "provenance": {
+    "klt_version": "0.10.9",
+    "klt_git_commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
+    "klt_reinstall_spec": "klayout-tools==0.10.9",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": {
+      "name": "sg13cmos5l",
+      "content_hash": "sha256:fabcfa5293acf50dcf62c6212dc74ad5af1a0830143e93a93615b0a19a63690d",
+      "released": true
+    },
+    "klayout_version_mismatch": false
+  },
+  "coverage": {
+    "deck_layers": [
+      "1/0",
+      "5/0",
+      "6/0",
+      "7/0",
+      "8/0",
+      "10/0",
+      "14/0",
+      "19/0",
+      "29/0",
+      "30/0",
+      "31/0",
+      "49/0",
+      "50/0",
+      "125/0",
+      "126/0"
+    ],
+    "layers_checked": [
+      "1/0",
+      "5/0",
+      "6/0",
+      "7/0",
+      "8/0",
+      "14/0",
+      "31/0"
+    ],
+    "layers_in_stream_without_rules": [
+      "8/25"
+    ],
+    "rules_checked": [
+      "activ.space.1",
+      "activ.width.1",
+      "gatpoly.space.1",
+      "gatpoly.width.1",
+      "metal1.space.1",
+      "metal1.width.1",
+      "nwell.enclosing.nactiv.1",
+      "nwell.enclosing.nactiv.dig.1",
+      "nwell.enclosing.nactiv.hv.1",
+      "nwell.enclosing.pactiv.1",
+      "nwell.enclosing.pactiv.dig.1",
+      "nwell.enclosing.pactiv.hv.1",
+      "nwell.space.1",
+      "nwell.space.2",
+      "nwell.space.nactiv.1",
+      "nwell.space.nactiv.dig.1",
+      "nwell.space.nactiv.hv.1",
+      "nwell.space.pactiv.1",
+      "nwell.space.pactiv.dig.1",
+      "nwell.space.pactiv.hv.1",
+      "nwell.width.1"
+    ],
+    "rules_skipped": [
+      "metal1.enclosing.via1.1",
+      "metal2.enclosing.via1.1",
+      "metal2.enclosing.via2.1",
+      "metal2.space.1",
+      "metal2.width.1",
+      "metal3.enclosing.via2.1",
+      "metal3.enclosing.via3.1",
+      "metal3.space.1",
+      "metal3.width.1",
+      "metal4.enclosing.topvia1.1",
+      "metal4.enclosing.via3.1",
+      "metal4.space.1",
+      "metal4.width.1",
+      "topmetal1.enclosing.topvia1.1",
+      "topmetal1.space.1",
+      "topmetal1.width.1",
+      "topvia1.space.1",
+      "topvia1.width.1",
+      "via1.space.1",
+      "via1.width.1",
+      "via2.space.1",
+      "via2.width.1",
+      "via3.space.1",
+      "via3.width.1"
+    ],
+    "voltage_domain_warnings": [],
+    "unchecked_rules": [],
+    "marker_blind_layers_in_stream": [],
+    "deck_scope": [
+      "5.1 NWell",
+      "5.16 Metal1",
+      "5.17 Metaln",
+      "5.19 Via1",
+      "5.20 Vian",
+      "5.21 TopVia1",
+      "5.22 TopMetal1",
+      "5.5 Activ",
+      "5.8 GatPoly",
+      "Via1 upper-landing containment (curated)",
+      "Via2 upper-landing containment (curated)",
+      "Via3 upper-landing containment (curated)"
+    ],
+    "unmodeled_rules": [],
+    "schema_version": 1,
+    "known": true,
+    "checked": [
+      "activ.space.1",
+      "activ.width.1",
+      "gatpoly.space.1",
+      "gatpoly.width.1",
+      "metal1.space.1",
+      "metal1.width.1",
+      "nwell.enclosing.nactiv.1",
+      "nwell.enclosing.nactiv.dig.1",
+      "nwell.enclosing.nactiv.hv.1",
+      "nwell.enclosing.pactiv.1",
+      "nwell.enclosing.pactiv.dig.1",
+      "nwell.enclosing.pactiv.hv.1",
+      "nwell.space.1",
+      "nwell.space.2",
+      "nwell.space.nactiv.1",
+      "nwell.space.nactiv.dig.1",
+      "nwell.space.nactiv.hv.1",
+      "nwell.space.pactiv.1",
+      "nwell.space.pactiv.dig.1",
+      "nwell.space.pactiv.hv.1",
+      "nwell.width.1"
+    ],
+    "skipped": [],
+    "inapplicable": [
+      {
+        "id": "metal1.enclosing.via1.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "metal2.enclosing.via1.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "metal2.enclosing.via2.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "metal2.space.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "metal2.width.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "metal3.enclosing.via2.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "metal3.enclosing.via3.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "metal3.space.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "metal3.width.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "metal4.enclosing.topvia1.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "metal4.enclosing.via3.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "metal4.space.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "metal4.width.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "topmetal1.enclosing.topvia1.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "topmetal1.space.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "topmetal1.width.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "topvia1.space.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "topvia1.width.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "via1.space.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "via1.width.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "via2.space.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "via2.width.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "via3.space.1",
+        "reason": "no_applicable_geometry"
+      },
+      {
+        "id": "via3.width.1",
+        "reason": "no_applicable_geometry"
+      }
+    ],
+    "unknown": [],
+    "nothing_checked": false,
+    "nothing_checked_reasons": []
+  },
+  "cases": {
+    "same-row-gap-1-unfilled": {
+      "fill": false,
+      "rows": 1,
+      "stream_sha256": "40ef66c8176bb3a0c60b70af4023b1be77aeb456b92e5b4801e3d6c31cafe6bb",
+      "status": "violations",
+      "violations": 3,
+      "by_rule": {
+        "nwell.space.1": 1,
+        "nwell.space.2": 2
+      }
+    },
+    "same-row-gap-2-unfilled": {
+      "fill": false,
+      "rows": 1,
+      "stream_sha256": "cb449d9a2ef4498bafe71493d83802076628ec64e9bad420f476044fc462d979",
+      "status": "violations",
+      "violations": 2,
+      "by_rule": {
+        "nwell.space.2": 2
+      }
+    },
+    "same-row-gap-3-unfilled": {
+      "fill": false,
+      "rows": 1,
+      "stream_sha256": "3bb3a8ce8a6de6a663cacdd1167f048b1001f8861b8ec31f3ace605d2827cb66",
+      "status": "violations",
+      "violations": 2,
+      "by_rule": {
+        "nwell.space.2": 2
+      }
+    },
+    "same-row-gap-4-unfilled": {
+      "fill": false,
+      "rows": 1,
+      "stream_sha256": "629356c18116af380bc9efa4a563ea6a3703aa1448604ed379ce46ba5ff10425",
+      "status": "violations",
+      "violations": 2,
+      "by_rule": {
+        "nwell.space.2": 2
+      }
+    },
+    "same-row-gap-1-filled": {
+      "fill": true,
+      "rows": 1,
+      "stream_sha256": "8fbe2f47e806b8f0096a528ebe15d83b1790a160eac39d6aa70faa2400d336c5",
+      "status": "clean",
+      "violations": 0,
+      "by_rule": {}
+    },
+    "same-row-gap-2-filled": {
+      "fill": true,
+      "rows": 1,
+      "stream_sha256": "e323dbeff2daea23c33f396d51a30a8df224641b76e71ce01e7a15e4fe4c0272",
+      "status": "clean",
+      "violations": 0,
+      "by_rule": {}
+    },
+    "same-row-gap-3-filled": {
+      "fill": true,
+      "rows": 1,
+      "stream_sha256": "8125e16576e79d4f84ad23fcf75f567606ef55abf8848fb13d6183c93a434686",
+      "status": "clean",
+      "violations": 0,
+      "by_rule": {}
+    },
+    "same-row-gap-4-filled": {
+      "fill": true,
+      "rows": 1,
+      "stream_sha256": "92ff45e2bfc48c9242022b4c62df94ee3b3f8128bedd6884b490d97162577575",
+      "status": "clean",
+      "violations": 0,
+      "by_rule": {}
+    },
+    "vdd-corner-unfilled": {
+      "fill": false,
+      "rows": 2,
+      "stream_sha256": "8ffff2ef31b9b35cbebaee20e78f9c045723072228e48e6a73f1f4b78e6399e2",
+      "status": "violations",
+      "violations": 1,
+      "by_rule": {
+        "nwell.width.1": 1
+      }
+    },
+    "vdd-overlap-one-site-unfilled": {
+      "fill": false,
+      "rows": 2,
+      "stream_sha256": "bc0d6870cc618c53da1e19ea4e9b1f165530f7ca9468442125571ef2c024a3aa",
+      "status": "violations",
+      "violations": 1,
+      "by_rule": {
+        "nwell.width.1": 1
+      }
+    },
+    "vdd-corner-filled": {
+      "fill": true,
+      "rows": 2,
+      "stream_sha256": "eb4ccc7c30598bee9142980902f22eee7226b7542b2890bc729efc87de944a78",
+      "status": "clean",
+      "violations": 0,
+      "by_rule": {}
+    },
+    "vdd-overlap-one-site-filled": {
+      "fill": true,
+      "rows": 2,
+      "stream_sha256": "76a0ae06c6e92c18c9fb331ed479a834e5fac1c77ff36c1229784530003f2fd4",
+      "status": "clean",
+      "violations": 0,
+      "by_rule": {}
+    },
+    "row-ends-filled": {
+      "fill": true,
+      "rows": 1,
+      "stream_sha256": "a7d16909fd79e11b6df9ecd50d159242825040bc5f7cde6c34f02653c4bc852d",
+      "status": "clean",
+      "violations": 0,
+      "by_rule": {}
+    },
+    "row-end-fillers-filled": {
+      "fill": true,
+      "rows": 1,
+      "stream_sha256": "bb7be50d7ebe8c1c19941236865eb7015de0dad03ea365bba5d034d2067846bf",
+      "status": "clean",
+      "violations": 0,
+      "by_rule": {}
+    },
+    "vss-seam-filled": {
+      "fill": true,
+      "rows": 3,
+      "stream_sha256": "8a9cdc6b4acfe4731ab5c9dae0a6554ae1fc1c5762bd82a4cd16babf772c8634",
+      "status": "clean",
+      "violations": 0,
+      "by_rule": {}
+    },
+    "mirrors-filled": {
+      "fill": true,
+      "rows": 3,
+      "stream_sha256": "931c1723477eca0e3c5e6568a9370f3b5fb8b8108853b93d45508df841278dec",
+      "status": "clean",
+      "violations": 0,
+      "by_rule": {}
+    }
+  }
+}

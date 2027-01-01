@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate committed JSON config/evidence files and README relative links.
+"""Validate committed JSON and relative links in README.md and RECORD.md files.
 
 Run from anywhere: `python3 -I scripts/check_json.py`. Every tracked `*.json`
 file is parsed, except the tool-installed trees listed in TOOL_TREES. There is
@@ -23,15 +23,15 @@ TOOL_TREES = (".loom/", ".claude/", ".agents/")
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 
 
-def tracked_json_paths():
-    """Repo-relative paths of every tracked *.json file outside TOOL_TREES.
+def tracked_paths():
+    """Repo-relative paths of tracked evidence and documentation outside TOOL_TREES.
 
     Raises subprocess.CalledProcessError if `git ls-files` cannot run (no git,
     or not a repository): the caller turns that into a failure, so a gate that
     cannot enumerate its inputs never reports success.
     """
     listing = subprocess.run(
-        ["git", "ls-files", "-z", "--", "*.json"],
+        ["git", "ls-files", "-z", "--", "*.json", "README.md", "*/README.md", "RECORD.md", "*/RECORD.md"],
         cwd=ROOT,
         check=True,
         capture_output=True,
@@ -44,12 +44,7 @@ def tracked_json_paths():
     )
 
 
-def check_json():
-    try:
-        paths = tracked_json_paths()
-    except (OSError, subprocess.SubprocessError) as exc:
-        print(f"FAIL: cannot list tracked *.json files with git: {exc}")
-        return 1
+def check_json(paths):
     if not paths:
         print("FAIL: git tracks no *.json file outside " + ", ".join(TOOL_TREES))
         return 1
@@ -66,11 +61,15 @@ def check_json():
     return failures
 
 
-def check_links(readme="README.md"):
+def check_links(readme):
     failures = 0
     path = os.path.join(ROOT, readme)
-    with open(path, encoding="utf-8") as fh:
-        text = fh.read()
+    try:
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"FAIL: {readme}: {exc}")
+        return 1
     in_fence = False
     for lineno, line in enumerate(text.splitlines(), 1):
         if line.lstrip().startswith("```"):
@@ -82,7 +81,7 @@ def check_links(readme="README.md"):
             if re.match(r"^[a-z][a-z0-9+.-]*:", target) or target.startswith("#"):
                 continue
             file_part = target.split("#", 1)[0]
-            if file_part and not os.path.exists(os.path.join(ROOT, file_part)):
+            if file_part and not os.path.exists(os.path.join(os.path.dirname(path), file_part)):
                 print(f"FAIL: {readme}:{lineno}: broken relative link {target}")
                 failures += 1
     if not failures:
@@ -91,7 +90,14 @@ def check_links(readme="README.md"):
 
 
 def main():
-    failures = check_json() + check_links()
+    try:
+        paths = tracked_paths()
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"FAIL: cannot list tracked files with git: {exc}")
+        return 1
+    failures = check_json([path for path in paths if path.endswith(".json")])
+    for path in sorted({"README.md"} | {p for p in paths if p.endswith(".md")}):
+        failures += check_links(path)
     if failures:
         print(f"{failures} check(s) failed")
         return 1

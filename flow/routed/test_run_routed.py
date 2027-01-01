@@ -22,9 +22,96 @@ SPEC.loader.exec_module(routed)
 VERIFY_SPEC = importlib.util.spec_from_file_location("verify_clocked", HERE / "verify_clocked.py")
 verify = importlib.util.module_from_spec(VERIFY_SPEC)
 VERIFY_SPEC.loader.exec_module(verify)
+FILLED_SPEC = importlib.util.spec_from_file_location("verify_filled", HERE / "verify_filled.py")
+verify_filled = importlib.util.module_from_spec(FILLED_SPEC)
+FILLED_SPEC.loader.exec_module(verify_filled)
 RECORDS = sorted((HERE / "records").iterdir())
+VERIFICATIONS = HERE / "verification"
 BASELINE = HERE / "records/20261228-9e674fe"
 CLOCKED = HERE / "records/20261231-8d1ba95"
+FILLED = HERE / "records/20270101-22e3d6c"
+VERIFIED = VERIFICATIONS / "20270101-22e3d6c"
+
+
+class Fill(unittest.TestCase):
+    """The post-route fill of a routed DEF (decision record 0015)."""
+
+    HEAD = ("VERSION 5.8 ;\nDESIGN t ;\nUNITS DISTANCE MICRONS 1000 ;\nDIEAREA ( 0 0 ) ( 8400 10080 ) ;\n"
+            "ROW ROW_0 S 420 0 N DO 20 BY 1 STEP 420 0 ;\nROW ROW_1 S 420 3360 FS DO 20 BY 1 STEP 420 0 ;\n"
+            "ROW ROW_2 S 420 6720 N DO 20 BY 1 STEP 420 0 ;\n"
+            "TRACKS X 480 DO 17 STEP 480 LAYER Metal2 ;\n")
+    COMPONENTS = ("COMPONENTS 3 ;\n    - a big + PLACED ( 420 0 ) N ;\n    - b small + PLACED ( 4620 0 ) N ;\n"
+                  "    - c small + PLACED ( 1260 3360 ) FS ;\n")
+    TAIL = "END COMPONENTS\nPINS 0 ;\nNETS 1 ;\n    - n ( a A ) ( b Y ) + ROUTED Metal2 ( 0 0 ) ( 100 100 ) ;\nEND NETS\nEND DESIGN\n"
+    WIDTHS = {"big": 1680, "small": 840, "f4": 1680, "f2": 840, "f1": 420}
+    FILLERS = ["f4", "f2", "f1"]
+
+    def test_fills_widest_first_and_leaves_a_row_without_logic_empty(self):
+        text, counts = routed.fill.fill_def(self.HEAD + self.COMPONENTS + self.TAIL, self.WIDTHS, self.FILLERS)
+        added = [line for line in text.splitlines() if "FILLER_" in line]
+        # `a` holds sites 0-3 and `b` sites 10-11 of ROW_0 (origin x = 420): 6 free sites then 8.
+        # `c` holds sites 2-3 of ROW_1; ROW_2 holds no logic cell and stays empty.
+        self.assertEqual(added, [
+            "   - FILLER_ROW_0_4 f4 + PLACED ( 2100 0 ) N ;",
+            "   - FILLER_ROW_0_8 f2 + PLACED ( 3780 0 ) N ;",
+            "   - FILLER_ROW_0_12 f4 + PLACED ( 5460 0 ) N ;",
+            "   - FILLER_ROW_0_16 f4 + PLACED ( 7140 0 ) N ;",
+            "   - FILLER_ROW_1_0 f2 + PLACED ( 420 3360 ) FS ;",
+            "   - FILLER_ROW_1_4 f4 + PLACED ( 2100 3360 ) FS ;",
+            "   - FILLER_ROW_1_8 f4 + PLACED ( 3780 3360 ) FS ;",
+            "   - FILLER_ROW_1_12 f4 + PLACED ( 5460 3360 ) FS ;",
+            "   - FILLER_ROW_1_16 f4 + PLACED ( 7140 3360 ) FS ;",
+        ])
+        self.assertEqual(counts, {
+            "rows": 3, "site_width_um": 0.42, "sites": 60, "logic_instances": 3, "empty_sites": 52,
+            "fill_instances_by_type": {"f4": 7, "f2": 2, "f1": 0}, "fill_sites": 32, "remaining_empty_sites": 20,
+            "rows_without_logic": ["ROW_2"]})
+        self.assertIn("COMPONENTS 12 ;\n    - a big + PLACED ( 420 0 ) N ;\n", text)
+        self.assertTrue(text.startswith(self.HEAD))
+        self.assertTrue(text.endswith("END COMPONENTS\n" + self.TAIL[len("END COMPONENTS\n"):]))
+        # Filling a filled DEF adds nothing: the result is a fixed point.
+        again, again_counts = routed.fill.fill_def(text, self.WIDTHS, self.FILLERS)
+        self.assertEqual((again, again_counts["fill_sites"]), (text, 0))
+
+    def test_rejects_a_def_it_cannot_fill(self):
+        fill = routed.fill.fill_def
+        good = self.HEAD + self.COMPONENTS + self.TAIL
+        with self.assertRaisesRegex(ValueError, "off the site grid"):
+            fill(good.replace("( 4620 0 )", "( 4621 0 )"), self.WIDTHS, self.FILLERS)
+        with self.assertRaisesRegex(ValueError, "outside the LEF"):
+            fill(good.replace("small + PLACED ( 1260", "other + PLACED ( 1260"), self.WIDTHS, self.FILLERS)
+        with self.assertRaisesRegex(ValueError, "overlaps"):
+            fill(good.replace("( 4620 0 )", "( 1260 0 )"), self.WIDTHS, self.FILLERS)
+        with self.assertRaisesRegex(ValueError, "leaves its row"):
+            fill(good.replace("( 4620 0 )", "( 8400 0 )"), self.WIDTHS, self.FILLERS)
+        with self.assertRaisesRegex(ValueError, "not a multiple of the 420 site"):
+            fill(good, {**self.WIDTHS, "small": 1000}, self.FILLERS)
+        with self.assertRaisesRegex(ValueError, "widest first"):
+            fill(good, self.WIDTHS, ["f1", "f2", "f4"])
+        with self.assertRaisesRegex(ValueError, "no filler fits"):
+            fill(good, self.WIDTHS, ["f4"])
+        with self.assertRaisesRegex(ValueError, "header disagrees"):
+            fill(self.HEAD + self.COMPONENTS.replace("COMPONENTS 3", "COMPONENTS 4") + self.TAIL,
+                 self.WIDTHS, self.FILLERS)
+        with self.assertRaisesRegex(ValueError, "not placed"):
+            fill(self.HEAD + "COMPONENTS 1 ;\n    - a big + UNPLACED ;\n" + self.TAIL, self.WIDTHS, self.FILLERS)
+
+    def test_lef_dimensions_must_be_positive_whole_database_units(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lef = Path(tmp) / "fill.lef"
+            for size in ("0 BY 3.36", "0.42 BY 0", "0.4201 BY 3.36", "0.42 BY 3.3601", "1e-4 BY 3.36",
+                         "0.4200000000000000000000000000001 BY 3.36"):
+                with self.subTest(size=size), self.assertRaisesRegex(ValueError, "positive whole database units"):
+                    lef.write_text(f"MACRO f1\n  SIZE {size} ;\nEND f1\n")
+                    routed.fill.lef_sizes(lef)
+
+    def test_site_counts_cannot_be_zero_or_negative(self):
+        for width in (0, -420):
+            with self.subTest(width=width), self.assertRaisesRegex(ValueError, "positive"):
+                routed.fill.sites(width, 420)
+        with self.assertRaisesRegex(ValueError, "positive"):
+            routed.fill.fill_def(self.HEAD.replace("STEP 420", "STEP 0") + self.COMPONENTS + self.TAIL,
+                                 self.WIDTHS, self.FILLERS)
 
 
 class Derivation(unittest.TestCase):
@@ -140,6 +227,74 @@ class CommittedRecords(unittest.TestCase):
         self.assertTrue(RECORDS)
         for record in RECORDS:
             self.assertEqual(routed.check_record(record), [], record.name)
+        self.assertIn(FILLED, RECORDS)
+
+    def test_filled_record_and_its_verification_check(self):
+        summary = routed.load(FILLED / "routed.json")
+        self.assertEqual(summary["report_version"], 4)
+        self.assertEqual(summary["fill_cells"], {"project": ["s5l_fill_1"],
+                                                "pdk_restricted": ["sg13cmos5l_fill_8", "sg13cmos5l_fill_4",
+                                                                   "sg13cmos5l_fill_2", "sg13cmos5l_fill_1"]})
+        for design, legs in summary["runs"].items():
+            for leg, run in legs.items():
+                self.assertEqual(run["status"], "routed")
+                self.assertEqual(run["fill"]["remaining_empty_sites"], 0)
+                self.assertEqual(run["fill"]["empty_sites"], run["fill"]["fill_sites"])
+                self.assertEqual(run["fill"]["rows_without_logic"], [])
+        self.assertEqual(verify_filled.check(FILLED, VERIFIED), None)
+        verified = routed.load(VERIFIED / "verification.json")
+        for design, block in verified["results"]["blocks"].items():
+            self.assertEqual(block["status"], "pass", design)
+            self.assertEqual(block["drc"]["violations"], 0)
+            self.assertEqual(block["wells"]["untied"], 0)
+            for rail in ("VDD", "VSS"):
+                self.assertEqual(block["rails"][rail]["nets"], block["drawn_rails"][rail])
+            unfilled = verified["results"]["unfilled"][design]
+            self.assertGreater(unfilled["drc"]["violations"], 0)
+            self.assertTrue(any(rule.startswith("nwell.") for rule in unfilled["drc"]["by_rule"]))
+            self.assertGreater(unfilled["rails"]["VDD"]["nets"], block["rails"]["VDD"]["nets"])
+        self.assertEqual(verified["controls"]["inverted_output"]["bit"], "flags[0]")
+        short = verified["results"]["controls"]["rail_short"]
+        self.assertEqual(short["unfilled"]["status"], "connected")
+        self.assertEqual(short["filled"]["status"], "failed")
+        self.assertEqual(short["filled"]["opens"], {})
+        self.assertEqual(list(short["filled"]["shorts"].values()), [["VDD", "_00_"]])
+
+    def test_rail_short_must_reach_the_selected_filler_even_after_rehashing(self):
+        record = self.copy(VERIFIED)
+        summary = routed.load(record / "verification.json")
+        short = summary["controls"]["rail_short"]
+        name = "controls/rail-short/pins.json"
+        report = routed.load(record / name)
+        # Keep the same signal-to-supply short, but move the target filler pin to another rail.
+        supply = report["islands_by_net"][short["rail"]]
+        pin = f"{short['filler']}/{short['rail']}"
+        supply[pin] = next(island for island in supply.values() if island != supply[pin])
+        verify_filled.save(record / name, report)
+        summary["artifacts"][name] = routed.sha256(record / name)
+        verify_filled.save(record / "verification.json", summary)
+        with self.assertRaisesRegex(ValueError, "rail-short control"):
+            verify_filled.check(FILLED, record)
+
+    def test_filled_verification_detects_a_changed_artifact(self):
+        record = self.copy(VERIFIED)
+        pins = record / "ctrl/project/pins.json"
+        data = json.loads(pins.read_text())
+        data["islands_by_net"].pop("VDD")
+        pins.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, "changed artifacts"):
+            verify_filled.check(FILLED, record)
+        record = self.copy(VERIFIED)
+        wells = record / "ctrl/project/wells.json"
+        data = json.loads(wells.read_text())
+        data["untied"] = 1
+        wells.write_text(json.dumps(data))
+        summary = routed.load(record / "verification.json")
+        summary["artifacts"]["ctrl/project/wells.json"] = routed.sha256(wells)
+        (record / "verification.json").write_text(json.dumps(summary))
+        # The re-derived block now fails on its well; the saved verdict said it passed.
+        with self.assertRaisesRegex(ValueError, "summary disagrees with saved evidence"):
+            verify_filled.check(FILLED, record)
 
     def test_new_reports_link_the_clocked_placement_diagnosis(self):
         summary = routed.load(BASELINE / "routed.json")
@@ -162,22 +317,43 @@ class CommittedRecords(unittest.TestCase):
         summary["artifacts"][path] = routed.sha256(record / path)
         (record / "routed.json").write_text(json.dumps(summary))
 
-    def test_default_run_keeps_the_clocked_inputs_together(self):
+    def pdk_root(self):
+        """A PDK root holding only the cell LEF the default configuration snapshots."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        relative = routed.load(routed.CONFIG)["legs"]["pdk_restricted"]["cell_lef"]
+        lef = root / "ihp-sg13cmos5l" / relative
+        lef.parent.mkdir(parents=True)
+        shutil.copyfile(FILLED / "inputs" / relative, lef)
+        return root / "ihp-sg13cmos5l"
+
+    def test_default_run_snapshots_the_working_tree_with_the_filler_views(self):
+        pdk = self.pdk_root()
         with tempfile.TemporaryDirectory() as tmp:
             record = Path(tmp) / "new"
-            routed.snapshot_inputs(record, routed.CONFIG)
+            routed.snapshot_inputs(record, routed.CONFIG, pdk)
             inputs = record / "inputs"
             config, synthesis = routed.read_inputs(inputs)
             self.assertEqual(config, routed.load(routed.CONFIG))
             self.assertTrue(config["clocked_comparison"])
-            self.assertEqual(routed.ROOT / config["input_record"], CLOCKED)
-            self.assertEqual(config["synthesis_record"], "flow/benchmark/records/20261229-b320b4f")
+            self.assertNotIn("input_record", config)
+            self.assertEqual(config["synthesis_record"], "flow/benchmark/records/20270101-22e3d6c")
             gds = routed.hashes(inputs / "layout/gds")
             self.assertEqual(len(gds), 39)
-            self.assertEqual(gds, routed.hashes(CLOCKED / "inputs/layout/gds"))
-            self.assertNotEqual(gds, routed.hashes(routed.ROOT / "layout/gds"))
-            expected = {**routed.load(CLOCKED / "routed.json")["inputs"], routed.CONFIG_PATH: routed.sha256(routed.CONFIG)}
-            self.assertEqual(routed.hashes(inputs), expected)
+            self.assertEqual(gds, routed.hashes(routed.ROOT / "layout/gds"))
+            fill = config["fill"]["project"]
+            for key in ("lef", "gds"):
+                self.assertEqual(routed.sha256(inputs / fill[key]), routed.sha256(routed.ROOT / fill[key]))
+            pdk_lef = inputs / config["legs"]["pdk_restricted"]["cell_lef"]
+            self.assertEqual(routed.sha256(pdk_lef), synthesis["pdk"]["cell_lef"]["sha256"])
+            sizes = routed.fill_sizes(inputs, config, synthesis)
+            self.assertEqual({leg: v["fillers"] for leg, v in sizes.items()},
+                             {leg: spec["cells"] for leg, spec in config["fill"].items()})
+            self.assertEqual(sizes["project"]["sizes"]["s5l_fill_1"], (420, 3360))
+            self.assertEqual(sizes["pdk_restricted"]["sizes"]["sg13cmos5l_fill_8"], (3840, 3780))
+            with self.assertRaisesRegex(ValueError, "PDK_ROOT"):
+                routed.snapshot_inputs(Path(tmp) / "other", routed.CONFIG, None)
             project = config["legs"]["project"]
             staged = routed.project_deck(inputs, config, synthesis)
             self.assertEqual(staged.count(b"\n    area : "), 39)
@@ -187,6 +363,35 @@ class CommittedRecords(unittest.TestCase):
             source = (inputs / project["liberty"]).read_bytes()
             self.assertEqual(b"\n".join(line for line in staged.split(b"\n") if not line.startswith(b"    area : ")),
                              source)
+
+    def test_pdk_fill_rejects_logic_even_if_excluded_from_mapping(self):
+        for master, error in (("sg13cmos5l_inv_1", "eligible for mapping"),
+                              ("sg13cmos5l_inv_8", "CORE SPACER"),
+                              ("sg13cmos5l_decap_4", "PDK filler")):
+            with self.subTest(master=master):
+                record = self.copy(FILLED)
+                inputs = record / "inputs"
+                config = routed.load(inputs / routed.CONFIG_PATH)
+                config["fill"]["pdk_restricted"]["cells"].insert(2, master)
+                (inputs / routed.CONFIG_PATH).write_text(json.dumps(config))
+                with self.assertRaisesRegex(ValueError, error):
+                    routed.read_inputs(inputs)
+                self.assertIn(error, "\n".join(routed.check_record(record)))
+
+    def test_fill_masters_must_be_supply_only_spacers_on_both_legs(self):
+        for leg in routed.LEGS:
+            for old, new in (("CLASS CORE SPACER", "CLASS CORE"), ("USE POWER", "USE SIGNAL")):
+                with self.subTest(leg=leg, change=new):
+                    inputs = self.copy(FILLED) / "inputs"
+                    config, synthesis = routed.read_inputs(inputs)
+                    spec = config["fill"][leg]
+                    lef = inputs / spec.get("lef", config["legs"][leg]["cell_lef"])
+                    before, macro = lef.read_text().split("MACRO " + spec["cells"][0], 1)
+                    lef.write_text(before + "MACRO " + spec["cells"][0] + macro.replace(old, new, 1))
+                    if leg == "pdk_restricted":
+                        synthesis["pdk"]["cell_lef"]["sha256"] = routed.sha256(lef)
+                    with self.assertRaisesRegex(ValueError, "CORE SPACER"):
+                        routed.fill_sizes(inputs, config, synthesis)
 
     def test_replay_stages_the_complete_pre_redraw_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -440,9 +645,7 @@ class CommittedRecords(unittest.TestCase):
         self.assertEqual(run["cells_outside_allowed_set"], sorted(run["instance_counts_by_type"]))
 
 
-class ClockedVerification(unittest.TestCase):
-    source = HERE / "verification/20270101-eb9ff9d"
-
+class VerificationEvidence(unittest.TestCase):
     def copy_record(self):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
@@ -465,6 +668,60 @@ class ClockedVerification(unittest.TestCase):
         change(report)
         path.write_bytes(gzip.compress(json.dumps(report).encode()))
         self.rehash(record, name)
+
+
+class FilledVerification(VerificationEvidence):
+    source = VERIFIED
+
+    def test_drifted_inputs_fail_before_proof_and_in_offline_check(self):
+        sources = verify_filled.Sources(FILLED)
+        for name in (verify_filled.TECH, "ctrl/project/cells_func.v", "ctrl/pdk_restricted/cells_func.v"):
+            with self.subTest(name=name):
+                record = self.copy_record()
+                root = record.parent / "repo"
+                route = root / FILLED.relative_to(routed.ROOT)
+                synth = root / sources.config["synthesis_record"]
+                spice = root / verify_filled.SPICE.relative_to(routed.ROOT)
+                for path in (route, synth, spice, root / "flow/benchmark/designs"):
+                    shutil.copytree(routed.ROOT / path.relative_to(root), path)
+                path = (record / "inputs" if name == verify_filled.TECH else synth) / name
+                path.write_bytes(path.read_bytes() + b"\n")
+                if name == verify_filled.TECH:
+                    self.rehash(record, f"inputs/{name}")
+                with (patch.object(verify_filled, "ROOT", root), patch.object(verify_filled, "SPICE", spice),
+                      patch.object(verify_filled.toolchain_pin, "check"),
+                      patch.object(verify_filled.vc, "tool_versions", side_effect=AssertionError("started tools"))):
+                    with self.assertRaisesRegex(ValueError, f"input digest differs: .*{name}"):
+                        verify_filled.build(root / "fresh", route, record / "inputs")
+                    with self.assertRaisesRegex(ValueError, f"input digest differs: .*{name}"):
+                        verify_filled.check(route, record)
+
+    def test_rehashed_lvs_report_must_compare_the_proved_verilog_and_block(self):
+        for field in ("reference_sha256", "layout_sha256"):
+            with self.subTest(field=field):
+                record = self.copy_record()
+                self.edit_report(record, "ctrl/project/lvs.json.gz",
+                                 lambda report: report["environment"].update({field: "0" * 64}))
+                with self.assertRaisesRegex(ValueError, "ctrl: LVS compared different inputs"):
+                    verify_filled.check(FILLED, record)
+
+    def test_empty_end_row_does_not_draw_an_extra_rail(self):
+        sources = verify_filled.Sources(FILLED)
+        filled = sources.filled_def("ctrl").read_text()
+        extra = "ROW ROW_12 S5LCore 2100 43680 N DO 101 BY 1 STEP 420 0 ;\n"
+        extended = filled.replace("TRACKS X", extra + "TRACKS X", 1)
+        self.assertIn(extra, extended)
+        rails = sources.rails(extended)
+        self.assertEqual(rails, {"VDD": 6, "VSS": 7})
+        summary = routed.load(VERIFIED / "verification.json")
+        masters, nets = sources.physical("ctrl", extended)
+        block = verify_filled.physical_result(VERIFIED / "ctrl/project", "ctrl", summary["tools"], masters, nets,
+                                              sources.run_file("ctrl", "project", "v"), sources.fillers, rails)
+        self.assertEqual(block, summary["results"]["blocks"]["ctrl"])
+
+
+class ClockedVerification(VerificationEvidence):
+    source = HERE / "verification/20270101-eb9ff9d"
 
     def test_committed_verification_checks_without_eda_tools(self):
         subprocess.run([sys.executable, "-I", str(HERE / "verify_clocked.py"),

@@ -1,0 +1,412 @@
+$ openroad -no_init -exit sta.tcl
+
+OpenROAD 26Q3-1510-g6cb3f2b704 
+Features included (+) or not (-): +GPU +GUI +Python
+This program is licensed under the BSD-3 license. See the LICENSE file for details.
+Components of this program may be licensed under more restrictive licenses which must be honored.
+[INFO ODB-0227] LEF file: 0_sg13cmos5l_tech.lef, created 15 layers, 52 vias
+[INFO ODB-0227] LEF file: 1_sg13cmos5l-stdcells.lef, created 39 library cells
+[WARNING ORD-2056] The following 1 liberty cell(s) do not have LEF masters and will be marked as dont-use:
+  s5l_mux4_1
+{"checks": [
+{
+  "type": "output_delay",
+  "path_group": "clk",
+  "path_type": "max",
+  "startpoint": "b[0]",
+  "endpoint": "cout",
+  "source_clock": "clk",
+  "source_clock_edge": "rise",
+  "source_path": [
+    {
+      "instance": "",
+      "cell": "add16",
+      "verilog_src": "",
+      "pin": "b[0]",
+      "arrival": 2.000e-09,
+      "capacitance": 1.205e-14,
+      "slew": 9.660e-11
+    },
+    {
+      "instance": "_124_",
+      "cell": "s5l_nor2_1",
+      "verilog_src": "",
+      "pin": "_124_/B",
+      "net": "b[0]",
+      "arrival": 2.000e-09,
+      "slew": 9.660e-11
+    },
+    {
+      "instance": "_124_",
+      "cell": "s5l_nor2_1",
+      "verilog_src": "",
+      "pin": "_124_/Y",
+      "net": "_075_",
+      "arrival": 2.071e-09,
+      "capacitance": 5.072e-15,
+      "slew": 3.994e-11
+    },
+    {
+      "instance": "_127_",
+      "cell": "s5l_o21ai_1",
+      "verilog_src": "",
+      "pin": "_127_/A2",
+      "net": "_075_",
+      "arrival": 2.071e-09,
+      "slew": 3.994e-11
+    },
+    {
+      "instance": "_127_",
+      "cell": "s5l_o21ai_1",
+      "verilog_src": "",
+      "pin": "_127_/Y",
+      "net": "_078_",
+      "arrival": 2.149e-09,
+      "capacitance": 1.235e-14,
+      "slew": 7.735e-11
+    },
+    {
+      "instance": "_130_",
+      "cell": "s5l_a21o_1",
+      "verilog_src": "",
+      "pin": "_130_/A1",
+      "net": "_078_",
+      "arrival": 2.149e-09,
+      "slew": 7.735e-11
+    },
+    {
+      "instance": "_130_",
+      "cell": "s5l_a21o_1",
+      "verilog_src": "",
+      "pin": "_130_/X",
+      "net": "_081_",
+      "arrival": 2.254e-09,
+      "capacitance": 1.236e-14,
+      "slew": 6.002e-11
+    },
+    {
+      "instance": "_133_",
+      "cell": "s5l_a21oi_1",
+      "verilog_src": "",
+      "pin": "_133_/A1",
+      "net": "_081_",
+      "arrival": 2.254e-09,
+      "slew": 6.002e-11
+    },
+    {
+      "instance": "_133_",
+      "cell": "s5l_a21oi_1",
+      "verilog_src": "",
+      "pin": "_133_/Y",
+      "net": "_000_",
+      "arrival": 2.316e-09,
+      "capacitance": 1.206e-14,
+      "slew": 6.216e-11
+    },
+    {
+      "instance": "_136_",
+      "cell": "s5l_o21ai_1",
+      "verilog_src": "",
+      "pin": "_136_/A1",
+      "net": "_000_",
+      "arrival": 2.316e-09,
+      "slew": 6.216e-11
+    },
+    {
+      "instance": "_136_",
+      "cell": "s5l_o21ai_1",
+      "verilog_src": "",
+      "pin": "_136_/Y",
+      "net": "_003_",
+      "arrival": 2.395e-09,
+      "capacitance": 1.236e-14,
+      "slew": 7.726e-11
+    },
+    {
+      "instance": "_139_",
+      "cell": "s5l_a21oi_1",
+      "verilog_src": "",
+      "pin": "_139_/A1",
+      "net": "_003_",
+      "arrival": 2.395e-09,
+      "slew": 7.726e-11
+    },
+    {
+      "instance": "_139_",
+      "cell": "s5l_a21oi_1",
+      "verilog_src": "",
+      "pin": "_139_/Y",
+      "net": "_006_",
+      "arrival": 2.463e-09,
+      "capacitance": 1.206e-14,
+      "slew": 6.216e-11
+    },
+    {
+      "instance": "_142_",
+      "cell": "s5l_o21ai_1",
+      "verilog_src": "",
+      "pin": "_142_/A1",
+      "net": "_006_",
+      "arrival": 2.463e-09,
+      "slew": 6.216e-11
+    },
+    {
+      "instance": "_142_",
+      "cell": "s5l_o21ai_1",
+      "verilog_src": "",
+      "pin": "_142_/Y",
+      "net": "_009_",
+      "arrival": 2.565e-09,
+      "capacitance": 1.985e-14,
+      "slew": 1.067e-10
+    },
+    {
+      "instance": "_144_",
+      "cell": "s5l_a221oi_1",
+      "verilog_src": "",
+      "pin": "_144_/B2",
+      "net": "_009_",
+      "arrival": 2.565e-09,
+      "slew": 1.067e-10
+    },
+    {
+      "instance": "_144_",
+      "cell": "s5l_a221oi_1",
+      "verilog_src": "",
+      "pin": "_144_/Y",
+      "net": "_011_",
+      "arrival": 2.677e-09,
+      "capacitance": 1.051e-14,
+      "slew": 8.918e-11
+    },
+    {
+      "instance": "_145_",
+      "cell": "s5l_nor3_1",
+      "verilog_src": "",
+      "pin": "_145_/C",
+      "net": "_011_",
+      "arrival": 2.677e-09,
+      "slew": 8.918e-11
+    },
+    {
+      "instance": "_145_",
+      "cell": "s5l_nor3_1",
+      "verilog_src": "",
+      "pin": "_145_/Y",
+      "net": "_012_",
+      "arrival": 2.787e-09,
+      "capacitance": 1.449e-14,
+      "slew": 8.368e-11
+    },
+    {
+      "instance": "_148_",
+      "cell": "s5l_o21ai_1",
+      "verilog_src": "",
+      "pin": "_148_/A2",
+      "net": "_012_",
+      "arrival": 2.787e-09,
+      "slew": 8.368e-11
+    },
+    {
+      "instance": "_148_",
+      "cell": "s5l_o21ai_1",
+      "verilog_src": "",
+      "pin": "_148_/Y",
+      "net": "_015_",
+      "arrival": 2.867e-09,
+      "capacitance": 1.289e-14,
+      "slew": 5.941e-11
+    },
+    {
+      "instance": "_149_",
+      "cell": "s5l_a21o_1",
+      "verilog_src": "",
+      "pin": "_149_/A2",
+      "net": "_015_",
+      "arrival": 2.867e-09,
+      "slew": 5.941e-11
+    },
+    {
+      "instance": "_149_",
+      "cell": "s5l_a21o_1",
+      "verilog_src": "",
+      "pin": "_149_/X",
+      "net": "_016_",
+      "arrival": 2.982e-09,
+      "capacitance": 1.201e-14,
+      "slew": 4.746e-11
+    },
+    {
+      "instance": "_151_",
+      "cell": "s5l_nand3_1",
+      "verilog_src": "",
+      "pin": "_151_/C",
+      "net": "_016_",
+      "arrival": 2.982e-09,
+      "slew": 4.746e-11
+    },
+    {
+      "instance": "_151_",
+      "cell": "s5l_nand3_1",
+      "verilog_src": "",
+      "pin": "_151_/Y",
+      "net": "_018_",
+      "arrival": 3.084e-09,
+      "capacitance": 1.484e-14,
+      "slew": 9.679e-11
+    },
+    {
+      "instance": "_153_",
+      "cell": "s5l_nand3_1",
+      "verilog_src": "",
+      "pin": "_153_/C",
+      "net": "_018_",
+      "arrival": 3.084e-09,
+      "slew": 9.679e-11
+    },
+    {
+      "instance": "_153_",
+      "cell": "s5l_nand3_1",
+      "verilog_src": "",
+      "pin": "_153_/Y",
+      "net": "_020_",
+      "arrival": 3.159e-09,
+      "capacitance": 8.279e-15,
+      "slew": 3.993e-11
+    },
+    {
+      "instance": "_155_",
+      "cell": "s5l_nand3_1",
+      "verilog_src": "",
+      "pin": "_155_/C",
+      "net": "_020_",
+      "arrival": 3.159e-09,
+      "slew": 3.993e-11
+    },
+    {
+      "instance": "_155_",
+      "cell": "s5l_nand3_1",
+      "verilog_src": "",
+      "pin": "_155_/Y",
+      "net": "_022_",
+      "arrival": 3.243e-09,
+      "capacitance": 9.677e-15,
+      "slew": 7.583e-11
+    },
+    {
+      "instance": "_157_",
+      "cell": "s5l_and4_1",
+      "verilog_src": "",
+      "pin": "_157_/D",
+      "net": "_022_",
+      "arrival": 3.243e-09,
+      "slew": 7.583e-11
+    },
+    {
+      "instance": "_157_",
+      "cell": "s5l_and4_1",
+      "verilog_src": "",
+      "pin": "_157_/X",
+      "net": "_024_",
+      "arrival": 3.360e-09,
+      "capacitance": 8.327e-15,
+      "slew": 4.527e-11
+    },
+    {
+      "instance": "_158_",
+      "cell": "s5l_a21oi_1",
+      "verilog_src": "",
+      "pin": "_158_/B1",
+      "net": "_024_",
+      "arrival": 3.360e-09,
+      "slew": 4.527e-11
+    },
+    {
+      "instance": "_158_",
+      "cell": "s5l_a21oi_1",
+      "verilog_src": "",
+      "pin": "_158_/Y",
+      "net": "_025_",
+      "arrival": 3.437e-09,
+      "capacitance": 1.205e-14,
+      "slew": 6.292e-11
+    },
+    {
+      "instance": "_159_",
+      "cell": "s5l_a21oi_1",
+      "verilog_src": "",
+      "pin": "_159_/A2",
+      "net": "_025_",
+      "arrival": 3.437e-09,
+      "slew": 6.292e-11
+    },
+    {
+      "instance": "_159_",
+      "cell": "s5l_a21oi_1",
+      "verilog_src": "",
+      "pin": "_159_/Y",
+      "net": "cout",
+      "arrival": 3.558e-09,
+      "capacitance": 2.340e-14,
+      "slew": 1.220e-10
+    },
+    {
+      "instance": "",
+      "cell": "add16",
+      "verilog_src": "",
+      "pin": "cout",
+      "arrival": 3.558e-09,
+      "slew": 1.220e-10
+    }
+  ],
+  "target_clock": "clk",
+  "target_clock_edge": "rise",
+  "data_arrival_time": 3.558e-09,
+  "crpr": 0.000e+00,
+  "margin": 2.000e-09,
+  "required_time": 8.000e-09,
+  "slack": 4.442e-09
+}
+]
+}
+input         319
+unannotated    50
+===POWER===
+{
+  "Sequential": {
+    "internal": 0.000000000e+00,
+    "switching": 0.000000000e+00,
+    "leakage": 0.000000000e+00,
+    "total": 0.000000000e+00
+  },
+  "Combinational": {
+    "internal": 2.578146996e-05,
+    "switching": 3.543632556e-05,
+    "leakage": 1.896241386e-08,
+    "total": 6.123675848e-05
+  },
+  "Clock": {
+    "internal": 0.000000000e+00,
+    "switching": 0.000000000e+00,
+    "leakage": 0.000000000e+00,
+    "total": 0.000000000e+00
+  },
+  "Macro": {
+    "internal": 0.000000000e+00,
+    "switching": 0.000000000e+00,
+    "leakage": 0.000000000e+00,
+    "total": 0.000000000e+00
+  },
+  "Pad": {
+    "internal": 0.000000000e+00,
+    "switching": 0.000000000e+00,
+    "leakage": 0.000000000e+00,
+    "total": 0.000000000e+00
+  },
+  "Total": {
+    "internal": 2.578146996e-05,
+    "switching": 3.543632556e-05,
+    "leakage": 1.896241386e-08,
+    "total": 6.123675848e-05
+  }
+}

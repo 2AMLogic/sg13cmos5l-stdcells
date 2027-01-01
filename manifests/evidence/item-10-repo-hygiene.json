@@ -34,7 +34,7 @@
         "role": "hygiene",
         "path": "README.md",
         "passed": true,
-        "content_hash": "sha256:5c0f33e0c59c5aec8c3fb57044a6d4f804a616f5fc4c625bb92ba8323619a03e"
+        "content_hash": "sha256:97e37d53333dd8bddbc24c4b420aa6be4543c2da1d7d6d741f6bddda88e8ce30"
       },
       {
         "check": "present",
@@ -55,7 +55,7 @@
         "role": "hygiene",
         "path": "scripts/check_design_rtl.sh",
         "passed": true,
-        "content_hash": "sha256:45a77cc19354392f6930bcd8773ade6d2a9f492ecdb01132c1aa71ed61096891"
+        "content_hash": "sha256:715b05913da06b0022bf024b37dfcdf3b20370dc95bbd16bef8c11776507b211"
       },
       {
         "check": "present",
@@ -69,7 +69,7 @@
         "role": "hygiene",
         "path": "scripts/check_json.py",
         "passed": true,
-        "content_hash": "sha256:cc01fd71d1aa0de3fae7f3a0d7d50ad687f4cf15f012eecf9efb2680439b2ff2"
+        "content_hash": "sha256:9380439594ee08ecf1a8c5ccd5ff6a5f89fe3a4919db88621a41583f29448aca"
       },
       {
         "check": "present",

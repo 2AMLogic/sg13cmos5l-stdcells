@@ -1,0 +1,45 @@
+{
+  "engine": "klayout",
+  "layout": {
+    "abstract_cells": [
+      "s5l_*"
+    ],
+    "deck": "sg13cmos5l",
+    "file": "block.gds",
+    "label_layers": {
+      "metal0": [
+        8,
+        25
+      ],
+      "metal1": [
+        10,
+        25
+      ],
+      "metal2": [
+        30,
+        25
+      ],
+      "metal3": [
+        50,
+        25
+      ],
+      "metal4": [
+        126,
+        25
+      ]
+    },
+    "top": "mult8x8"
+  },
+  "options": {
+    "anchor_top_level_pins": true,
+    "strict_top_level_pin_count": true
+  },
+  "reference": {
+    "form": "gate-level-verilog",
+    "netlist": "as_routed.v",
+    "pin_order_files": [
+      "pin_order.spice"
+    ]
+  },
+  "schema": "klt.lvs.request/1"
+}

@@ -1,0 +1,52 @@
+log INPUT cells_func.v 37db1cb72a32a614c64bb1b7a3605127171441ec5c97dead8aa84e7eae3137d9
+log INPUT as_routed.v 47d967a325e41a61adfa84b93e3a4ddf5799f73deefe24bd77c38c604d0f64e0
+log INPUT add16_rtl.v 4d16d1cc65d9de97085ef3372aa6668ca26e398aea42cd03e42b836e52350525
+read_verilog cells_func.v
+read_verilog as_routed.v
+hierarchy -top add16
+flatten
+proc
+opt_clean
+rename add16 gate
+read_verilog add16_rtl.v
+proc
+techmap
+opt_clean
+rename add16 gold
+portlist gold
+miter -equiv -flatten -make_outputs gold gate miter
+select -list miter/o:*
+log === PROOF sum[0] ===
+sat -prove gold_sum[0] gate_sum[0] -show-ports miter
+log === PROOF sum[1] ===
+sat -prove gold_sum[1] gate_sum[1] -show-ports miter
+log === PROOF sum[2] ===
+sat -prove gold_sum[2] gate_sum[2] -show-ports miter
+log === PROOF sum[3] ===
+sat -prove gold_sum[3] gate_sum[3] -show-ports miter
+log === PROOF sum[4] ===
+sat -prove gold_sum[4] gate_sum[4] -show-ports miter
+log === PROOF sum[5] ===
+sat -prove gold_sum[5] gate_sum[5] -show-ports miter
+log === PROOF sum[6] ===
+sat -prove gold_sum[6] gate_sum[6] -show-ports miter
+log === PROOF sum[7] ===
+sat -prove gold_sum[7] gate_sum[7] -show-ports miter
+log === PROOF sum[8] ===
+sat -prove gold_sum[8] gate_sum[8] -show-ports miter
+log === PROOF sum[9] ===
+sat -prove gold_sum[9] gate_sum[9] -show-ports miter
+log === PROOF sum[10] ===
+sat -prove gold_sum[10] gate_sum[10] -show-ports miter
+log === PROOF sum[11] ===
+sat -prove gold_sum[11] gate_sum[11] -show-ports miter
+log === PROOF sum[12] ===
+sat -prove gold_sum[12] gate_sum[12] -show-ports miter
+log === PROOF sum[13] ===
+sat -prove gold_sum[13] gate_sum[13] -show-ports miter
+log === PROOF sum[14] ===
+sat -prove gold_sum[14] gate_sum[14] -show-ports miter
+log === PROOF sum[15] ===
+sat -prove gold_sum[15] gate_sum[15] -show-ports miter
+log === PROOF cout ===
+sat -prove gold_cout gate_cout -show-ports miter

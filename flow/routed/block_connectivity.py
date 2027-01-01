@@ -2,6 +2,7 @@
 
 import re
 from collections import defaultdict
+from pathlib import Path
 
 SUPPLIES = ("VDD", "VSS")
 ROW_HEIGHT = 3360
@@ -55,20 +56,32 @@ def logical_terminals(verilog, top):
     return masters, {net: sorted(pins) for net, pins in sorted(nets.items())}
 
 
-def assemble(def_file, top, tech, layer_map, lef, masters_dir, destination):
-    """Read actual DEF routes and LEF vias, replacing each placed abstract with its GDS."""
+def assemble(def_file, top, tech, layer_map, lefs, masters_dirs, destination):
+    """Read actual DEF routes and LEF vias, replacing each placed abstract with its GDS.
+
+    `lefs` and `masters_dirs` each name one file or directory, or several: a
+    filled DEF names the logic cells and the filler, whose macros and streams
+    are kept apart.
+    """
     from census_row import write_gds
     from klayout import db
     from klayout_tools.place_and_route_gds_merge import read_routed_def
 
-    layout, _ = read_routed_def(str(def_file), [str(tech), str(lef)], str(layer_map), 1000,
+    lefs = [lefs] if isinstance(lefs, (str, Path)) else list(lefs)
+    masters_dirs = [masters_dirs] if isinstance(masters_dirs, (str, Path)) else list(masters_dirs)
+    layout, _ = read_routed_def(str(def_file), [str(tech), *map(str, lefs)], str(layer_map), 1000,
                                 read_lef_with_def=False)
     block = layout.cell(top)
     for name in sorted({inst.cell.name for inst in block.each_inst()}):
         if name.startswith("VIA_"):
             continue
         source = db.Layout()
-        source.read(str(masters_dir / f"{name}.gds"))
+        for directory in masters_dirs:
+            if (directory / f"{name}.gds").is_file():
+                source.read(str(directory / f"{name}.gds"))
+                break
+        else:
+            raise ValueError(f"{name}: no stream under {list(map(str, masters_dirs))}")
         if source.dbu != layout.dbu or source.top_cell().name != name:
             raise ValueError(f"{name}: cell stream or database unit differs from DEF")
         master = layout.cell(name)

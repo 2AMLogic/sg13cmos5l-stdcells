@@ -344,7 +344,11 @@ def drc_result(drc, top):
             "rules_checked": len(checked), "rules_inapplicable": len(inapplicable)}
 
 
-def physical_result(out, top, versions, masters, nets):
+def block_reports(out, top, versions, masters, nets, reference, fillers=()):
+    """Check DRC and LVS against the block stream and the Verilog used for SAT.
+
+    Physical fillers count as placed masters but have no SPICE pin order.
+    """
     layout_sha = sha256(out / "block.gds")
     drc, lvs = (klt_result(out, command, top, versions) for command in ("drc", "lvs"))
     require(drc["provenance"]["deck"] == lvs["provenance"]["deck"], f"{top}: DRC/LVS deck identity differs")
@@ -354,10 +358,11 @@ def physical_result(out, top, versions, masters, nets):
             and lvs["abstract_cells"] == req["layout"]["abstract_cells"] and lvs["label_layers"] == block.LABELS
             and all(lvs["options"][k] == v for k, v in req["options"].items()), f"{top}: LVS settings differ")
     require(lvs["environment"]["layout_sha256"] == layout_sha and
-            lvs["environment"]["reference_sha256"] == sha256(routed_file(top, "project", "v")),
+            lvs["environment"]["reference_sha256"] == sha256(reference),
             f"{top}: LVS compared different inputs")
+    logic = {k: v for k, v in masters.items() if v not in fillers}
     pin_order, = lvs["provenance"]["pin_order_sources"]
-    require(pin_order["sha256"] == hashlib.sha256(library_interfaces(masters).encode()).hexdigest(),
+    require(pin_order["sha256"] == hashlib.sha256(library_interfaces(logic).encode()).hexdigest(),
             f"{top}: LVS cell interfaces differ")
     errors = sum(m["severity"] == "error" for m in lvs["mismatches"])
     require(not lvs["mismatches_omitted"] and errors == lvs["error_count"] and
@@ -380,13 +385,17 @@ def physical_result(out, top, versions, masters, nets):
                 {c["cell"]: c["instance_count"] for c in lvs["abstracted_cells"]} == Counter(masters.values()),
                 f"{top}: LVS match lacks named ports or placed masters")
 
-    return {"block_gds_sha256": layout_sha, "instances": len(masters),
-            "pin_connectivity": pin_result(out, nets),
+    return {"block_gds_sha256": layout_sha,
             "lvs": {"status": lvs["status"], "anchored_ports": anchors["anchored_pin_count"],
                     "expected_ports": ports, "power_status": power["status"],
                     "power_findings": [{"rule": f["rule"], "pin": f["pin"], "nets": len(f.get("nets", []))}
                                        for f in power["findings"]]},
             "drc": drc_result(drc, top)}
+
+
+def physical_result(out, top, versions, masters, nets):
+    reports = block_reports(out, top, versions, masters, nets, routed_file(top, "project", "v"))
+    return {**reports, "instances": len(masters), "pin_connectivity": pin_result(out, nets)}
 
 
 def pin_result(out, nets):

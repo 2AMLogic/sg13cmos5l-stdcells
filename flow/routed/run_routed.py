@@ -30,6 +30,9 @@ import tempfile
 from decimal import Decimal
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fill  # noqa: E402  the post-route fill step (decision record 0015)
+
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = "flow/routed/config.json"
 CONFIG = ROOT / CONFIG_PATH
@@ -37,6 +40,7 @@ LEGS = ("project", "pdk_restricted")
 STAGES = ("floorplan", "place", "cts", "route")
 STAGED_LIBERTY = "staged/project.lib"
 PROJECT_GDS = Path("layout/gds")
+FILLED_DEF = "{}_filled.def"
 
 
 def sha256(path: Path) -> str:
@@ -48,29 +52,9 @@ def load(path: Path) -> dict:
 
 
 def lef_areas(lef: Path) -> dict:
-    """Read the single SIZE of each project MACRO (the SITE also has a SIZE)."""
-    areas = {}
-    name = None
-    length = r"(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
-    for line in lef.read_text().splitlines():
-        words = line.partition("#")[0].strip().split()
-        if words[:1] == ["MACRO"]:
-            if name or len(words) != 2 or words[1] in areas:
-                raise ValueError(f"{lef}: invalid or duplicate MACRO {words}")
-            name, area = words[1], None
-        elif name and words[:1] == ["SIZE"]:
-            size = re.fullmatch(rf"SIZE\s+(\+?{length})\s+BY\s+(\+?{length})\s*;", " ".join(words))
-            if not size or area is not None:
-                raise ValueError(f"{lef}: invalid or duplicate SIZE for {name}")
-            area = Decimal(size[1]) * Decimal(size[2])
-        elif name and words == ["END", name]:
-            if not area:
-                raise ValueError(f"{lef}: missing or zero SIZE for {name}")
-            areas[name] = format(area.normalize(), "f")
-            name = None
-    if name:
-        raise ValueError(f"{lef}: unterminated MACRO {name}")
-    return areas
+    """Project macro areas in square microns, from the same dimensions used for fill."""
+    return {name: format(Decimal(w * h).scaleb(-6).normalize(), "f")
+            for name, (w, h) in fill.lef_sizes(lef).items()}
 
 
 def liberty_with_areas(liberty: Path, lef: Path, eligible: set) -> bytes:
@@ -240,7 +224,20 @@ def derive_timing(run_dir: Path, design: str, constraints: dict) -> dict:
         return {"delay_ns": None, "delay_missing": f"STA: {error}\n{sta.rstrip()}"}
 
 
-def derive_run(run_dir: Path, design: str, allowed: list, areas: dict, constraints: dict) -> dict:
+def derive_fill(run_dir: Path, design: str, sizes: dict, fillers: list) -> dict:
+    """The committed filled DEF must be the deterministic fill of the routed one."""
+    routed = (run_dir / f"{design}.def").read_text()
+    text, counts = fill.fill_def(routed, {name: w for name, (w, _) in sizes.items()}, fillers)
+    saved = run_dir / FILLED_DEF.format(design)
+    if not saved.is_file() or saved.read_text() != text:
+        raise ValueError(f"{run_dir.name}: {saved.name} is missing or differs from the fill of the routed DEF")
+    area = sum(counts["fill_instances_by_type"][f] * sizes[f][0] * sizes[f][1] for f in fillers)
+    counts["fill_area_um2"] = round(area / 1e6, 4)
+    return counts
+
+
+def derive_run(run_dir: Path, design: str, allowed: list, areas: dict, constraints: dict, sizes: dict = None,
+               fillers: list = None) -> dict:
     """Every figure of one routed run, from its saved files. Missing stays missing."""
     response = load(run_dir / "response.json")
     if "error" in response:
@@ -277,6 +274,8 @@ def derive_run(run_dir: Path, design: str, allowed: list, areas: dict, constrain
         "uses_topmetal1": topmetal,
     }
     result.update(derive_timing(run_dir, design, constraints))
+    if fillers:
+        result["fill"] = derive_fill(run_dir, design, sizes, fillers)
     return result
 
 
@@ -382,7 +381,43 @@ def read_inputs(inputs: Path) -> tuple:
         raise ValueError(f"{gds_dir}: GDS streams differ from project LEF "
                          f"(missing: {sorted(expected_gds - actual_gds)}, "
                          f"unexpected: {sorted(actual_gds - expected_gds)})")
+    fill_sizes(inputs, config, synthesis)
     return config, synthesis
+
+
+def fill_sizes(inputs: Path, config: dict, synthesis: dict) -> dict:
+    """LEF sizes of every macro each leg's DEF may name, and its filler masters widest first.
+
+    A configuration without `fill` describes the records that predate decision
+    record 0015; they carry no filled DEF and this returns an empty mapping.
+    """
+    if "fill" not in config:
+        return {}
+    sizes = {}
+    for leg in LEGS:
+        spec = config["fill"][leg]
+        fillers = spec["cells"]
+        if not fillers or len(set(fillers)) != len(fillers):
+            raise ValueError(f"config.json: fill.{leg}.cells must name distinct fillers")
+        eligible = {cell for design in config["designs"]
+                    for cell in synthesis["designs"][design]["legs"][leg]["eligible_cells"]}
+        overlap = eligible.intersection(fillers)
+        if overlap:
+            raise ValueError(f"config.json: {leg} fillers eligible for mapping: {sorted(overlap)}")
+        cell_lef = inputs / config["legs"][leg]["cell_lef"]
+        if leg == "project":
+            if spec["gds"] != f"layout/fill/{fillers[0]}.gds" or not (inputs / spec["gds"]).is_file():
+                raise ValueError(f"{spec['gds']}: the filler stream must be layout/fill/<first filler>.gds")
+            macros = fill.lef_sizes(cell_lef, inputs / spec["lef"], fillers=fillers)
+        else:
+            if sha256(cell_lef) != synthesis["pdk"]["cell_lef"]["sha256"]:
+                raise ValueError(f"{cell_lef}: differs from the synthesis record")
+            macros = fill.lef_sizes(cell_lef, fillers=fillers)
+            # The PDK also classifies decoupling capacitors as CORE SPACER.
+            if any(not name.startswith("sg13cmos5l_fill_") for name in fillers):
+                raise ValueError("config.json: PDK fillers must be sg13cmos5l_fill_* cells")
+        sizes[leg] = {"sizes": macros, "fillers": fillers}
+    return sizes
 
 
 def derive(record: Path) -> dict:
@@ -398,6 +433,7 @@ def derive(record: Path) -> dict:
         project_sha = sha256(staged_lib)
     allowed, areas, synthesis_ratios = {}, {}, {}
     runs, attempts, probe = {}, {}, {}
+    fillers = fill_sizes(inputs, config, synthesis)
     for design in config["designs"]:
         mapped = synthesis["designs"][design]
         synthesis_ratios[design] = mapped["ratios"]["project/pdk_restricted"]
@@ -417,7 +453,9 @@ def derive(record: Path) -> dict:
                 clock_request = request(config, design, leg, source["excluded_cells"], True)
                 validate_request(attempt, clock_request, source, deck_sha)
                 attempts.setdefault(design, {})[leg] = derive_attempt(attempt)
-            runs[design][leg] = derive_run(base, design, allowed[design][leg], areas[leg], config["constraints"])
+            fill_leg = (fillers[leg]["sizes"], fillers[leg]["fillers"]) if leg in fillers else (None, None)
+            runs[design][leg] = derive_run(base, design, allowed[design][leg], areas[leg], config["constraints"],
+                                           *fill_leg)
             files = Path("$SCRATCH/ihp-sg13cmos5l/files")
             work = Path("$SCRATCH") / f"{design}-{leg}"
             if clocked and runs[design][leg]["status"] == "routed":
@@ -443,6 +481,7 @@ def derive(record: Path) -> dict:
         "post_route_spef_probe": probe,
         "runs": runs,
         **({"clocked_attempts": attempts} if attempts else {}),
+        **({"fill_cells": {leg: f["fillers"] for leg, f in fillers.items()}} if fillers else {}),
         "ratios": ratios(runs, synthesis_ratios),
     }
 
@@ -521,9 +560,51 @@ def clocked_placement_notes(b: dict) -> list:
     ]
     if b["inputs"][project["cell_lef"]] == "eea21acaa91c882cd0312432c71c0705260aec2d0f5a2ee653173ea951269304":
         lines.append("- The redrawn LEF supplies 39 cell footprints. MUX4 has no macro and is excluded.")
+    if b["inputs"][project["cell_lef"]] == "56713c6ecad85eb6522f0a0f7b83e31cc6f7a65b3a6a9b8477f7793aa7e08da8":
+        lines.append("- The LEF carries the tap-column cells of #403: 39 cell footprints, MUX4 excluded. It is the "
+                     "LEF of the synthesis record, so synthesis and routing share one geometry.")
     if b["inputs"][original] == "5b80e2acda6e43356fdbe0fc8ae7ed9f95c26a77363d429bb45f95642acc6843":
         lines.append("- The TT timing and power tables predate the 1680 nm output PMOS resize in "
                      "`s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1` (#220).")
+    return lines
+
+
+def fill_section(b: dict) -> list:
+    """The post-route fill of each run, from decision record 0015."""
+    runs = b["runs"]
+    if not any("fill" in r for legs in runs.values() for r in legs.values()):
+        return []
+    cells = b["fill_cells"]
+    project = ("The project leg places `s5l_fill_1`, drawn in this repository"
+               if cells.get("project") == ["s5l_fill_1"] else
+               "The project leg places " + ", ".join(f"`{c}`" for c in cells["project"]))
+    lines = [
+        "", "## Fill", "",
+        "Empty sites are filled after routing, on both legs, with cells that are not in the",
+        "synthesis mapping.", project,
+        "([decision record 0015](../../../../spec/decision-records/0015-fill-cells.md)). It occupies",
+        "one 420 nm site with two Metal1 rails, an N-well strip and no body tie. The PDK leg places",
+        "its own `sg13cmos5l_fill_*` cells, widest first. Rows without logic stay empty so that",
+        "no well consists of fillers alone.",
+        "",
+        "The instance area and DEF census in [Routed results](#routed-results) cover the logic",
+        "before fill. The table here counts filler area separately. Each `<design>_filled.def`",
+        "is derived from the routed DEF. OpenRCX reads the unfilled routing database, so the",
+        "reported delays omit coupling to the added filler rails.",
+        "",
+        "| Design | Leg | Rows | Sites | Logic sites | Empty sites before fill | Fill instances by type | "
+        "Fill sites | Empty sites after fill | Logic area (um2) | Fill area (um2) | Core area (um2) |",
+        "|---|---|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|",
+    ]
+    for design, legs in runs.items():
+        for leg, r in legs.items():
+            if "fill" not in r:
+                continue
+            f = r["fill"]
+            by_type = ", ".join(f"`{c}` x{f['fill_instances_by_type'][c]}" for c in cells[leg])
+            lines.append(f"| {design} | {leg} | {f['rows']} | {f['sites']} | {f['sites'] - f['empty_sites']} | "
+                         f"{f['empty_sites']} | {by_type} | {f['fill_sites']} | {f['remaining_empty_sites']} | "
+                         f"{cell(r['instance_area_um2'])} | {cell(f['fill_area_um2'])} | {r['core_area_um2']} |")
     return lines
 
 
@@ -531,8 +612,10 @@ def render(b: dict) -> str:
     c, k = b["config"], b["config"]["constraints"]
     f = c["floorplan"]
     clocked = c.get("clocked_comparison", False)
+    filled = b.get("report_version", 1) >= 4
     lines = [
-        ("# Clocked routed comparison (issue #393)" if clocked else "# Routed comparison record (issue #362): PRELIMINARY"),
+        ("# Filled routed comparison (issue #401)" if filled else
+         "# Clocked routed comparison (issue #393)" if clocked else "# Routed comparison record (issue #362): PRELIMINARY"),
         "",
         "Written by `flow/routed/run_routed.py`; `routed.json` is the machine-readable copy.",
         "**Preliminary**: typical corner only (tt / 1.20 V / 25 C), pre-layout cell timing (the project",
@@ -559,7 +642,9 @@ def render(b: dict) -> str:
         "snapped by OpenROAD to each library's site (`S5LCore` 0.42 x 3.36 um, `CoreSite` 0.48 x 3.78 um) |",
         f"| IO pins | {c['io']['layer_h']} horizontal edges, {c['io']['layer_v']} vertical |",
         f"| Signal routing layers | {c['route_layers']['low']} to {c['route_layers']['high']} |",
-        "| Power grid | none on either leg: no rails, straps, taps, fill or endcaps (`request.power` omitted) |",
+        ("| Power grid | none on either leg: no straps, taps or endcaps (`request.power` omitted); "
+         "empty sites are filled after routing (see Fill) |" if filled else
+         "| Power grid | none on either leg: no rails, straps, taps, fill or endcaps (`request.power` omitted) |"),
         "| Antenna repair | off on both legs (`antenna_diode: null`); the antenna check still runs |",
         f"| Seed | {c['seed']} |",
         f"| Wire extraction | OpenRCX with the PDK's `{c['rcx_rules']}` |",
@@ -568,6 +653,7 @@ def render(b: dict) -> str:
         lines += clocked_placement_notes(b)
     else:
         lines += historical_attempts(b)
+    lines += fill_section(b)
     lines += [
         "",
         "## Routed results",
@@ -608,8 +694,12 @@ def render(b: dict) -> str:
         "A zero count establishes wire presence only. The pin connectivity column gives klt's separate",
         "check status. An unchecked result leaves individual pin connections unverified.",
         "",
-        "Route violations are OpenROAD's detailed router's own count against the tech LEF rules; no",
-        "`klt drc` or LVS was run on the routed blocks. The census is of each run's **as-routed** netlist,",
+        *(["Route violations are OpenROAD's detailed router's own count against the tech LEF rules.",
+           "Curated DRC, gate-level LVS and the signal-terminal probe of the filled project blocks are in",
+           "`flow/routed/verification/`. The census is of each run's **as-routed** netlist,"]
+          if filled else
+          ["Route violations are OpenROAD's detailed router's own count against the tech LEF rules; no",
+           "`klt drc` or LVS was run on the routed blocks. The census is of each run's **as-routed** netlist,"]),
         "against the leg's eligible cells in the synthesis record.",
         "",
         "## Ratios, project / pdk_restricted",
@@ -637,8 +727,12 @@ def render(b: dict) -> str:
         *(["- Placement starts from the delay-blind x1 synthesis mappings and enables timing-driven repair."]
           if clocked else ["- The netlists are the delay-blind x1 mappings of the synthesis record, and nothing is buffered or",
                            "  resized afterwards. Neither library's timing-optimised delay is shown."]),
-        "- No power grid, taps, fill, endcaps, antenna diodes or clock tree on either leg. The project library",
-        "  has no fill, tap, antenna or clock-buffer cells, and no drive above what `design/cells.json` lists.",
+        *(["- No power grid, straps, endcaps, antenna diodes or clock tree on either leg. The project library",
+           "  has no tap, antenna or clock-buffer cells, and no drive above what `design/cells.json` lists.",
+           "  Fillers carry the rails and an N-well strip only; a row without a logic cell stays empty."]
+          if filled else
+          ["- No power grid, taps, fill, endcaps, antenna diodes or clock tree on either leg. The project library",
+           "  has no fill, tap, antenna or clock-buffer cells, and no drive above what `design/cells.json` lists."]),
         "- Abutment: its DRC rows are clean only for the curated deck's rules and the tested orderings",
         "  (`layout/drc-lvs/README.md`). The 39-cell ERC row reports four `erc.missing_tie` findings, which",
         "  `layout/erc/README.md` attributes to the substrate model. Placement here makes new neighbour",
@@ -673,8 +767,8 @@ def render(b: dict) -> str:
 # ---------------------------------------------------------------- running
 
 class Runner:
-    def __init__(self, config: dict, work: Path):
-        self.config, self.work = config, work
+    def __init__(self, config: dict, work: Path, sizes: dict = None):
+        self.config, self.work, self.sizes = config, work, sizes or {}
         self.pdk = Path(os.environ["PDK_ROOT"]) / "ihp-sg13cmos5l"
         self.root = work / "ihp-sg13cmos5l"
         self.env = {**os.environ, "PDK_ROOT": str(self.root)}
@@ -755,6 +849,11 @@ class Runner:
         files, k = self.root / "files", self.config["constraints"]
         for name in (f"{design}.v", f"{design}.def", f"{design}_route_drc.rpt"):
             (save / name).write_text(self.clean((work / "out" / name).read_text()))
+        if leg in self.sizes:
+            spec = self.sizes[leg]
+            text, _ = fill.fill_def((save / f"{design}.def").read_text(),
+                                    {name: w for name, (w, _) in spec["sizes"].items()}, spec["fillers"])
+            (save / FILLED_DEF.format(design)).write_text(text)
         extracted = self.openroad(work, save, "extract", extract_script(files, work, design, leg))
         spef = work / f"{design}.spef"
         if not extracted or not spef.is_file():
@@ -773,8 +872,8 @@ def artifact_hashes(record: Path) -> dict:
     return {path: digest for path, digest in hashes(record).items() if Path(path).parts[0] != "inputs"}
 
 
-def snapshot_inputs(record: Path, config_path: Path = CONFIG) -> None:
-    """Freeze the repo inputs before starting the flow."""
+def snapshot_inputs(record: Path, config_path: Path = CONFIG, pdk: Path = None) -> None:
+    """Freeze the repo inputs before starting the flow. PDK files come from the installed variant."""
     inputs = record / "inputs"
     config_bytes = config_path.read_bytes()
     config = json.loads(config_bytes)
@@ -794,9 +893,16 @@ def snapshot_inputs(record: Path, config_path: Path = CONFIG) -> None:
                 netlist = synthesis["designs"][design]["legs"][leg]["netlist"]
                 paths.append(synthesis_dir / design / leg / netlist)
         paths.extend(p.relative_to(ROOT) for p in sorted((ROOT / PROJECT_GDS).glob("*.gds")))
+        if "fill" in config:
+            # The filler views and the PDK cell LEF, whose macro sizes the fill of each leg reads.
+            paths += [Path(config["fill"]["project"]["lef"]), Path(config["fill"]["project"]["gds"]),
+                      Path(config["legs"]["pdk_restricted"]["cell_lef"])]
         for path in paths:
+            source = ROOT if (ROOT / path).is_file() else pdk
+            if source is None or not (source / path).is_file():
+                raise ValueError(f"{path}: not in the repository; set PDK_ROOT to the installed PDK")
             (inputs / path).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / path, inputs / path)
+            shutil.copyfile(source / path, inputs / path)
 
     saved_config = inputs / CONFIG_PATH
     saved_config.parent.mkdir(parents=True, exist_ok=True)
@@ -805,14 +911,15 @@ def snapshot_inputs(record: Path, config_path: Path = CONFIG) -> None:
 
 def build(record: Path, work: Path, config_path: Path = CONFIG) -> None:
     staged = work / "record"
-    snapshot_inputs(staged, config_path)
+    pdk = Path(os.environ["PDK_ROOT"]) / "ihp-sg13cmos5l" if os.environ.get("PDK_ROOT") else None
+    snapshot_inputs(staged, config_path, pdk)
     config, synthesis = read_inputs(staged / "inputs")
     synthesis_dir = staged / "inputs" / config["synthesis_record"]
     pinned = load(ROOT / "layout/toolchain.json")["klt"]["version_reported"]
     klt = subprocess.run(["klt", "--version"], capture_output=True, text=True, check=True).stdout.strip()
     if klt != f"klt {pinned}":
         raise SystemExit(f"{klt!r} on PATH is not the pinned klt {pinned}; source .cache/env.sh")
-    runner = Runner(config, work)
+    runner = Runner(config, work, fill_sizes(staged / "inputs", config, synthesis))
     pdk_commit = load(ROOT / "sim/pdk.json")["pinned_commit"]
     if (runner.pdk / ".fetched-version").read_text().strip() != pdk_commit:
         raise SystemExit("installed PDK is not at the pinned commit")
@@ -850,7 +957,8 @@ def build(record: Path, work: Path, config_path: Path = CONFIG) -> None:
 
     openroad = subprocess.run(["openroad", "-version"], capture_output=True, text=True, check=True).stdout.split()
     summary = {
-        "schema_version": 1, "report_version": 3 if clocked else 2, "kind": "routed-comparison", "status": "preliminary",
+        "schema_version": 1, "report_version": 4 if "fill" in config else 3 if clocked else 2,
+        "kind": "routed-comparison", "status": "preliminary",
         "tools": {"klt": pinned, "openroad": "openroad " + openroad[0]},
         "pdk_commit": pdk_commit,
         "pdk_files": {path: sha256(runner.pdk / path) for path in [

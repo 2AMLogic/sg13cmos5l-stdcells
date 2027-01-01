@@ -1,0 +1,505 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.67+post (git sha1 b8e7da6f40ae8f552c116bf6c359b07c6533e159, Release, GNU /usr/bin/c++ 13.3.0)
+
+-- Executing script file `equiv.ys' --
+INPUT cells_func.v 37db1cb72a32a614c64bb1b7a3605127171441ec5c97dead8aa84e7eae3137d9
+INPUT as_routed.v de33203e8f0989129e2f547195ce2ab62e1179ad1b6db7848fce6dfb01958ab9
+INPUT ctrl_rtl.v 0c819a28121eb40c7e1201b5a03c5db0cd1dfab975e3c8a6c5f7829ccbf79ab3
+
+1. Executing Verilog-2005 frontend: cells_func.v
+Parsing Verilog input from `cells_func.v' to AST representation.
+Generating RTLIL representation for module `\s5l_a21o_1'.
+Generating RTLIL representation for module `\s5l_a21o_2'.
+Generating RTLIL representation for module `\s5l_a21oi_1'.
+Generating RTLIL representation for module `\s5l_a21oi_2'.
+Generating RTLIL representation for module `\s5l_a221oi_1'.
+Generating RTLIL representation for module `\s5l_a22oi_1'.
+Generating RTLIL representation for module `\s5l_and2_1'.
+Generating RTLIL representation for module `\s5l_and2_2'.
+Generating RTLIL representation for module `\s5l_and3_1'.
+Generating RTLIL representation for module `\s5l_and3_2'.
+Generating RTLIL representation for module `\s5l_and4_1'.
+Generating RTLIL representation for module `\s5l_buf_1'.
+Generating RTLIL representation for module `\s5l_buf_2'.
+Generating RTLIL representation for module `\s5l_buf_4'.
+Generating RTLIL representation for module `\s5l_inv_1'.
+Generating RTLIL representation for module `\s5l_inv_2'.
+Generating RTLIL representation for module `\s5l_inv_4'.
+Generating RTLIL representation for module `\s5l_mux2_1'.
+Generating RTLIL representation for module `\s5l_mux2_2'.
+Generating RTLIL representation for module `\s5l_nand2_1'.
+Generating RTLIL representation for module `\s5l_nand2_2'.
+Generating RTLIL representation for module `\s5l_nand2b_1'.
+Generating RTLIL representation for module `\s5l_nand3_1'.
+Generating RTLIL representation for module `\s5l_nand3b_1'.
+Generating RTLIL representation for module `\s5l_nand4_1'.
+Generating RTLIL representation for module `\s5l_nor2_1'.
+Generating RTLIL representation for module `\s5l_nor2_2'.
+Generating RTLIL representation for module `\s5l_nor2b_1'.
+Generating RTLIL representation for module `\s5l_nor3_1'.
+Generating RTLIL representation for module `\s5l_nor3_2'.
+Generating RTLIL representation for module `\s5l_nor4_1'.
+Generating RTLIL representation for module `\s5l_o21ai_1'.
+Generating RTLIL representation for module `\s5l_or2_1'.
+Generating RTLIL representation for module `\s5l_or2_2'.
+Generating RTLIL representation for module `\s5l_or3_1'.
+Generating RTLIL representation for module `\s5l_or3_2'.
+Generating RTLIL representation for module `\s5l_or4_1'.
+Generating RTLIL representation for module `\s5l_xnor2_1'.
+Generating RTLIL representation for module `\s5l_xor2_1'.
+Successfully finished Verilog frontend.
+
+2. Executing Verilog-2005 frontend: as_routed.v
+Parsing Verilog input from `as_routed.v' to AST representation.
+Generating RTLIL representation for module `\ctrl'.
+Successfully finished Verilog frontend.
+
+3. Executing HIERARCHY pass (managing design hierarchy).
+
+3.1. Analyzing design hierarchy..
+Top module:  \ctrl
+Used module:     \s5l_o21ai_1
+Used module:     \s5l_nand3b_1
+Used module:     \s5l_xnor2_1
+Used module:     \s5l_nand2b_1
+Used module:     \s5l_mux2_1
+Used module:     \s5l_nand2_1
+Used module:     \s5l_nand3_1
+Used module:     \s5l_nor2b_1
+Used module:     \s5l_nor3_1
+Used module:     \s5l_nor2_1
+Used module:     \s5l_and2_1
+Used module:     \s5l_inv_1
+Used module:     \s5l_a221oi_1
+Used module:     \s5l_or3_1
+
+3.2. Analyzing design hierarchy..
+Top module:  \ctrl
+Used module:     \s5l_o21ai_1
+Used module:     \s5l_nand3b_1
+Used module:     \s5l_xnor2_1
+Used module:     \s5l_nand2b_1
+Used module:     \s5l_mux2_1
+Used module:     \s5l_nand2_1
+Used module:     \s5l_nand3_1
+Used module:     \s5l_nor2b_1
+Used module:     \s5l_nor3_1
+Used module:     \s5l_nor2_1
+Used module:     \s5l_and2_1
+Used module:     \s5l_inv_1
+Used module:     \s5l_a221oi_1
+Used module:     \s5l_or3_1
+Removing unused module `\s5l_xor2_1'.
+Removing unused module `\s5l_or4_1'.
+Removing unused module `\s5l_or3_2'.
+Removing unused module `\s5l_or2_2'.
+Removing unused module `\s5l_or2_1'.
+Removing unused module `\s5l_nor4_1'.
+Removing unused module `\s5l_nor3_2'.
+Removing unused module `\s5l_nor2_2'.
+Removing unused module `\s5l_nand4_1'.
+Removing unused module `\s5l_nand2_2'.
+Removing unused module `\s5l_mux2_2'.
+Removing unused module `\s5l_inv_4'.
+Removing unused module `\s5l_inv_2'.
+Removing unused module `\s5l_buf_4'.
+Removing unused module `\s5l_buf_2'.
+Removing unused module `\s5l_buf_1'.
+Removing unused module `\s5l_and4_1'.
+Removing unused module `\s5l_and3_2'.
+Removing unused module `\s5l_and3_1'.
+Removing unused module `\s5l_and2_2'.
+Removing unused module `\s5l_a22oi_1'.
+Removing unused module `\s5l_a21oi_2'.
+Removing unused module `\s5l_a21oi_1'.
+Removing unused module `\s5l_a21o_2'.
+Removing unused module `\s5l_a21o_1'.
+Removed 25 unused modules.
+
+4. Executing FLATTEN pass (flatten design).
+Deleting now unused module s5l_inv_1.
+Deleting now unused module s5l_xnor2_1.
+Deleting now unused module s5l_nor2_1.
+Deleting now unused module s5l_o21ai_1.
+Deleting now unused module s5l_nand3b_1.
+Deleting now unused module s5l_nand3_1.
+Deleting now unused module s5l_nand2b_1.
+Deleting now unused module s5l_or3_1.
+Deleting now unused module s5l_and2_1.
+Deleting now unused module s5l_nand2_1.
+Deleting now unused module s5l_a221oi_1.
+Deleting now unused module s5l_mux2_1.
+Deleting now unused module s5l_nor3_1.
+Deleting now unused module s5l_nor2b_1.
+<suppressed ~41 debug messages>
+
+5. Executing PROC pass (convert processes to netlists).
+
+5.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+5.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Removed a total of 0 dead cases.
+
+5.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 0 redundant assignments.
+Promoted 0 assignments to connections.
+
+5.4. Executing PROC_INIT pass (extract init attributes).
+
+5.5. Executing PROC_ARST pass (detect async resets in processes).
+
+5.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+
+5.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+
+5.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+
+5.9. Executing PROC_DFF pass (convert process syncs to FFs).
+
+5.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+5.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+5.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module ctrl.
+<suppressed ~6 debug messages>
+
+6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \ctrl..
+Removed 2 unused cells and 86 unused wires.
+<suppressed ~7 debug messages>
+Renaming module \ctrl to \gate.
+
+7. Executing Verilog-2005 frontend: ctrl_rtl.v
+Parsing Verilog input from `ctrl_rtl.v' to AST representation.
+Generating RTLIL representation for module `\ctrl'.
+Successfully finished Verilog frontend.
+
+8. Executing PROC pass (convert processes to netlists).
+
+8.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+8.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Removed a total of 0 dead cases.
+
+8.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 0 redundant assignments.
+Promoted 0 assignments to connections.
+
+8.4. Executing PROC_INIT pass (extract init attributes).
+
+8.5. Executing PROC_ARST pass (detect async resets in processes).
+
+8.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+
+8.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+
+8.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+
+8.9. Executing PROC_DFF pass (convert process syncs to FFs).
+
+8.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+8.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+8.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module ctrl.
+Optimizing module gate.
+
+9. Executing TECHMAP pass (map to technology primitives).
+
+9.1. Executing Verilog-2005 frontend: <yosys>/share/yosys/techmap.v
+Parsing Verilog input from `<yosys>/share/yosys/techmap.v' to AST representation.
+Generating RTLIL representation for module `\_90_simplemap_bool_ops'.
+Generating RTLIL representation for module `\_90_simplemap_reduce_ops'.
+Generating RTLIL representation for module `\_90_simplemap_logic_ops'.
+Generating RTLIL representation for module `\_90_simplemap_compare_ops'.
+Generating RTLIL representation for module `\_90_simplemap_various'.
+Generating RTLIL representation for module `\_90_simplemap_registers'.
+Generating RTLIL representation for module `\_90_shift_ops_shr_shl_sshl_sshr'.
+Generating RTLIL representation for module `\_90_shift_shiftx'.
+Generating RTLIL representation for module `\_90_fa'.
+Generating RTLIL representation for module `\_90_lcu_brent_kung'.
+Generating RTLIL representation for module `\_90_alu'.
+Generating RTLIL representation for module `\_90_macc'.
+Generating RTLIL representation for module `\_90_alumacc'.
+Generating RTLIL representation for module `$__div_mod_u'.
+Generating RTLIL representation for module `$__div_mod_trunc'.
+Generating RTLIL representation for module `\_90_div'.
+Generating RTLIL representation for module `\_90_mod'.
+Generating RTLIL representation for module `$__div_mod_floor'.
+Generating RTLIL representation for module `\_90_divfloor'.
+Generating RTLIL representation for module `\_90_modfloor'.
+Generating RTLIL representation for module `\_90_pow'.
+Generating RTLIL representation for module `\_90_demux'.
+Generating RTLIL representation for module `\_90_lut'.
+Generating RTLIL representation for module `$connect'.
+Generating RTLIL representation for module `$input_port'.
+Successfully finished Verilog frontend.
+
+9.2. Continuing TECHMAP pass.
+Using extmapper simplemap for cells of type $not.
+Using extmapper simplemap for cells of type $and.
+Using extmapper simplemap for cells of type $or.
+Using extmapper simplemap for cells of type $xor.
+Using extmapper simplemap for cells of type $mux.
+Using extmapper simplemap for cells of type $logic_not.
+Using extmapper simplemap for cells of type $reduce_or.
+Using extmapper simplemap for cells of type $reduce_xor.
+Using extmapper simplemap for cells of type $eq.
+Using extmapper simplemap for cells of type $reduce_and.
+No more expansions possible.
+<suppressed ~230 debug messages>
+
+10. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \ctrl..
+Finding unused cells or wires in module \gate..
+Removed 0 unused cells and 20 unused wires.
+<suppressed ~1 debug messages>
+Renaming module \ctrl to \gold.
+module gold
+input [7:0] req
+input [2:0] mask
+input [0:0] en
+input [1:0] mode
+output [2:0] grant
+output [0:0] valid
+output [1:0] flags
+
+11. Executing MITER pass (creating miter circuit).
+Creating miter cell "miter" with gold cell "gold" and gate cell "gate".
+
+11.1. Executing FLATTEN pass (flatten design).
+<suppressed ~2 debug messages>
+
+11.2. Executing OPT_EXPR pass (perform const folding).
+Optimizing module miter.
+<suppressed ~3 debug messages>
+Removed 1 unused cells and 2 unused wires.
+miter/trigger
+miter/gate_grant
+miter/gold_grant
+miter/gate_valid
+miter/gold_valid
+miter/gate_flags
+miter/gold_flags
+=== PROOF grant[0] ===
+
+12. Executing SAT pass (solving SAT problems in the circuit).
+Using SAT solver `minisat`.
+
+Setting up SAT problem:
+Final constraint equation: { } = { }
+Imported 233 cells to SAT database.
+Import proof-constraint: \gold_grant [0] = \gate_grant [0]
+Final proof equation: \gold_grant [0] = \gate_grant [0]
+Import show expression: \in_req
+Import show expression: \in_mask
+Import show expression: \in_en
+Import show expression: \in_mode
+Import show expression: \trigger
+Import show expression: \gate_grant
+Import show expression: \gold_grant
+Import show expression: \gate_valid
+Import show expression: \gold_valid
+Import show expression: \gate_flags
+Import show expression: \gold_flags
+
+Solving problem with 955 variables and 2443 clauses..
+SAT proof finished - no model found: SUCCESS!
+
+                  /$$$$$$      /$$$$$$$$     /$$$$$$$
+                 /$$__  $$    | $$_____/    | $$__  $$
+                | $$  \ $$    | $$          | $$  \ $$
+                | $$  | $$    | $$$$$       | $$  | $$
+                | $$  | $$    | $$__/       | $$  | $$
+                | $$/$$ $$    | $$          | $$  | $$
+                |  $$$$$$/ /$$| $$$$$$$$ /$$| $$$$$$$//$$
+                 \____ $$$|__/|________/|__/|_______/|__/
+                       \__/
+
+=== PROOF grant[1] ===
+
+13. Executing SAT pass (solving SAT problems in the circuit).
+Using SAT solver `minisat`.
+
+Setting up SAT problem:
+Final constraint equation: { } = { }
+Imported 233 cells to SAT database.
+Import proof-constraint: \gold_grant [1] = \gate_grant [1]
+Final proof equation: \gold_grant [1] = \gate_grant [1]
+Import show expression: \in_req
+Import show expression: \in_mask
+Import show expression: \in_en
+Import show expression: \in_mode
+Import show expression: \trigger
+Import show expression: \gate_grant
+Import show expression: \gold_grant
+Import show expression: \gate_valid
+Import show expression: \gold_valid
+Import show expression: \gate_flags
+Import show expression: \gold_flags
+
+Solving problem with 955 variables and 2443 clauses..
+SAT proof finished - no model found: SUCCESS!
+
+                  /$$$$$$      /$$$$$$$$     /$$$$$$$
+                 /$$__  $$    | $$_____/    | $$__  $$
+                | $$  \ $$    | $$          | $$  \ $$
+                | $$  | $$    | $$$$$       | $$  | $$
+                | $$  | $$    | $$__/       | $$  | $$
+                | $$/$$ $$    | $$          | $$  | $$
+                |  $$$$$$/ /$$| $$$$$$$$ /$$| $$$$$$$//$$
+                 \____ $$$|__/|________/|__/|_______/|__/
+                       \__/
+
+=== PROOF grant[2] ===
+
+14. Executing SAT pass (solving SAT problems in the circuit).
+Using SAT solver `minisat`.
+
+Setting up SAT problem:
+Final constraint equation: { } = { }
+Imported 233 cells to SAT database.
+Import proof-constraint: \gold_grant [2] = \gate_grant [2]
+Final proof equation: \gold_grant [2] = \gate_grant [2]
+Import show expression: \in_req
+Import show expression: \in_mask
+Import show expression: \in_en
+Import show expression: \in_mode
+Import show expression: \trigger
+Import show expression: \gate_grant
+Import show expression: \gold_grant
+Import show expression: \gate_valid
+Import show expression: \gold_valid
+Import show expression: \gate_flags
+Import show expression: \gold_flags
+
+Solving problem with 955 variables and 2443 clauses..
+SAT proof finished - no model found: SUCCESS!
+
+                  /$$$$$$      /$$$$$$$$     /$$$$$$$
+                 /$$__  $$    | $$_____/    | $$__  $$
+                | $$  \ $$    | $$          | $$  \ $$
+                | $$  | $$    | $$$$$       | $$  | $$
+                | $$  | $$    | $$__/       | $$  | $$
+                | $$/$$ $$    | $$          | $$  | $$
+                |  $$$$$$/ /$$| $$$$$$$$ /$$| $$$$$$$//$$
+                 \____ $$$|__/|________/|__/|_______/|__/
+                       \__/
+
+=== PROOF valid ===
+
+15. Executing SAT pass (solving SAT problems in the circuit).
+Using SAT solver `minisat`.
+
+Setting up SAT problem:
+Final constraint equation: { } = { }
+Imported 233 cells to SAT database.
+Import proof-constraint: \gold_valid = \gate_valid
+Final proof equation: \gold_valid = \gate_valid
+Import show expression: \in_req
+Import show expression: \in_mask
+Import show expression: \in_en
+Import show expression: \in_mode
+Import show expression: \trigger
+Import show expression: \gate_grant
+Import show expression: \gold_grant
+Import show expression: \gate_valid
+Import show expression: \gold_valid
+Import show expression: \gate_flags
+Import show expression: \gold_flags
+
+Solving problem with 955 variables and 2443 clauses..
+SAT proof finished - no model found: SUCCESS!
+
+                  /$$$$$$      /$$$$$$$$     /$$$$$$$
+                 /$$__  $$    | $$_____/    | $$__  $$
+                | $$  \ $$    | $$          | $$  \ $$
+                | $$  | $$    | $$$$$       | $$  | $$
+                | $$  | $$    | $$__/       | $$  | $$
+                | $$/$$ $$    | $$          | $$  | $$
+                |  $$$$$$/ /$$| $$$$$$$$ /$$| $$$$$$$//$$
+                 \____ $$$|__/|________/|__/|_______/|__/
+                       \__/
+
+=== PROOF flags[0] ===
+
+16. Executing SAT pass (solving SAT problems in the circuit).
+Using SAT solver `minisat`.
+
+Setting up SAT problem:
+Final constraint equation: { } = { }
+Imported 233 cells to SAT database.
+Import proof-constraint: \gold_flags [0] = \gate_flags [0]
+Final proof equation: \gold_flags [0] = \gate_flags [0]
+Import show expression: \in_req
+Import show expression: \in_mask
+Import show expression: \in_en
+Import show expression: \in_mode
+Import show expression: \trigger
+Import show expression: \gate_grant
+Import show expression: \gold_grant
+Import show expression: \gate_valid
+Import show expression: \gold_valid
+Import show expression: \gate_flags
+Import show expression: \gold_flags
+
+Solving problem with 955 variables and 2443 clauses..
+SAT proof finished - no model found: SUCCESS!
+
+                  /$$$$$$      /$$$$$$$$     /$$$$$$$
+                 /$$__  $$    | $$_____/    | $$__  $$
+                | $$  \ $$    | $$          | $$  \ $$
+                | $$  | $$    | $$$$$       | $$  | $$
+                | $$  | $$    | $$__/       | $$  | $$
+                | $$/$$ $$    | $$          | $$  | $$
+                |  $$$$$$/ /$$| $$$$$$$$ /$$| $$$$$$$//$$
+                 \____ $$$|__/|________/|__/|_______/|__/
+                       \__/
+
+=== PROOF flags[1] ===
+
+17. Executing SAT pass (solving SAT problems in the circuit).
+Using SAT solver `minisat`.
+
+Setting up SAT problem:
+Final constraint equation: { } = { }
+Imported 233 cells to SAT database.
+Import proof-constraint: \gold_flags [1] = \gate_flags [1]
+Final proof equation: \gold_flags [1] = \gate_flags [1]
+Import show expression: \in_req
+Import show expression: \in_mask
+Import show expression: \in_en
+Import show expression: \in_mode
+Import show expression: \trigger
+Import show expression: \gate_grant
+Import show expression: \gold_grant
+Import show expression: \gate_valid
+Import show expression: \gold_valid
+Import show expression: \gate_flags
+Import show expression: \gold_flags
+
+Solving problem with 955 variables and 2443 clauses..
+SAT proof finished - no model found: SUCCESS!
+
+                  /$$$$$$      /$$$$$$$$     /$$$$$$$
+                 /$$__  $$    | $$_____/    | $$__  $$
+                | $$  \ $$    | $$          | $$  \ $$
+                | $$  | $$    | $$$$$       | $$  | $$
+                | $$  | $$    | $$__/       | $$  | $$
+                | $$/$$ $$    | $$          | $$  | $$
+                |  $$$$$$/ /$$| $$$$$$$$ /$$| $$$$$$$//$$
+                 \____ $$$|__/|________/|__/|_______/|__/
+                       \__/
