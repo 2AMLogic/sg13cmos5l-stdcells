@@ -2,12 +2,16 @@
 
 import hashlib
 import importlib.util
+import io
 import json
+import os
 import shutil
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 LAYOUT = Path(__file__).resolve().parents[1]
 ROOT = LAYOUT.parent
@@ -29,6 +33,44 @@ class ControlsTest(unittest.TestCase):
 
     def test_check_passes(self):
         self.assertEqual(controls.check(controls.OUT), [])
+
+    def test_relative_replay_can_retry_after_a_failed_run(self):
+        # Replay the README command offline using the archived klt outputs.
+        def write(spec, widths, stream):
+            shutil.copyfile(controls.OUT / spec["name"] / "block.gds", stream)
+
+        def drc(stream):
+            self.assertFalse(stream.is_absolute())
+            self.assertTrue((controls.ROOT / stream).is_file())
+            return (controls.OUT / stream.parent.name / "drc.json").read_bytes()
+
+        with (tempfile.TemporaryDirectory() as tmp, patch.object(controls, "ROOT", Path(tmp).resolve()),
+              patch.object(controls.toolchain_pin, "check"), patch.object(controls, "write", write),
+              patch.object(controls, "widths", return_value=self.summary["widths_sites"]), redirect_stdout(io.StringIO())):
+            out = Path(os.path.relpath(tmp)) / "layout/fill/controls.new"
+            args = ["--out", str(out)]
+            with patch.object(controls, "drc", side_effect=RuntimeError("tool failed")):
+                with self.assertRaisesRegex(RuntimeError, "tool failed"):
+                    controls.main(args)
+            self.assertFalse(out.exists())
+            with patch.object(controls, "drc", drc):
+                self.assertEqual(controls.main(args), 0)
+            self.assertEqual(controls.check(out), [])
+            self.assertEqual(json.loads((out / "controls.json").read_text()), self.summary)
+
+    def test_each_report_requires_the_census_tool_and_coverage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = shutil.copytree(controls.OUT, Path(tmp) / "controls")
+            case = "same-row-gap-1-filled"
+            path = copy / case / "drc.json"
+            for field, change in (("coverage", dict(nothing_checked=True, checked=[], rules_checked=[])),
+                                  ("provenance", dict(klt_version="other"))):
+                with self.subTest(field=field):
+                    report = json.loads((controls.OUT / case / "drc.json").read_text())
+                    report[field].update(change)
+                    path.write_text(json.dumps(report))
+                    problems = controls.check(copy)
+                    self.assertTrue(any(case in p and "tool or rule coverage" in p for p in problems), problems)
 
     def test_unfilled_controls_fail_and_treated_versions_pass(self):
         rules = set()

@@ -19,14 +19,12 @@ files and re-derives every verdict from the saved reports.
 
 import argparse
 import gzip
-import hashlib
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
-from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -89,16 +87,10 @@ class Sources:
     def filled_def(self, top):
         return self.routed / top / "project" / FILLED_DEF.format(top)
 
-    def artifact(self, path):
-        return self.digest(path, self.summary["artifacts"][str(path.relative_to(self.routed))])
-
-    def input(self, path):
-        return self.digest(path, self.summary["inputs"][str(path.relative_to(self.routed / "inputs"))])
-
     @staticmethod
-    def digest(path, expected=None):
+    def digest(path, expected):
         digest = sha256(path)
-        require(expected is None or digest == expected, f"input digest differs: {path}")
+        require(digest == expected, f"input digest differs: {path}")
         return digest
 
     def logical(self, top, leg):
@@ -117,10 +109,17 @@ class Sources:
         return masters, nets
 
     def rails(self, definition):
-        """Distinct VDD and VSS rails the DEF rows draw, by their y coordinate."""
-        rows = fill.parse(definition)[0]
-        return {rail: len({row["y"] + (ROW_HEIGHT if (row["orient"] == "N") == (rail == "VDD") else 0)
-                           for row in rows.values()}) for rail in block.SUPPLIES}
+        """Occupied rows draw rails. Adjacent rows share their common edge."""
+        rows, *_, components = fill.parse(definition)
+        occupied = {int(y) for _, _, _, y, _ in components}
+        edges = {rail: set() for rail in block.SUPPLIES}
+        for row in rows.values():
+            y = row["y"]
+            if y in occupied:
+                bottom, top = ("VSS", "VDD") if row["orient"] == "N" else ("VDD", "VSS")
+                edges[bottom].add(y)
+                edges[top].add(y + ROW_HEIGHT)
+        return {rail: len(positions) for rail, positions in edges.items()}
 
     def inverted_output(self):
         """The first inverter that drives one top-level output bit from one net."""
@@ -170,7 +169,8 @@ class Sources:
     def control_defs(self, mutations):
         """Apply the same post-route fill to the via defect as to the original block."""
         short = mutations["rail_short"]["text"]
-        widths = {name: w for name, (w, _) in fill.lef_sizes(self.lef, self.fill_lef).items()}
+        sizes = fill.lef_sizes(self.lef, self.fill_lef, fillers=self.fillers)
+        widths = {name: w for name, (w, _) in sizes.items()}
         filled, _ = fill.fill_def(short, widths, self.fillers)
         return {"open-via": mutations["open_via"]["text"], "rail-short/unfilled": short, "rail-short": filled}
 
@@ -183,29 +183,38 @@ def input_hashes(record, s: Sources):
     """Resolve the frozen input set, cross-checking the routed record's digests."""
     sources = {}
 
-    def keep(path, digest):
+    def keep(path, expected):
         key = f"<record>/{path.relative_to(record)}" if path.is_relative_to(record) else path.relative_to(ROOT)
-        sources[str(key)] = digest
+        sources[str(key)] = s.digest(path, expected)
 
-    keep(s.routed / "routed.json", sha256(s.routed / "routed.json"))
-    keep(s.synth / "benchmark.json", s.input(s.routed / "inputs" / s.config["synthesis_record"] / "benchmark.json"))
+    def routed_input(path):
+        keep(path, s.summary["inputs"][str(path.relative_to(s.routed / "inputs"))])
+
+    def artifact(path):
+        keep(path, s.summary["artifacts"][str(path.relative_to(s.routed))])
+
+    summary = s.routed / "routed.json"
+    sources[str(summary.relative_to(ROOT))] = sha256(summary)
+    benchmark_file = s.synth / "benchmark.json"
+    keep(benchmark_file, s.summary["inputs"][str(benchmark_file.relative_to(ROOT))])
     for path in (s.lef, s.fill_lef, s.fill_gds):
-        keep(path, s.input(path))
+        routed_input(path)
     keep(record / "inputs" / TECH, s.summary["pdk_files"][TECH])
-    keep(record / "inputs" / MAP, s.digest(record / "inputs" / MAP, MAP_SHA))
-    synth = load(s.synth / "benchmark.json")
+    keep(record / "inputs" / MAP, MAP_SHA)
+    synth = load(benchmark_file)
     for top in s.designs:
         design = synth["designs"][top]
-        keep(record / "inputs" / f"{top}_rtl.v", s.digest(record / "inputs" / f"{top}_rtl.v", design["rtl"]["sha256"]))
+        keep(record / "inputs" / f"{top}_rtl.v", design["rtl"]["sha256"])
         for leg in LEGS:
             keep(s.synth / top / leg / "cells_func.v", design["legs"][leg]["artifacts"]["cells_func.v"])
-            keep(s.run_file(top, leg, "v"), s.artifact(s.run_file(top, leg, "v")))
-        for path in (s.run_file(top, "project", "def"), s.run_file(top, "project", "v"), s.filled_def(top)):
-            keep(path, s.artifact(path))
+            artifact(s.run_file(top, leg, "v"))
+        artifact(s.run_file(top, "project", "def"))
+        artifact(s.filled_def(top))
         masters, _ = s.physical(top, s.filled_def(top).read_text())
         for master in sorted(set(masters.values()) - set(s.fillers)):
-            keep(s.gds / f"{master}.gds", s.input(s.gds / f"{master}.gds"))
-            keep(SPICE / f"{master}.spice", sha256(SPICE / f"{master}.spice"))
+            routed_input(s.gds / f"{master}.gds")
+            spice = SPICE / f"{master}.spice"
+            sources[str(spice.relative_to(ROOT))] = sha256(spice)
     return sources
 
 
@@ -336,37 +345,9 @@ def build(record, routed, pdk):
     (record / "RECORD.md").write_text(render(summary))
 
 
-def physical_result(out, top, versions, masters, nets, fillers, rails):
-    layout_sha = sha256(out / "block.gds")
-    drc, lvs = (vc.klt_result(out, command, top, versions) for command in ("drc", "lvs"))
-    require(drc["provenance"]["deck"] == lvs["provenance"]["deck"], f"{top}: DRC/LVS deck identity differs")
-    req = vc.lvs_request(top)
-    require(load(out / "lvs-request.json") == req and lvs["reference_conversion"]["form"] == req["reference"]["form"]
-            and lvs["abstract_cells"] == req["layout"]["abstract_cells"] and lvs["label_layers"] == block.LABELS
-            and all(lvs["options"][k] == v for k, v in req["options"].items()), f"{top}: LVS settings differ")
-    logic = {k: v for k, v in masters.items() if v not in fillers}
-    pin_order, = lvs["provenance"]["pin_order_sources"]
-    require(pin_order["sha256"] == hashlib.sha256(vc.library_interfaces(logic).encode()).hexdigest(),
-            f"{top}: LVS cell interfaces differ")
-    errors = sum(m["severity"] == "error" for m in lvs["mismatches"])
-    require(not lvs["mismatches_omitted"] and errors == lvs["error_count"] and
-            lvs["status"] == ("mismatch" if errors else "match"), f"{top}: inconsistent LVS verdict")
-    power = lvs["power_connectivity"]
-    require(power["finding_count"] == len(power["findings"]) and
-            (power["status"] == "mismatch") == any(f["severity"] == "error" for f in power["findings"]),
-            f"{top}: inconsistent power verdict")
-    anchors = lvs["top_level_pin_anchoring"]
-    names = [term.partition("/")[2] for terms in nets.values() for term in terms if term.startswith("PIN/")]
-    ports, pins = len(names), lvs["counts"]["pins"]
-    require(anchors["enabled"] and pins["reference"] == ports, f"{top}: LVS reference ports differ")
-    if lvs["status"] == "match":
-        pairs = Counter((net["layout_circuit"], net["layout"], net["reference_circuit"], net["reference"])
-                        for net in lvs["net_correspondence"]
-                        if net["pin"] and (net["layout_circuit"] == top or net["reference_circuit"] == top.upper()))
-        require(pins["layout"] == ports and anchors["anchored_pin_count"] == ports and
-                pairs == Counter((top, name, top.upper(), name.upper()) for name in names) and
-                {c["cell"]: c["instance_count"] for c in lvs["abstracted_cells"]} == Counter(masters.values()),
-                f"{top}: LVS match lacks named ports or placed masters")
+def physical_result(out, top, versions, masters, nets, reference, fillers, rails):
+    reports = vc.block_reports(out, top, versions, masters, nets, reference, fillers)
+    lvs = reports["lvs"]
     probe, connectivity = pin_result(out, nets)
     supply = rail_nets(probe["islands_by_net"])
     for rail in block.SUPPLIES:
@@ -374,21 +355,17 @@ def physical_result(out, top, versions, masters, nets, fillers, rails):
         require(supply[rail]["nets"] == rails[rail], f"{top}: {rail} reaches {supply[rail]['nets']} nets on "
                 f"{rails[rail]} drawn rails")
     wells = load(out / "wells.json")
-    require(wells["layout_sha256"] == layout_sha, f"{top}: well count used a different stream")
-    klt_nets = {f["pin"]: len(f.get("nets", [])) for f in power["findings"] if f["rule"] == "power.inconsistent_pin_net"}
+    require(wells["layout_sha256"] == reports["block_gds_sha256"], f"{top}: well count used a different stream")
+    klt_nets = {f["pin"]: f["nets"] for f in lvs["power_findings"] if f["rule"] == "power.inconsistent_pin_net"}
     require(all(klt_nets.get(rail) == supply[rail]["nets"] for rail in block.SUPPLIES),
             f"{top}: LVS power nets {klt_nets} differ from the probe {supply}")
-    d = vc.drc_result(drc, top)
-    clean = d["violations"] == 0 and connectivity["status"] == "connected" and lvs["status"] == "match" \
+    lvs["power_nets"] = klt_nets
+    clean = reports["drc"]["violations"] == 0 and connectivity["status"] == "connected" and lvs["status"] == "match" \
         and wells["untied"] == 0 and wells["islands"] > 0
-    return {"status": "pass" if clean else "failing", "block_gds_sha256": layout_sha,
-            "logic_instances": len(logic), "fillers": len(masters) - len(logic),
-            "pin_connectivity": connectivity, "rails": supply, "drawn_rails": rails, "wells": wells,
-            "lvs": {"status": lvs["status"], "anchored_ports": anchors["anchored_pin_count"],
-                    "expected_ports": ports, "power_status": power["status"], "power_nets": klt_nets,
-                    "power_findings": [{"rule": f["rule"], "pin": f["pin"], "nets": len(f.get("nets", []))}
-                                       for f in power["findings"]]},
-            "drc": d}
+    fill_count = sum(master in fillers for master in masters.values())
+    return {**reports, "status": "pass" if clean else "failing",
+            "logic_instances": len(masters) - fill_count, "fillers": fill_count,
+            "pin_connectivity": connectivity, "rails": supply, "drawn_rails": rails, "wells": wells}
 
 
 def derive(record, s: Sources, versions, mutations):
@@ -402,13 +379,14 @@ def derive(record, s: Sources, versions, mutations):
             result["proofs"][top][leg] = proof
         filled = s.filled_def(top).read_text()
         masters, nets = s.physical(top, filled)
-        model_pins = benchmark.shared.netlist_pins(s.run_file(top, "project", "v").read_text(),
+        reference = s.run_file(top, "project", "v")
+        model_pins = benchmark.shared.netlist_pins(reference.read_text(),
                                                    (s.synth / top / "project/cells_func.v").read_text())
         connected = {term for net, terms in nets.items() if net not in block.SUPPLIES
                      for term in terms if not term.startswith("PIN/")}
         require(connected == model_pins, f"{top}: routed connections differ from the cell signal-pin inventory")
         result["blocks"][top] = physical_result(record / top / "project", top, versions, masters, nets,
-                                                s.fillers, s.rails(filled))
+                                                reference, s.fillers, s.rails(filled))
         logic, nets_logic = s.logical(top, "project")
         out = record / top / "unfilled"
         probe, _ = pin_result(out, nets_logic)

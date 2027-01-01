@@ -62,14 +62,17 @@ deck coverage equals the [census](../drc-lvs/README.md) one.
 ## Reproduce and check
 
 ```bash
-# regenerate the views, then the controls (klt at the pin, KLayout 0.30.14)
+# Regenerate the views and controls with the pinned klt and KLayout 0.30.14 in .venv.
 .venv/bin/python -I layout/fill/gen_fill.py
-.venv/bin/python -I layout/fill/controls.py --out layout/fill/controls.new
-# offline: the reports must agree with the committed cells and the saved verdicts
+PATH="$PWD/.venv/bin:$PATH" .venv/bin/python -I layout/fill/controls.py --out layout/fill/controls.new
+.venv/bin/python -I layout/fill/controls.py --check --out layout/fill/controls.new
+# Check the committed evidence offline.
 python3 -I layout/fill/controls.py --check
 python3 -I layout/tests/test_fill.py
 ```
 
-`--check` needs no tool. With KLayout installed it also regenerates every
-stream from its placement and compares bytes.
+`--check` compares each report's tool versions, deck and rule coverage with
+the census and checks the stream digest and saved verdict. With KLayout
+installed it also regenerates every stream from its placement and compares
+bytes. Use a fresh output directory for each successful replay.
 

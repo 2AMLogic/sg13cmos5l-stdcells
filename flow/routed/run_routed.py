@@ -52,29 +52,9 @@ def load(path: Path) -> dict:
 
 
 def lef_areas(lef: Path) -> dict:
-    """Read the single SIZE of each project MACRO (the SITE also has a SIZE)."""
-    areas = {}
-    name = None
-    length = r"(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
-    for line in lef.read_text().splitlines():
-        words = line.partition("#")[0].strip().split()
-        if words[:1] == ["MACRO"]:
-            if name or len(words) != 2 or words[1] in areas:
-                raise ValueError(f"{lef}: invalid or duplicate MACRO {words}")
-            name, area = words[1], None
-        elif name and words[:1] == ["SIZE"]:
-            size = re.fullmatch(rf"SIZE\s+(\+?{length})\s+BY\s+(\+?{length})\s*;", " ".join(words))
-            if not size or area is not None:
-                raise ValueError(f"{lef}: invalid or duplicate SIZE for {name}")
-            area = Decimal(size[1]) * Decimal(size[2])
-        elif name and words == ["END", name]:
-            if not area:
-                raise ValueError(f"{lef}: missing or zero SIZE for {name}")
-            areas[name] = format(area.normalize(), "f")
-            name = None
-    if name:
-        raise ValueError(f"{lef}: unterminated MACRO {name}")
-    return areas
+    """Project macro areas in square microns, from the same dimensions used for fill."""
+    return {name: format(Decimal(w * h).scaleb(-6).normalize(), "f")
+            for name, (w, h) in fill.lef_sizes(lef).items()}
 
 
 def liberty_with_areas(liberty: Path, lef: Path, eligible: set) -> bytes:
@@ -413,28 +393,29 @@ def fill_sizes(inputs: Path, config: dict, synthesis: dict) -> dict:
     """
     if "fill" not in config:
         return {}
-    sizes, pdk_lef = {}, None
+    sizes = {}
     for leg in LEGS:
         spec = config["fill"][leg]
         fillers = spec["cells"]
         if not fillers or len(set(fillers)) != len(fillers):
             raise ValueError(f"config.json: fill.{leg}.cells must name distinct fillers")
+        eligible = {cell for design in config["designs"]
+                    for cell in synthesis["designs"][design]["legs"][leg]["eligible_cells"]}
+        overlap = eligible.intersection(fillers)
+        if overlap:
+            raise ValueError(f"config.json: {leg} fillers eligible for mapping: {sorted(overlap)}")
+        cell_lef = inputs / config["legs"][leg]["cell_lef"]
         if leg == "project":
-            lefs = [inputs / config["legs"][leg]["cell_lef"], inputs / spec["lef"]]
             if spec["gds"] != f"layout/fill/{fillers[0]}.gds" or not (inputs / spec["gds"]).is_file():
                 raise ValueError(f"{spec['gds']}: the filler stream must be layout/fill/<first filler>.gds")
-            if set(fillers) & lef_areas(lefs[0]).keys():
-                raise ValueError("config.json: a project filler is a logic cell macro")
+            macros = fill.lef_sizes(cell_lef, inputs / spec["lef"], fillers=fillers)
         else:
-            if pdk_lef is None:
-                pdk_lef = inputs / config["legs"][leg]["cell_lef"]
-                view = synthesis["pdk"]["cell_lef"]
-                if sha256(pdk_lef) != view["sha256"]:
-                    raise ValueError(f"{pdk_lef}: differs from the synthesis record")
-            lefs = [pdk_lef]
-        macros = fill.lef_sizes(*lefs)
-        if set(fillers) - macros.keys():
-            raise ValueError(f"config.json: fill.{leg}.cells names a macro outside the leg's LEF")
+            if sha256(cell_lef) != synthesis["pdk"]["cell_lef"]["sha256"]:
+                raise ValueError(f"{cell_lef}: differs from the synthesis record")
+            macros = fill.lef_sizes(cell_lef, fillers=fillers)
+            # The PDK also classifies decoupling capacitors as CORE SPACER.
+            if any(not name.startswith("sg13cmos5l_fill_") for name in fillers):
+                raise ValueError("config.json: PDK fillers must be sg13cmos5l_fill_* cells")
         sizes[leg] = {"sizes": macros, "fillers": fillers}
     return sizes
 

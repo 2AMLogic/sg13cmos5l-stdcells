@@ -83,9 +83,11 @@ PDK leg uses its original Liberty.
 
 Each run saves the place-and-route request, klt response, routed DEF and
 netlist, router violation report, extraction and timing scripts and tool logs.
-After routing, [`fill.py`](fill.py) reads the routed DEF and the LEF widths
-and writes `<design>_filled.def`: a filler on every empty site of every row
-that holds a logic cell, widest first, with the row's orientation. A row
+On both legs, a filler must be a `CORE SPACER` with only VDD and VSS supply
+pins and must be outside the synthesis mapping set. LEF dimensions must be
+positive whole database units. After routing, [`fill.py`](fill.py) reads
+the DEF and the LEF widths and writes `<design>_filled.def`. It fills every
+gap in a row that holds logic, widest first, with the row's orientation. A row
 without a logic cell stays empty and is counted. `--check` re-derives the
 filled DEF byte for byte. The DEF census counts multi-terminal signal nets
 without a wire. klt reports pin connectivity separately. OpenRCX reads the
@@ -126,18 +128,21 @@ destination exits with an error.
 
 [`verify_filled.py`](verify_filled.py) takes a filled routed record and
 writes [`verification/20270101-22e3d6c`](verification/20270101-22e3d6c/RECORD.md).
-It proves both libraries' final Verilog against the benchmark RTL on every
-output bit, assembles each project block from its **filled** DEF, the LEF
-macros, the 39 cell streams and the filler stream, and grades it:
+Both a fresh run and `--check` compare the technology LEF and functional
+cell models with the digests in the routing and synthesis records. Yosys
+proves each output bit of both libraries' final Verilog against the benchmark
+RTL. Each project block is assembled from its **filled** DEF, the LEF
+macros, the logic cell streams and the filler stream.
 
-- `klt drc --deck sg13cmos5l`, with coverage and counts by rule;
-- `klt lvs` against the as-routed Verilog, cell interfaces abstracted, the
-  filler pruned by klt as a power-only cell;
-- the conductor probe of every expected signal terminal and of every VDD and
-  VSS pin of each logic cell and filler, so a signal touching a rail is a
-  short;
-- the distinct nets each supply reaches, against the rails the DEF rows draw;
-- every N-well island, counted and checked for a tie to Metal1.
+- `klt drc --deck sg13cmos5l` reports rule coverage and counts by rule.
+- `klt lvs` abstracts cell interfaces and prunes the power-only filler.
+  The verifier checks that LVS used the assembled GDS and the same
+  as-routed Verilog used for the SAT proof.
+- The conductor probe checks every signal terminal and every VDD and VSS
+  pin on logic cells and fillers, including shorts from signals to rails.
+- The verifier compares supply net counts with the rails drawn by occupied
+  DEF rows. It counts shared edges once and ignores empty rows.
+- Each N-well island is counted and checked for a tie to Metal1.
 
 The same DEF **without** fillers is the control: its rails are cut and its
 wells break the deck. The negative controls are chosen from the record's own

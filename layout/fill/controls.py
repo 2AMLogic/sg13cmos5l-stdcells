@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fill controls: the curated deck on unfilled and filled rows of committed cells.
 
-Usage: controls.py [--check]
+Usage: controls.py [--check] [--out DIR]
 
 Each case places `s5l_inv_1` and `s5l_nand2_1` from layout/gds, with and without
 `s5l_fill_1` from this directory, on whole 420 nm sites of 3.36 um rows; even
@@ -18,6 +18,7 @@ the streams byte for byte).
 import argparse
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -121,58 +122,74 @@ def drc(path):
     return proc.stdout
 
 
-def grade(report, rules):
-    """The verdict a case must have: exactly its rule set, and nothing when filled."""
+def tool_provenance(report):
+    return {k: v for k, v in report["provenance"].items() if k != "input"}
+
+
+def grade(spec, stream, report, baseline):
+    """Require the census deck and coverage, the actual stream, and the expected findings."""
+    if report["top"] != TOP or report["deck"] != DECK:
+        raise RuntimeError("top or deck differs")
+    if report["coverage"] != baseline["coverage"] or tool_provenance(report) != tool_provenance(baseline):
+        raise RuntimeError("tool or rule coverage differs from the census")
+    digest = hashlib.sha256(stream.read_bytes()).hexdigest()
+    if report["provenance"]["input"]["content_hash"] != "sha256:" + digest:
+        raise RuntimeError("report ran on a different stream")
+    rules = set(spec["rules"])
     counts = report["rule_counts"]
     if report["violation_count"] != sum(counts.values()) or set(counts) != rules or \
             report["status"] != ("violations" if rules else "clean"):
         raise RuntimeError(f"{report['top']}: expected {sorted(rules)}, got {counts}")
-    return {"status": report["status"], "violations": report["violation_count"], "by_rule": counts}
+    return {"fill": spec["fill"], "rows": len(spec["rows"]), "stream_sha256": digest,
+            "status": report["status"], "violations": report["violation_count"], "by_rule": counts}
+
+
+def input_hashes():
+    return {p.stem: hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in (GDS / f"{INV}.gds", GDS / f"{NAND}.gds", FILL_GDS)}
 
 
 def build(out):
+    out = out.resolve()
     toolchain_pin.check("via run.sh or `uv run --with klayout-tools==<pin>`")
     if out.exists():
         raise SystemExit(f"{out} exists; controls are never overwritten")
     sizes = widths()
     out.mkdir(parents=True)
-    inputs = {p.stem: hashlib.sha256(p.read_bytes()).hexdigest()
-              for p in (GDS / f"{INV}.gds", GDS / f"{NAND}.gds", FILL_GDS)}
-    cases, tool, coverage = {}, None, None
+    try:
+        write_controls(out, sizes)
+    except BaseException:
+        # Only remove the directory this run just created, so a retry can use the same path.
+        shutil.rmtree(out)
+        raise
+
+
+def write_controls(out, sizes):
+    baseline = json.loads(BASELINE.read_text())
+    cases = {}
     for spec in CASES:
         folder = out / spec["name"]
         folder.mkdir()
         stream = folder / "block.gds"
         write(spec, sizes, stream)
-        (folder / "drc.json").write_bytes(drc(stream.relative_to(ROOT)))
-        report = json.loads((folder / "drc.json").read_bytes())
-        provenance = report["provenance"]
-        if provenance.pop("input")["content_hash"] != "sha256:" + hashlib.sha256(stream.read_bytes()).hexdigest():
-            raise RuntimeError(f"{spec['name']}: report ran on a different stream")
-        if tool is None:
-            tool, coverage = provenance, report["coverage"]
-        elif provenance != tool or report["coverage"] != coverage:
-            raise RuntimeError("inconsistent tool or rule coverage")
-        cases[spec["name"]] = {"fill": spec["fill"], "rows": len(spec["rows"]),
-                               "stream_sha256": hashlib.sha256(stream.read_bytes()).hexdigest(),
-                               **grade(report, set(spec["rules"]))}
+        raw = drc(stream.relative_to(ROOT) if stream.is_relative_to(ROOT) else stream)
+        (folder / "drc.json").write_bytes(raw)
+        report = json.loads(raw)
+        cases[spec["name"]] = grade(spec, stream, report, baseline)
         print(f"{spec['name']}: {report['status']} {report['rule_counts']}", flush=True)
     summary = {"deck": DECK, "site_nm": SITE, "row_height_nm": HEIGHT, "row_sites": ROW_SITES,
-               "widths_sites": sizes, "inputs_sha256": inputs, "provenance": tool, "coverage": coverage,
-               "cases": cases}
+               "widths_sites": sizes, "inputs_sha256": input_hashes(), "provenance": tool_provenance(baseline),
+               "coverage": baseline["coverage"], "cases": cases}
     (out / "controls.json").write_text(json.dumps(summary, indent=2) + "\n")
 
 
 def check(out):
     problems = []
     summary = json.loads((out / "controls.json").read_text())
-    inputs = {p.stem: hashlib.sha256(p.read_bytes()).hexdigest()
-              for p in (GDS / f"{INV}.gds", GDS / f"{NAND}.gds", FILL_GDS)}
-    if summary["inputs_sha256"] != inputs:
+    if summary["inputs_sha256"] != input_hashes():
         problems.append("cell or filler streams differ from the ones the controls ran on")
     baseline = json.loads(BASELINE.read_text())
-    if summary["coverage"] != baseline["coverage"] or \
-            summary["provenance"] != {k: v for k, v in baseline["provenance"].items() if k != "input"}:
+    if summary["coverage"] != baseline["coverage"] or summary["provenance"] != tool_provenance(baseline):
         problems.append("tool or rule coverage differs from the census")
     if [c["name"] for c in CASES] != list(summary["cases"]):
         problems.append("case list differs")
@@ -180,18 +197,9 @@ def check(out):
         folder = out / spec["name"]
         report = json.loads((folder / "drc.json").read_text())
         stream = folder / "block.gds"
-        saved = summary["cases"][spec["name"]]
         try:
-            if report["provenance"]["input"]["content_hash"] != "sha256:" + hashlib.sha256(stream.read_bytes()).hexdigest():
-                problems.append(f"{spec['name']}: report ran on a different stream")
-            if saved["stream_sha256"] != hashlib.sha256(stream.read_bytes()).hexdigest():
-                problems.append(f"{spec['name']}: stream digest differs")
-            if report["provenance"]["deck"]["name"] != DECK:
-                problems.append(f"{spec['name']}: deck differs")
-            if grade(report, set(spec["rules"])) != {k: saved[k] for k in ("status", "violations", "by_rule")}:
+            if grade(spec, stream, report, baseline) != summary["cases"][spec["name"]]:
                 problems.append(f"{spec['name']}: saved verdict differs from the report")
-            if (saved["fill"] != spec["fill"]) or saved["rows"] != len(spec["rows"]):
-                problems.append(f"{spec['name']}: saved placement differs")
             if db:
                 with tempfile.TemporaryDirectory() as tmp:
                     path = Path(tmp) / "block.gds"
