@@ -40,6 +40,23 @@ ROW_CELL = "s5l_inv_1"
 ROW_CONTROLS = {"aligned": (0, ["activ.space.1"]),
                 "one-site": (420, ["activ.space.1", "nwell.enclosing.pactiv.1"])}
 
+# One whole SAT run. Yosys prints each assumption it imports between the setup line
+# and the proof equation, so a constrained run cannot match.
+SAT_RUN = re.compile(r"""
+\d+\. Executing SAT pass \(solving SAT problems in the circuit\)\.
+Using SAT solver `\w+`\.
+
+Setting up SAT problem:
+Final constraint equation: \{ \} = \{ \}
+Imported \d+ cells to SAT database\.
+Import proof-constraint: (?P<imported>.+)
+Final proof equation: (?P<final>.+)
+(?:Import show expression: \\\w+
+)+
+Solving problem with \d+ variables and \d+ clauses\.\.
+SAT proof finished - (?P<verdict>no model found: SUCCESS|model found: FAIL)!
+""")
+
 
 def require(condition, message):
     if not condition:
@@ -143,6 +160,21 @@ def run_proof(out, top, files):
         (out / "equiv.ys").write_text(script)
 
 
+def sat_verdicts(log, top):
+    """Read one unconstrained run and verdict per marker. Any other SAT output is an error."""
+    preamble, *parts = re.split(r"^=== PROOF (\S+) ===\n", log, flags=re.MULTILINE)
+    require("Executing SAT pass" not in preamble, f"{top}: SAT run outside a named proof")
+    verdicts = []
+    for bit, segment in zip(parts[::2], parts[1::2]):
+        run = SAT_RUN.match(segment)
+        require(run and not re.search("SAT|Executing", segment[run.end():]), f"{top}: {bit} is not one unconstrained SAT proof")
+        # Yosys prints a space before a bit select.
+        equations = {run[key].replace(" [", "[") for key in ("imported", "final")}
+        require(equations == {f"\\gold_{bit} = \\gate_{bit}"}, f"{top}: {bit} proof compares other signals")
+        verdicts.append((bit, "proven" if run["verdict"].endswith("SUCCESS") else "unproven"))
+    return verdicts
+
+
 def proof_result(out, top, files, yosys_version):
     log = (out / "equiv.log").read_text()
     bits = output_bits(log, "gold")
@@ -155,14 +187,9 @@ def proof_result(out, top, files, yosys_version):
     require(yosys_version in log and all(f"\nINPUT {n} {h}\n" in log for n, h in inputs.items()),
             f"{top}: proof input or tool identity differs")
     require(benchmark.shared.miter_outputs(log) == {bit.partition("[")[0] for bit in bits}, f"{top}: miter ports differ")
-    # Yosys prints a space before a bit select in its proof-constraint echo.
-    normalized = re.sub(r"(\\(?:gold|gate)_\w+) \[", r"\1[", log)
-    require(re.findall(r"^=== PROOF (\S+) ===$", log, re.MULTILINE) == bits
-            and re.findall(r"^Import proof-constraint: (.+)$", normalized, re.MULTILINE)
-            == [f"\\gold_{bit} = \\gate_{bit}" for bit in bits], f"{top}: missing or unexpected output-bit proof")
-    proofs = benchmark.shared.proof_verdicts(normalized)
-    return {"proven": [bit for bit in bits if proofs[bit] == "proven"],
-            "unproven": [bit for bit in bits if proofs[bit] == "unproven"]}
+    verdicts = sat_verdicts(log, top)
+    require([bit for bit, _ in verdicts] == bits, f"{top}: missing or unexpected output-bit proof")
+    return {outcome: [bit for bit, verdict in verdicts if verdict == outcome] for outcome in ("proven", "unproven")}
 
 
 def library_interfaces(masters):
@@ -301,14 +328,20 @@ def klt_result(out, command, top, versions):
 
 
 def drc_result(drc, top):
+    require(drc["deck"] == DECK, f"{top} drc: tool or deck differs")
     coverage = drc["coverage"]
+    checked, inapplicable = coverage["checked"], [rule["id"] for rule in coverage["inapplicable"]]
     rules = Counter(v["rule"] for v in drc["violations"])
     require(drc["rule_counts"] == dict(rules) and drc["violation_count"] == sum(rules.values())
             and drc["status"] == ("violations" if rules else "clean"), f"{top}: inconsistent DRC verdict")
-    require(coverage["known"] and coverage["rules_checked"] and set(rules) <= set(coverage["rules_checked"])
-            and coverage["rules_checked"] == coverage["checked"], f"{top}: inconsistent rule coverage")
+    # The record counts checked and inapplicable rules. Refuse a run with any other gap.
+    gaps = ("nothing_checked", "nothing_checked_reasons", "skipped", "unknown", "unchecked_rules")
+    require(coverage["known"] and checked and not any(coverage[gap] for gap in gaps)
+            and coverage["rules_checked"] == checked and coverage["rules_skipped"] == inapplicable
+            and len({*checked, *inapplicable}) == len(checked) + len(inapplicable)
+            and set(rules) <= set(checked), f"{top}: inconsistent rule coverage")
     return {"status": drc["status"], "violations": drc["violation_count"], "by_rule": drc["rule_counts"],
-            "rules_checked": len(coverage["rules_checked"]), "rules_inapplicable": len(coverage["inapplicable"])}
+            "rules_checked": len(checked), "rules_inapplicable": len(inapplicable)}
 
 
 def physical_result(out, top, versions, masters, nets):
@@ -334,10 +367,16 @@ def physical_result(out, top, versions, masters, nets):
             (power["status"] == "mismatch") == any(f["severity"] == "error" for f in power["findings"]),
             f"{top}: inconsistent power verdict")
     anchors = lvs["top_level_pin_anchoring"]
-    ports = sum(term.startswith("PIN/") for terms in nets.values() for term in terms)
-    require(anchors["enabled"] and lvs["counts"]["pins"]["reference"] == ports, f"{top}: LVS reference ports differ")
+    names = [term.partition("/")[2] for terms in nets.values() for term in terms if term.startswith("PIN/")]
+    ports, pins = len(names), lvs["counts"]["pins"]
+    require(anchors["enabled"] and pins["reference"] == ports, f"{top}: LVS reference ports differ")
     if lvs["status"] == "match":
-        require(anchors["anchored_pin_count"] == ports and
+        # klt reports reference names in upper case. An unpaired pin has a null side.
+        pairs = Counter((net["layout_circuit"], net["layout"], net["reference_circuit"], net["reference"])
+                        for net in lvs["net_correspondence"]
+                        if net["pin"] and (net["layout_circuit"] == top or net["reference_circuit"] == top.upper()))
+        require(pins["layout"] == ports and anchors["anchored_pin_count"] == ports and
+                pairs == Counter((top, name, top.upper(), name.upper()) for name in names) and
                 {c["cell"]: c["instance_count"] for c in lvs["abstracted_cells"]} == Counter(masters.values()),
                 f"{top}: LVS match lacks named ports or placed masters")
 
