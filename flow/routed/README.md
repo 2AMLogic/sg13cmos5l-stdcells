@@ -124,8 +124,11 @@ Each check uses the record's saved configuration. It verifies file digests,
 reconstructs the clocked project's staged Liberty from the archived original
 and LEF, re-derives each filled DEF from the routed DEF and the archived LEF
 widths, checks the tool deck and netlist digests for each successful request,
-and derives the comparison from the saved outputs. Python's standard library
-is sufficient.
+and derives the comparison from the saved outputs. When synthesis staged its
+Liberty, the checker matches its path and digest against every project leg and
+the archived input. The `synthesis_staged_liberty` field in `routed.json` must
+match the synthesis summary and must be absent for older runs that used the
+original file. Python's standard library is sufficient.
 
 For a rerun against an archived input set, set `input_record` to the previous
 record path in a copy of its saved configuration and pass it with `--config`.

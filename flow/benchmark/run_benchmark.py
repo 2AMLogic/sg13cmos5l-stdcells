@@ -22,6 +22,7 @@ own under `--scratch` and removes only that directory.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -194,43 +195,52 @@ def check_leg_relationships(summary: dict, catalog_path: Path | None = None) -> 
 def staging(config: dict) -> dict | None:
     """The project leg's `staged_from`: the full Liberty, the resized one and the cells it replaces."""
     leg = config["legs"].get("project", {})
-    spec = leg.get("staged_from")
-    if spec is None:
+    if "staged_from" not in leg:
+        if Path(leg.get("liberty", "")) == Path(STAGED_LIBERTY):
+            raise SystemExit(f"config.json: {STAGED_LIBERTY} requires staged_from")
         return None
+    spec = leg["staged_from"]
     if (not isinstance(spec, dict) or set(spec) != {"full", "resized", "replace"}
-            or not all(isinstance(spec[key], str) for key in ("full", "resized"))
+            or not all(isinstance(spec[key], str) and spec[key] for key in ("full", "resized"))
             or not isinstance(spec["replace"], list) or not spec["replace"]
-            or not all(isinstance(name, str) for name in spec["replace"])):
+            or not all(isinstance(name, str) and name for name in spec["replace"])
+            or len(set(spec["replace"])) != len(spec["replace"])):
         raise SystemExit("config.json: staged_from must name full and resized Liberty paths and the cells to replace")
     if leg.get("liberty") != STAGED_LIBERTY:
         raise SystemExit(f"config.json: a project leg with staged_from must read {STAGED_LIBERTY}")
     return spec
 
 
-def staged_bytes(spec: dict) -> bytes:
-    return staged_liberty.merge(ROOT / spec["full"], ROOT / spec["resized"], spec["replace"],
-                                (spec["full"], spec["resized"]))
-
-
-def staged_entry(spec: dict, staged: Path) -> dict:
-    """What `benchmark.json` records: both sources, the cells replaced and all three digests."""
-    return {
-        "path": STAGED_LIBERTY, "sha256": shared.sha256(staged), "replaced_cells": sorted(spec["replace"]),
-        "sources": {key: {"path": spec[key], "sha256": shared.sha256(ROOT / spec[key])}
-                    for key in ("full", "resized")},
+def stage_liberty(spec: dict) -> tuple[bytes, dict]:
+    """Merge and hash the same snapshot of each source."""
+    try:
+        sources = {key: (ROOT / spec[key]).read_bytes() for key in ("full", "resized")}
+        merged = staged_liberty.merge(sources["full"], sources["resized"], spec["replace"],
+                                      (spec["full"], spec["resized"]))
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"staged Liberty: {error}")
+    return merged, {
+        "path": STAGED_LIBERTY, "sha256": hashlib.sha256(merged).hexdigest(),
+        "replaced_cells": sorted(spec["replace"]),
+        "sources": {key: {"path": spec[key], "sha256": hashlib.sha256(data).hexdigest()}
+                    for key, data in sources.items()},
     }
 
 
 def check_staging(record: Path, summary: dict, record_local: bool) -> list[str]:
     """The staged Liberty is the recorded one, every project leg read it and, in a full
     check, the two characterization records still produce it."""
-    spec, entry = staging(json.loads((record / "config.json").read_text())), summary.get("staged_liberty")
-    if spec is None:
-        return [] if entry is None else ["staged Liberty: the configuration that ran stages none"]
-    if entry is None:
-        return ["staged Liberty: benchmark.json does not describe it"]
+    spec = staging(json.loads((record / "config.json").read_text()))
     staged = record / STAGED_LIBERTY
-    if not staged.is_file() or shared.sha256(staged) != entry["sha256"]:
+    if spec is None:
+        if "staged_liberty" in summary or staged.parent.exists():
+            return ["staged Liberty: the configuration that ran stages none"]
+        return []
+    entry = summary.get("staged_liberty")
+    if not isinstance(entry, dict):
+        return ["staged Liberty: benchmark.json does not describe it"]
+    data = staged.read_bytes() if staged.is_file() else None
+    if data is None or hashlib.sha256(data).hexdigest() != entry["sha256"]:
         return [f"staged Liberty: {STAGED_LIBERTY} is missing or changed since the run"]
     problems = []
     if [path.name for path in staged.parent.iterdir()] != [staged.name]:
@@ -239,13 +249,16 @@ def check_staging(record: Path, summary: dict, record_local: bool) -> list[str]:
             or {key: source["path"] for key, source in entry["sources"].items()}
             != {key: spec[key] for key in ("full", "resized")}):
         problems.append("staged Liberty: its path, sources or replaced cells differ from the configuration that ran")
+    if not all(re.fullmatch("[0-9a-f]{64}", source["sha256"]) for source in entry["sources"].values()):
+        problems.append("staged Liberty: invalid characterization source digest")
     expected = {"in": "repo", "path": STAGED_LIBERTY, "sha256": entry["sha256"]}
     problems += [f"{top}/project: the Liberty is not the staged one" for top, design in summary["designs"].items()
                  if design["legs"]["project"]["liberty"] != expected]
     if not problems and not record_local:
-        if entry != staged_entry(spec, staged):
+        rebuilt, provenance = stage_liberty(spec)
+        if entry["sources"] != provenance["sources"]:
             problems.append("staged Liberty: a characterization source changed since the run")
-        elif staged.read_bytes() != staged_bytes(spec):
+        elif data != rebuilt:
             problems.append("staged Liberty: the characterization sources do not produce it")
     return problems
 
@@ -596,13 +609,14 @@ def check_record(record: Path, record_local: bool = False) -> list[str]:
         if record_local and not kept.is_file():
             hint = "" if energy else "; run --check without --record-local (needs the PDK)"
             return [f"catalog: the record's {RECORD_CATALOG} is missing{hint}"]
+        # Validate the record's staged directory before exposing it to replay.
+        if problems := check_staging(record, summary, record_local):
+            return problems
         problems = (shared.check_record(record, record_local=True) if record_local
                     else check_replayed(record, summary))
         # A full check loads the configuration, and so validates it; record-local must ask.
         if not problems and record_local:
             problems = check_saved_config(record / "config.json")
-        if not problems:
-            problems = check_staging(record, summary, record_local)
         if problems:
             return problems
 
@@ -651,15 +665,13 @@ def build(record: Path, scratch: Path) -> dict:
     if spec := staging(config):
         staged = record / STAGED_LIBERTY
         staged.parent.mkdir()
-        try:
-            staged.write_bytes(staged_bytes(spec))
-        except (OSError, ValueError) as error:
-            raise SystemExit(f"staged Liberty: {error}")
+        data, entry = stage_liberty(spec)
+        staged.write_bytes(data)
         views = project_views(record, ROOT / "layout", ROOT / "sim", scratch)
     with views:
         summary = shared.build_comparison(record, scratch, config, CONFIG)
     if spec:
-        summary["staged_liberty"] = staged_entry(spec, staged)
+        summary["staged_liberty"] = entry
     if problems := check_leg_relationships(summary):
         raise SystemExit("\n".join(problems))
     summary["catalog"] = shared._file_entry(CATALOG, "repo", ROOT, ROOT)
@@ -676,6 +688,8 @@ def build(record: Path, scratch: Path) -> dict:
     (record / "benchmark.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
     # Read back so the report sees the key order the published JSON has.
     (record / "RECORD.md").write_text(render(json.loads((record / "benchmark.json").read_text())))
+    if problems := check_staging(record, summary, record_local=False):
+        raise SystemExit("\n".join(problems))
     return summary
 
 

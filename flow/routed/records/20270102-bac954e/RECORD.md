@@ -111,7 +111,7 @@ density each library can reach, and it is not an achievable-area result.
   has no tap, antenna or clock-buffer cells, and no drive above what `design/cells.json` lists.
   Fillers carry the rails and an N-well strip only; a row without a logic cell stays empty.
 - Abutment: its DRC rows are clean only for the curated deck's rules and the tested orderings
-  (`layout/drc-lvs/README.md`). The 39-cell ERC row reports four `erc.missing_tie` findings, which
+  (`layout/drc-lvs/README.md`). The 39-cell ERC row reports one `erc.missing_tie` finding, which
   `layout/erc/README.md` attributes to the substrate model. Placement here makes new neighbour
   orderings that are unchecked.
 - Routability is shown for three small designs at one utilization: router tracks on Metal2/Metal4

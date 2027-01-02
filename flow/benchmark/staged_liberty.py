@@ -8,7 +8,6 @@ of the full library's header, and starts with a comment naming the two sources.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 # Comments are skipped; source offsets are kept so that groups can be spliced.
 _LEXER = re.compile(r'''
@@ -63,10 +62,10 @@ def parse(text: str, label: str) -> tuple[dict, dict]:
     raise ValueError(f"{label}: unclosed library group")
 
 
-def merge(full: Path, resized: Path, replaced: list[str], names: tuple[str, str]) -> bytes:
+def merge(full: bytes, resized: bytes, replaced: list[str], names: tuple[str, str]) -> bytes:
     """`full` with the groups of `replaced` taken from `resized`; `names` are the two
     paths as the configuration gives them, for the leading comment and for errors."""
-    text, donor = full.read_bytes().decode(), resized.read_bytes().decode()
+    text, donor = full.decode(), resized.decode()
     (settings, cells), (donor_settings, donor_cells) = parse(text, names[0]), parse(donor, names[1])
     if set(donor_cells) != set(replaced) or len(set(replaced)) != len(replaced):
         raise ValueError(f"{names[1]}: holds cells {sorted(donor_cells)}, the configuration replaces {sorted(replaced)}")

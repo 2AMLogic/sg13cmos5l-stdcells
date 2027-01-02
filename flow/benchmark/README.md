@@ -96,8 +96,10 @@ operating conditions or any other library setting except the free-text comment.
 
 The result is `staged/project_tt.lib` in the record. `benchmark.json`
 (`staged_liberty`) and `RECORD.md` give both source paths and all three SHA-256
-digests. Both check modes rehash the staged file. The full `--check` also
-rebuilds it from the two characterization records and compares the bytes.
+digests. The runner hashes the bytes it merges and stops before publication
+if either source has changed. Both check modes require `staged_from` and
+`staged_liberty` for this path and rehash the staged file. The full `--check`
+also rebuilds it from the two characterization records and compares the bytes.
 
 ## What runs, and where it comes from
 

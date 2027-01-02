@@ -257,7 +257,7 @@ class CommittedRecords(unittest.TestCase):
 
     def check_filled(self, record, verification):
         summary = routed.load(record / "routed.json")
-        self.assertEqual(summary["report_version"], 4)
+        self.assertEqual(summary["report_version"], 5 if record == RESIZED else 4)
         self.assertEqual(summary["fill_cells"], {"project": ["s5l_fill_1"],
                                                 "pdk_restricted": ["sg13cmos5l_fill_8", "sg13cmos5l_fill_4",
                                                                    "sg13cmos5l_fill_2", "sg13cmos5l_fill_1"]})
@@ -284,7 +284,7 @@ class CommittedRecords(unittest.TestCase):
         self.assertEqual(short["unfilled"]["status"], "connected")
         self.assertEqual(short["filled"]["status"], "failed")
         self.assertEqual(short["filled"]["opens"], {})
-        self.assertEqual(list(short["filled"]["shorts"].values()), 
+        self.assertEqual(list(short["filled"]["shorts"].values()),
                          [["VDD", verified["controls"]["rail_short"]["net"]]])
 
     def test_rail_short_must_reach_the_selected_filler_even_after_rehashing(self):
@@ -611,6 +611,42 @@ class CommittedRecords(unittest.TestCase):
         summary["inputs"][staged] = routed.sha256(record / "inputs" / staged)
         (record / "routed.json").write_text(json.dumps(summary))
         self.assertIn("project_tt.lib: differs from the synthesis record", routed.check_record(record)[0])
+
+    def test_rehashed_synthesis_staging_must_match_the_archived_input_and_legs(self):
+        for field, design in (("sha256", None), ("path", None), ("sha256", "mult8x8"), ("path", "ctrl")):
+            with self.subTest(field=field, design=design):
+                record = self.copy(RESIZED)
+                summary = routed.load(record / "routed.json")
+                path = summary["config"]["synthesis_record"] + "/benchmark.json"
+                benchmark = record / "inputs" / path
+                synthesis = routed.load(benchmark)
+                staged = synthesis["staged_liberty"]
+                view = synthesis["designs"][design]["legs"]["project"]["liberty"] if design else staged
+                view[field] = staged["sources"]["full"][field]
+                benchmark.write_text(json.dumps(synthesis))
+                summary["inputs"][path] = routed.sha256(benchmark)
+                summary["synthesis_staged_liberty"] = staged
+                (record / "routed.json").write_text(json.dumps(summary))
+                (record / "RECORD.md").write_text(routed.render(summary))
+                self.assertIn("differs from the synthesis record", "\n".join(routed.check_record(record)))
+
+    def test_routed_staging_must_be_present_exactly_when_synthesis_staged(self):
+        for source in (FILLED, RESIZED):
+            with self.subTest(record=source.name):
+                record = self.copy(source)
+                summary = routed.load(record / "routed.json")
+                key = "synthesis_staged_liberty"
+                if source == FILLED:
+                    summary[key] = routed.load(RESIZED / "routed.json")[key]
+                else:
+                    del summary[key]
+                (record / "routed.json").write_text(json.dumps(summary))
+                (record / "RECORD.md").write_text(routed.render(summary))
+                self.assertIn(f"routed.json: {key} differs from the saved files", routed.check_record(record))
+
+    def test_tap_column_erc_count_and_historical_rendering(self):
+        self.assertIn("one `erc.missing_tie` finding", (RESIZED / "RECORD.md").read_text())
+        self.assertEqual(routed.render(routed.load(FILLED / "routed.json")), (FILLED / "RECORD.md").read_text())
 
     def test_successful_responses_must_name_the_liberty_for_their_leg(self):
         for leg in routed.LEGS:

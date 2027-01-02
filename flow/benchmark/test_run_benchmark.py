@@ -219,7 +219,9 @@ class CommittedRecords(unittest.TestCase):
         summary = json.loads((record / "benchmark.json").read_text())
         spec = rb.staging(json.loads((record / "config.json").read_text()))
         self.assertEqual(rb.check_staging(record, summary, record_local=False), [])
-        self.assertEqual((record / rb.STAGED_LIBERTY).read_bytes(), rb.staged_bytes(spec))
+        data, entry = rb.stage_liberty(spec)
+        self.assertEqual((record / rb.STAGED_LIBERTY).read_bytes(), data)
+        self.assertEqual(summary["staged_liberty"], entry)
         self.assertEqual(rb.check_record(record, record_local=True), [])
         self.assertNotIn("Stale", (record / "RECORD.md").read_text())
         with tempfile.TemporaryDirectory() as tmp:
@@ -229,6 +231,44 @@ class CommittedRecords(unittest.TestCase):
             staged.write_bytes(staged.read_bytes() + b"\n")
             self.assertEqual(rb.check_record(copy, record_local=True),
                              ["staged Liberty: staged/project_tt.lib is missing or changed since the run"])
+
+    def test_record_local_requires_both_source_digests(self):
+        record = self.RECORDS / "20270102-bac954e"
+        for key in ("full", "resized"):
+            with self.subTest(source=key):
+                summary = json.loads((record / "benchmark.json").read_text())
+                summary["staged_liberty"]["sources"][key]["sha256"] = ""
+                self.assertIn("invalid characterization source digest",
+                              "\n".join(rb.check_staging(record, summary, record_local=True)))
+
+    def test_staged_path_cannot_be_downgraded_to_an_unstaged_liberty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = pathlib.Path(tmp) / "record"
+            shutil.copytree(self.RECORDS / "20270102-bac954e", record)
+            config_path = record / "config.json"
+            config = json.loads(config_path.read_text())
+            summary = json.loads((record / "benchmark.json").read_text())
+            del summary["staged_liberty"]
+            (record / "benchmark.json").write_text(json.dumps(summary))
+            (record / "RECORD.md").write_text(rb.render(summary))
+            for local in (False, True):
+                with self.subTest(record_local=local):
+                    self.assertIn("benchmark.json does not describe it", "\n".join(rb.check_record(record, local)))
+
+            # Remove both declarations and rehash the pre-resize file in place.
+            spec = config["legs"]["project"].pop("staged_from")
+            config_path.write_text(json.dumps(config))
+            summary["config"]["sha256"] = shared.sha256(config_path)
+            staged = record / rb.STAGED_LIBERTY
+            shutil.copyfile(rb.ROOT / spec["full"], staged)
+            digest = shared.sha256(staged)
+            for design in summary["designs"].values():
+                design["legs"]["project"]["liberty"]["sha256"] = digest
+            (record / "benchmark.json").write_text(json.dumps(summary))
+            (record / "RECORD.md").write_text(rb.render(summary))
+            for local in (False, True):
+                with self.subTest(record_local=local):
+                    self.assertIn("staged_from", "\n".join(rb.check_record(record, record_local=local)))
 
     def test_record_local_requires_at_least_one_design(self):
         published = self.RECORDS / "20261229-b320b4f"
@@ -307,7 +347,8 @@ class StagedLiberty(unittest.TestCase):
             return str(raised.exception)
 
     def test_resized_groups_replace_the_original_ones_whole(self):
-        merged = rb.staged_bytes(self.SPEC).decode()
+        data, _ = rb.stage_liberty(self.SPEC)
+        merged = data.decode()
         names = [name for name, _ in self.groups(merged)]
         self.assertEqual(len(names), 40)
         self.assertEqual(names, [name for name, _ in self.groups(self.FULL)])
@@ -478,7 +519,7 @@ class SavedEvidence(unittest.TestCase):
                     self.assertTrue(any(rejection in p for p in problems), problems)
             return json.loads((record / "benchmark.json").read_text())["designs"]["add16"]
 
-    def test_staged_record_detects_a_changed_liberty_or_source(self):
+    def staged_config(self):
         resized = rb.ROOT / "layout/resized.lib"
         self.addCleanup(resized.unlink)
         text = (rb.ROOT / "layout/cells.lib").read_text()
@@ -490,6 +531,29 @@ class SavedEvidence(unittest.TestCase):
         config_path = rb.ROOT / "staged-config.json"
         config_path.write_text(json.dumps(config))
         self.addCleanup(config_path.unlink)
+        return config_path, resized
+
+    def test_source_changed_during_synthesis_prevents_publication(self):
+        config_path, resized = self.staged_config()
+        record = self.record.parent / "new"
+
+        def change_donor(*args):
+            text = resized.read_text()
+            if "0.002" in text:
+                resized.write_text(text.replace("0.002", "0.003"))
+            return self.stub_activity(*args)
+
+        with mock.patch.object(rb, "CONFIG", config_path), \
+                mock.patch.object(shared, "tool_version", return_value="test"), \
+                mock.patch.object(shared, "simulate_activity", change_donor), \
+                mock.patch.object(shared, "sta_clockless", self.stub_timing), \
+                self.assertRaisesRegex(SystemExit, "characterization source changed"):
+            rb.main(["--record", str(record), "--scratch", str(self.record.parent / "scratch")])
+        self.assertIn("0.003", resized.read_text())
+        self.assertFalse(record.exists())
+
+    def test_staged_record_detects_a_changed_liberty_or_source(self):
+        config_path, resized = self.staged_config()
         shutil.rmtree(self.record)
         with mock.patch.object(rb, "CONFIG", config_path), \
                 mock.patch.object(shared, "tool_version", return_value="test"), \
