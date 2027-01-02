@@ -543,6 +543,15 @@ for cell, devices in edits.items():
 PY
 }
 
+# resized_current: the last gate run read the post-resize report as current
+# with the live netlists. `cosmetic` is as current as `intact`
+# (manifests/README.md), and the copy's live netlists are the repo's own, so
+# requiring `intact` would turn a comment-only regeneration into a failure.
+resized_current() {
+  grep -qF -e "ok: $RESIZED is electrically current with the live netlists (klt sim --check: intact)" \
+    -e "ok: $RESIZED is electrically current with the live netlists (klt sim --check: cosmetic)" "$tmp/log"
+}
+
 gate
 check "the committed evidence passes the whole gate under the stub" "$?" "0"
 grep -qF "ok: committed signoff record matches" "$tmp/log"; check "with the record compared" "$?" "0"
@@ -560,8 +569,7 @@ check "and every report is compared with the live netlists" \
   "$(grep -c "is electrically current with the live netlists\|is stale" "$tmp/log")" "$reports"
 grep -qF "ok: $RESIZED: archived netlist closure intact (41 inputs in $RESIZED_SNAP)" "$tmp/log"
 check "the post-resize report is verified against its own snapshot" "$?" "0"
-grep -qF "ok: $RESIZED is electrically current with the live netlists (klt sim --check: intact)" "$tmp/log"
-check "and is electrically current with the live netlists" "$?" "0"
+resized_current; check "and is electrically current with the live netlists" "$?" "0"
 
 # The fourth report's evidence, missing or edited, fails the gate by name like
 # the first three's. Each control is undone from the committed tree before the
@@ -656,10 +664,21 @@ check "the resized netlists pass the gate on the historical evidence" "$?" "0"
 grep -qF "cited for item 5, is stale: 3 of its 41 netlist inputs changed electrically since the run (design/netlists/s5l_nand3_1.spice, design/netlists/s5l_nand3b_1.spice, design/netlists/s5l_nand4_1.spice)" "$tmp/log"
 check "and name the three resized cells for item 5" "$?" "0"
 check "with every archive intact" "$(grep -c "archived netlist closure intact" "$tmp/log")" "$reports"
-grep -qF "ok: $RESIZED is electrically current with the live netlists (klt sim --check: intact)" "$tmp/log"
-check "and the post-resize report current for the cells the citation cannot time" "$?" "0"
+resized_current; check "and the post-resize report current for the cells the citation cannot time" "$?" "0"
 grep -qF "ok: no met verdict cites a klt sim report" "$tmp/log"
 check "and item 5 still claiming nothing" "$?" "0"
+
+# A comment-only change to a live netlist leaves the fourth report current: it
+# reads `cosmetic`, which resized_current accepts, and its archive, whose bytes
+# did not move, still has to read `intact`.
+printf '* a comment only\n' >>"$E2E/design/netlists/s5l_inv_1.spice"
+gate
+check "a comment-only netlist change passes the gate" "$?" "0"
+grep -qF "ok: $RESIZED is electrically current with the live netlists (klt sim --check: cosmetic)" "$tmp/log"
+check "and the post-resize report reads cosmetic" "$?" "0"
+resized_current; check "which counts as electrically current" "$?" "0"
+check "with every archive still intact" "$(grep -c "archived netlist closure intact" "$tmp/log")" "$reports"
+cp "$ROOT/design/netlists/s5l_inv_1.spice" "$E2E/design/netlists/s5l_inv_1.spice"
 
 # The next netlist change does to the fourth report what #219 did to the first
 # three: its archive stays intact, it is reported stale, and -- uncited -- it
@@ -669,6 +688,7 @@ gate
 check "a later electrical netlist change does not fail the gate" "$?" "0"
 grep -qF "warning: $RESIZED is stale for the live netlists (klt sim --check: electrical); the manifest does not cite it, so no verdict rests on it" "$tmp/log"
 check "and reports the post-resize report stale" "$?" "0"
+resized_current; check "which does not count as electrically current" "$?" "1"
 grep -qF "ok: $RESIZED: archived netlist closure intact (41 inputs in $RESIZED_SNAP)" "$tmp/log"
 check "while its archive still reads intact" "$?" "0"
 cp "$ROOT/design/netlists/s5l_inv_1.spice" "$E2E/design/netlists/s5l_inv_1.spice"
