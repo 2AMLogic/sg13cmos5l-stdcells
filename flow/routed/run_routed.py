@@ -236,10 +236,9 @@ def derive_fill(run_dir: Path, design: str, sizes: dict, fillers: list) -> dict:
     return counts
 
 
-def derive_run(run_dir: Path, design: str, allowed: list, areas: dict, constraints: dict, sizes: dict = None,
-               fillers: list = None) -> dict:
-    """Every figure of one routed run, from its saved files. Missing stays missing."""
-    response = load(run_dir / "response.json")
+def derive_run(run_dir: Path, response: dict, design: str, allowed: list, areas: dict, constraints: dict,
+               sizes: dict = None, fillers: list = None) -> dict:
+    """Every figure of one routed run, from its validated response and saved files. Missing stays missing."""
     if "error" in response:
         return {"status": "failed", "message": response["error"]["message"]}
     counts = instances((run_dir / f"{design}.v").read_text())
@@ -279,9 +278,8 @@ def derive_run(run_dir: Path, design: str, allowed: list, areas: dict, constrain
     return result
 
 
-def derive_attempt(attempt_dir: Path) -> dict:
+def derive_attempt(attempt_dir: Path, response: dict) -> dict:
     """A run of the same request with the clock given to place-and-route."""
-    response = load(attempt_dir / "response.json")
     log = (attempt_dir / "par.log").read_text()
     repair = re.findall(r"GPL-1013\] Total timing-driven delta area: (.*)$", log, re.M)
     result = {"timing_driven_area_delta": repair[-1].strip() if repair else None}
@@ -330,12 +328,13 @@ def request(config: dict, design: str, leg: str, excluded: dict, clocked: bool) 
     return request
 
 
-def validate_request(folder: Path, expected: dict, source: dict, deck_sha256: str) -> None:
+def validate_request(folder: Path, expected: dict, source: dict, deck_sha256: str) -> dict:
+    """Check the saved request and return its tool error or provenance-checked response."""
     if load(folder / "request.json") != expected:
         raise ValueError(f"{folder}/request.json differs from the archived inputs")
     response = load(folder / "response.json")
     if "error" in response:
-        return
+        return response
     if response["cell_exclusions"]["requested"] != expected["library"]["dont_use"]:
         raise ValueError(f"{folder}: cell exclusions differ from the request")
     if response["applied"]["placement_density"] != expected["placement_density"]:
@@ -349,6 +348,7 @@ def validate_request(folder: Path, expected: dict, source: dict, deck_sha256: st
         raise ValueError(f"{folder}: netlist differs from the synthesis record")
     if provenance["deck"]["content_hash"] != "sha256:" + deck_sha256:
         raise ValueError(f"{folder}: tool deck differs from the routing Liberty")
+    return response
 
 
 def read_inputs(inputs: Path) -> tuple:
@@ -447,15 +447,15 @@ def derive(record: Path) -> dict:
                 raise ValueError(f"{design}/{leg}: inconsistent synthesis cell areas")
             comparison = request(config, design, leg, source["excluded_cells"], clocked)
             deck_sha = project_sha if project_sha and leg == "project" else source["liberty"]["sha256"]
-            validate_request(base, comparison, source, deck_sha)
+            response = validate_request(base, comparison, source, deck_sha)
             if not clocked:
                 attempt = base / "clocked_attempt"
                 clock_request = request(config, design, leg, source["excluded_cells"], True)
-                validate_request(attempt, clock_request, source, deck_sha)
-                attempts.setdefault(design, {})[leg] = derive_attempt(attempt)
+                attempt_response = validate_request(attempt, clock_request, source, deck_sha)
+                attempts.setdefault(design, {})[leg] = derive_attempt(attempt, attempt_response)
             fill_leg = (fillers[leg]["sizes"], fillers[leg]["fillers"]) if leg in fillers else (None, None)
-            runs[design][leg] = derive_run(base, design, allowed[design][leg], areas[leg], config["constraints"],
-                                           *fill_leg)
+            runs[design][leg] = derive_run(base, response, design, allowed[design][leg], areas[leg],
+                                           config["constraints"], *fill_leg)
             files = Path("$SCRATCH/ihp-sg13cmos5l/files")
             work = Path("$SCRATCH") / f"{design}-{leg}"
             if clocked and runs[design][leg]["status"] == "routed":
@@ -467,8 +467,7 @@ def derive(record: Path) -> dict:
                     raise ValueError(f"{base}/sta.tcl differs from the archived settings")
             if design == config["designs"][0]:
                 folder = record / "post_route_spef_probe" / leg
-                validate_request(folder, {**comparison, "post_route_spef": True}, source, deck_sha)
-                answer = load(folder / "response.json")
+                answer = validate_request(folder, {**comparison, "post_route_spef": True}, source, deck_sha)
                 probe[leg] = (answer["error"]["message"].split(" -- openroad invocation:")[0]
                               if "error" in answer else
                               f"accepted; spef_sta = {json.dumps(answer.get('spef_sta'))}")
