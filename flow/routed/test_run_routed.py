@@ -229,6 +229,26 @@ class CommittedRecords(unittest.TestCase):
             self.assertEqual(routed.check_record(record), [], record.name)
         self.assertIn(FILLED, RECORDS)
 
+    def test_derive_loads_each_response_once(self):
+        for record in RECORDS:
+            with self.subTest(record=record.name), patch.object(routed, "load", wraps=routed.load) as load:
+                routed.derive(record)
+                paths = [call.args[0] for call in load.call_args_list]
+                self.assertCountEqual([p for p in paths if p.name == "response.json"], record.rglob("response.json"))
+
+    def test_failed_route_and_accepted_spef_probe_keep_their_own_results(self):
+        record = self.copy()
+        main = record / "add16/project/response.json"
+        probe = record / "post_route_spef_probe/project/response.json"
+        accepted = {**routed.load(main), "spef_sta": {"status": "ok"}}
+        probe.write_text(json.dumps(accepted))
+        message = "route failed -- openroad invocation: test"
+        main.write_text(json.dumps({"error": {"message": message}}))
+
+        summary = routed.derive(record)
+        self.assertEqual(summary["runs"]["add16"]["project"], {"status": "failed", "message": message})
+        self.assertEqual(summary["post_route_spef_probe"]["project"], 'accepted; spef_sta = {"status": "ok"}')
+
     def test_filled_record_and_its_verification_check(self):
         summary = routed.load(FILLED / "routed.json")
         self.assertEqual(summary["report_version"], 4)
@@ -638,10 +658,10 @@ class CommittedRecords(unittest.TestCase):
         self.assertIn("Error: late failure", run["delay_missing"])
 
     def test_cell_outside_the_allowed_set_is_reported(self):
-        record = BASELINE
-        summary = json.loads((record / "routed.json").read_text())
-        run = routed.derive_run(record / "add16/project", "add16", [], summary["cell_areas_um2"]["project"],
-                                summary["config"]["constraints"])
+        base = BASELINE / "add16/project"
+        summary = routed.load(BASELINE / "routed.json")
+        run = routed.derive_run(base, routed.load(base / "response.json"), "add16", [],
+                                summary["cell_areas_um2"]["project"], summary["config"]["constraints"])
         self.assertEqual(run["cells_outside_allowed_set"], sorted(run["instance_counts_by_type"]))
 
 
