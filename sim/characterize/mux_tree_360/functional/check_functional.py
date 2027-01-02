@@ -46,6 +46,24 @@ def states():
     return [{n: (i >> (5 - k)) & 1 for k, n in enumerate(INPUTS)} for i in range(64)]
 
 
+def grade_voltages(values, vdd, expect):
+    """Grade the 64 X voltages in state order using strict 90 % / 10 % cutoffs."""
+    inputs = states()
+    mismatches, highs, lows = [], [], []
+    for state, v in zip(inputs, values, strict=True):
+        want = expect(state)
+        if want:
+            highs.append(v / vdd)
+            matches = v > 0.9 * vdd
+        else:
+            lows.append(v / vdd)
+            matches = v < 0.1 * vdd
+        if not matches:
+            mismatches.append({"state": state, "expected": want, "x_v": v})
+    return {"states": len(inputs), "mismatches": mismatches,
+            "min_high_over_vdd": round(min(highs), 4), "max_low_over_vdd": round(max(lows), 4)}
+
+
 def deck(netlist, corner, models, osdi):
     vdd = corner["supply_v"]
     out = [f"* s5l_mux4_1 truth table, {corner['name']}",
@@ -86,21 +104,13 @@ def main():
     for name in ("tt", "ff", "ss"):
         corner = json.loads((HERE.parent.parent / "requests" / f"{name}.request.json").read_text())["corner"]
         for circuit, netlist in CIRCUITS.items():
-            got = run(netlist, corner, pdk)
-            vdd, mismatches = corner["supply_v"], []
-            for i, state in enumerate(states()):
-                want, v = expect(state), got[i]
-                if not (v > 0.9 * vdd if want else v < 0.1 * vdd):
-                    mismatches.append({"state": state, "expected": want, "x_v": v})
-            highs = [got[i] / vdd for i, s in enumerate(states()) if expect(s)]
-            lows = [got[i] / vdd for i, s in enumerate(states()) if not expect(s)]
+            result = grade_voltages(run(netlist, corner, pdk), corner["supply_v"], expect)
             record["runs"].append({
                 "circuit": circuit, "corner": corner["name"],
                 "netlist_sha256": hashlib.sha256(netlist.read_bytes()).hexdigest(),
-                "states": 64, "mismatches": mismatches,
-                "min_high_over_vdd": round(min(highs), 4), "max_low_over_vdd": round(max(lows), 4)})
-            bad += len(mismatches)
-            print(f"{corner['name']} {circuit}: {64 - len(mismatches)}/64 match")
+                **result})
+            bad += len(result["mismatches"])
+            print(f"{corner['name']} {circuit}: {64 - len(result['mismatches'])}/64 match")
     if "--record" in sys.argv[1:]:
         with open(HERE / "results.json", "x") as f:
             f.write(json.dumps(record, indent=2) + "\n")

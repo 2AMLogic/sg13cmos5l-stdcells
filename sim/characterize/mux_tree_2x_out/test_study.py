@@ -2,6 +2,7 @@
 """Unit tests and committed-file checks of the issue #377 study. No PDK, no SPICE."""
 import importlib.util
 import json
+import math
 import os
 import pathlib
 import sys
@@ -60,6 +61,28 @@ class NumbersTest(unittest.TestCase):
 
 
 class FunctionalTest(unittest.TestCase):
+    def test_shared_grader_uses_strict_voltage_cutoffs(self):
+        self.assertIs(functional.evaluate, functional.base.grade_voltages)
+        expect = functional.base.function()[1]
+        states = functional.base.states()
+        vdd = 1.2
+        low, high = 0.1 * vdd, 0.9 * vdd
+        values = [vdd * expect(s) for s in states]
+        # The first three states expect low and the last three expect high.
+        values[:3] = [low, math.nextafter(low, 0.0), 0.976543 * vdd]
+        values[-3:] = [0.023456 * vdd, math.nextafter(high, vdd), high]
+        self.assertEqual(functional.evaluate(values, vdd, expect), {
+            "states": 64,
+            "mismatches": [
+                {"state": states[0], "expected": 0, "x_v": low},
+                {"state": states[2], "expected": 0, "x_v": values[2]},
+                {"state": states[-3], "expected": 1, "x_v": values[-3]},
+                {"state": states[-1], "expected": 1, "x_v": high},
+            ],
+            "min_high_over_vdd": 0.0235,
+            "max_low_over_vdd": 0.9765,
+        })
+
     def test_flags_a_wrong_or_intermediate_level(self):
         expect = functional.base.function()[1]
         good = [1.2 * expect(s) for s in functional.base.states()]

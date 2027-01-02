@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """64-state transistor-level truth table of the 2x-output mux tree (issue #377).
 
-Reuses the #360 deck, states and expected function
+Reuses the #360 deck, states, expected function and voltage grading
 (../../mux_tree_360/functional/check_functional.py) on this study's netlist.
 SIMULATED, never measured; pre-layout.
 
@@ -27,15 +27,7 @@ _spec = importlib.util.spec_from_file_location(
 base = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(base)
 
-
-def evaluate(values, vdd, expect):
-    """One run's summary from the 64 X voltages, by the #360 90 % / 10 % rule."""
-    states = base.states()
-    bad = [{"state": s, "expected": expect(s), "x_v": v} for s, v in zip(states, values, strict=True)
-           if not (v > 0.9 * vdd if expect(s) else v < 0.1 * vdd)]
-    return {"states": len(states), "mismatches": bad,
-            "min_high_over_vdd": round(min(v / vdd for s, v in zip(states, values) if expect(s)), 4),
-            "max_low_over_vdd": round(max(v / vdd for s, v in zip(states, values) if not expect(s)), 4)}
+evaluate = base.grade_voltages
 
 
 def pdk_commit(pdk):
