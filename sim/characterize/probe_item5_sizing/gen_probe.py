@@ -173,7 +173,7 @@ def testbench(variant_dir: pathlib.Path, variant: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def request(variant_dir: pathlib.Path, corner: str = "ss") -> str:
+def request(corner: str = "ss") -> str:
     corners = {
         "ss": ({"name": "ss", "sections": ["mos_ss"]}, 125, 1.08),
         "tt": ({"name": "tt", "sections": ["mos_tt"]}, 25, 1.2),
@@ -244,7 +244,7 @@ def main() -> None:
         vdir.mkdir(parents=True, exist_ok=True)
         (vdir / "tb_probe.cir").write_text(testbench(vdir, variant))
         for corner in ("ss", "tt", "ff"):
-            (vdir / f"probe.{corner}.request.json").write_text(request(vdir, corner))
+            (vdir / f"probe.{corner}.request.json").write_text(request(corner))
         print(f"wrote {vdir}")
 
 
