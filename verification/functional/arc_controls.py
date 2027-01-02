@@ -31,11 +31,21 @@ pinned with the `^` anchor: `report` is a tail of `all-state report`, so a
 `check_report` passing the all-state label would otherwise read as its own.
 
 The two records differ only in the caller, the `label` and `unit` it passes
-`check_arc_report`, and how its controls are named; the five mutations and the
+`check_arc_report`, and how its controls are named; the nine mutations and the
 assertions they target are the same. So the report-side table is one
-five-entry specification (`REPORT_MUTATIONS`) expanded over the two
+nine-entry specification (`REPORT_MUTATIONS`) expanded over the two
 `REPORT_TARGETS`, not two hand-copied blocks that drift whenever an assertion
 is added to `check_arc_report`.
+
+Four of the nine came with issue #221, which recorded a second single-state
+report and needed the shared check to say more than it did: a report whose
+slow corner was a second copy of the typical one still had three corner
+entries and every delay name, and passed. `check_arc_report` now asserts which
+corners a report holds, that no name is listed twice (in the rollup or at a
+corner) and that every delay is a finite number; `wrong_corner`,
+`repeated_rollup_name`, `repeated_{noun}_at_ss` and `missing_value_at_ss` are
+their controls. `check_report` validates both single-state records, the
+historical one and the re-run, so the `single_report` controls guard both.
 
 `test_arcs.py --negative-control` is the entry point and delegates here; this
 module has no CLI of its own. It imports `test_arcs` back for the checks it
@@ -216,6 +226,48 @@ def _drop_rollup_name(report: dict, ctx: dict) -> tuple[str, ...]:
     return (f"missing ['{gone['name']}",)
 
 
+def _ss_corner(report: dict) -> dict:
+    return next(c for c in report["corners"]
+                if c["corner_id"].startswith("ss"))
+
+
+def _replace_ss_with_tt(report: dict, ctx: dict) -> tuple[str, ...]:
+    # The slow corner becomes a second copy of the typical one: still three
+    # entries, still every name at each, so only an assertion about *which*
+    # corners the report holds can see it. This is the substitution the
+    # count-only check accepted (issue #221).
+    tt = next(c for c in report["corners"]
+              if c["corner_id"].startswith("tt"))
+    report["corners"] = [copy.deepcopy(tt) if c["corner_id"].startswith("ss")
+                         else c for c in report["corners"]]
+    # The diagnosis prints the recorded tuples sorted: two typical corners
+    # side by side, and no slow one, is this mutation and no other.
+    twice = repr(ta.corner_tuple(tt))
+    return (f"{twice}, {twice}]",)
+
+
+def _repeat_rollup_name(report: dict, ctx: dict) -> tuple[str, ...]:
+    again = min(report["measurements"], key=lambda m: m["name"])
+    report["measurements"].append(copy.deepcopy(again))
+    return (f"lists ['{again['name']}'] more than once",)
+
+
+def _repeat_triple_at_ss(report: dict, ctx: dict) -> tuple[str, ...]:
+    corner = _ss_corner(report)
+    again = min(corner["measurements"], key=lambda m: m["name"])
+    corner["measurements"].append(copy.deepcopy(again))
+    return (f"corner {corner['corner_id']} lists ['{again['name']}'] "
+            "more than once",)
+
+
+def _null_value_at_ss(report: dict, ctx: dict) -> tuple[str, ...]:
+    corner = _ss_corner(report)
+    m = min(corner["measurements"], key=lambda m: m["name"])
+    m["value"] = None
+    return (f"corner {corner['corner_id']} records no finite delay for "
+            f"{m['name']} ",)
+
+
 _ORACLE_CMP = ("arc_states() yields", "iverilog RTL truth tables give")
 
 _ENUMERATION_CONTROLS: tuple[Control, ...] = (
@@ -309,7 +361,7 @@ class ReportMutation(NamedTuple):
     `{claim}` are filled from the `ReportTarget` it is expanded for. The
     assertion and the expected diagnosis it names are the same for both
     records apart from that wording, which is what the two hand-copied
-    five-entry blocks this replaces used to drift in.
+    blocks this replaces used to drift in.
     """
 
     name: str
@@ -388,11 +440,49 @@ REPORT_MUTATIONS: tuple[ReportMutation, ...] = (
         expect=("{label} measures", "missing"),
         mutate=_drop_rollup_name,
     ),
+    ReportMutation(
+        name="wrong_corner",
+        assertion="the ratified-corner identity check in {caller}",
+        reproduces="the slow corner is a second copy of the typical one, so "
+                   "the report still has three corners and every name at "
+                   "each while {claim} never reaches the corner that binds",
+        expect=("{label} records corners",
+                "expected each ratified (process, Vdd, temperature) exactly "
+                "once"),
+        mutate=_replace_ss_with_tt,
+    ),
+    ReportMutation(
+        name="repeated_rollup_name",
+        assertion="the rollup once-each check in {caller}",
+        reproduces="one {item} is listed twice in the rollup, so the entry "
+                   "count is one more than the delays the sweep bounds and "
+                   "two worst cases answer to one name",
+        expect=("{label} lists", "in its rollup"),
+        mutate=_repeat_rollup_name,
+    ),
+    ReportMutation(
+        name="repeated_{noun}_at_ss",
+        assertion="the per-corner once-each check in {caller}",
+        reproduces="one {item} is listed twice at the slow corner, so that "
+                   "corner's count of passing delays is one more than the "
+                   "delays it measured",
+        expect=("entries for", "{unit}"),
+        mutate=_repeat_triple_at_ss,
+    ),
+    ReportMutation(
+        name="missing_value_at_ss",
+        assertion="the finite-delay check in {caller}",
+        reproduces="one {item} has no value at the slow corner -- a .meas "
+                   "that never completed -- so a delay the report names was "
+                   "never bounded there",
+        expect=("a measurement that did not complete bounds nothing",),
+        mutate=_null_value_at_ss,
+    ),
 )
 
 
 def _report_controls(t: ReportTarget) -> list[Control]:
-    """`t`'s five report-side controls, expanded from the one specification."""
+    """`t`'s report-side controls, expanded from the one specification."""
     fill = dict(caller=t.caller.__name__, label=t.pinned_label(), unit=t.unit,
                 noun=t.noun, item=t.item, claim=t.claim)
     return [Control(

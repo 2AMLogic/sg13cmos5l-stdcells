@@ -5,6 +5,9 @@
   "snapshots": {
     "e06d761153bba9906bb72b363d50ad4319c2b97f": {
       "source": "The git blobs at commit e06d761153bba9906bb72b363d50ad4319c2b97f, the parent of 818e959: the 40 design/netlists/*.spice and the three top decks verification/functional/tb_all.cir, tb_corners.cir and tb_corner_states.cir. 818e959 regenerated the 40 netlists comment-only (cosmetic to klt sim --check); the three reports record the earlier bytes. The 40 cells are the same in all three reports; only the top decks differ."
+    },
+    "6d9b851599dd36570b5e8e317e4c4c70f98652cb": {
+      "source": "The git blobs at commit 6d9b851599dd36570b5e8e317e4c4c70f98652cb, copied from the working tree by scripts/archive_sim_report.py."
     }
   },
   "reports": [
@@ -22,6 +25,11 @@
       "report": "verification/functional/records/corner_states.report.json",
       "sha256": "3b7b648fc04c219999c2efda671cd0284fe824187c14d28bc721311bb7852231",
       "snapshot": "e06d761153bba9906bb72b363d50ad4319c2b97f"
+    },
+    {
+      "report": "verification/functional/records/corners_resized.report.json",
+      "sha256": "f71c4024051bf6ef62cb68fbd76ebb73c7cf11e9592ce3574874e33475c70976",
+      "snapshot": "6d9b851599dd36570b5e8e317e4c4c70f98652cb"
     }
   ]
 }

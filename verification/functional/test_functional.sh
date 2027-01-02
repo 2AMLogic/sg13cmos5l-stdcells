@@ -105,10 +105,10 @@ echo "ok: stale-record control goes red on a doctored temporary copy, names it s
 python3 test_arcs.py
 python3 test_catalog_oracle.py
 
-# The negative controls for test_arcs.py's assertions (issues #148, #244).
-# Fifteen mutations -- five of the arc_states() enumeration, five of the
-# parsed all-state report, five of the parsed single-state report -- each of
-# which must be rejected by the assertion it names. A control caught by a
+# The negative controls for test_arcs.py's assertions (issues #148, #244,
+# #221). Twenty-three mutations -- five of the arc_states() enumeration, nine
+# of the parsed all-state report, nine of the parsed single-state report --
+# each of which must be rejected by the assertion it names. A control caught by a
 # *different* assertion is a failing control, not a passing one: four of the
 # five enumeration mutations are caught by the same comparison, so "exited
 # nonzero" alone would not prove the targeted assertion still bites. The two

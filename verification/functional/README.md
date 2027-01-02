@@ -33,9 +33,15 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
   evaluator and a Python evaluation of the raw catalog expressions on all 356
   vector/output pairs. The arc count must equal the number of `timing ()`
   groups in the recorded TT Liberty
-  (106). Then, if the corner report exists, that every arc is measured, limited
-  and spec-row tagged at every ratified corner. Pass/fail of the arcs themselves
-  is printed, not asserted — a recorded overshoot is evidence, not a broken test.
+  (106). Then, for each recorded single-state report — the historical
+  `corners.report.json` and the post-resize re-run
+  `corners_resized.report.json` (issue #221) — that every arc is measured
+  once, with a finite delay, limited and spec-row tagged, at the three
+  ratified corners, which must be the ratified (process, Vdd, temperature)
+  tuples once each and not merely three entries. Pass/fail of the arcs
+  themselves is printed, not asserted — a recorded overshoot is evidence, not
+  a broken test — and so is what the re-run moved against the historical
+  record, so the post-resize numbers below are re-derived on every run.
   It applies the same two checks to the all-state sweep: that `arc_states()`
   reproduces, for every arc, the state list **and each state's output
   direction** that the iverilog RTL truth tables give — an independent oracle,
@@ -57,7 +63,7 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
   stale-record control. Those assertions were justified by controls reported
   in a PR description and committed nowhere, so nothing re-checked that they
   still bit after a later edit; these are them, re-derived and committed.
-  Fifteen mutations, each applied to a **deep copy in memory** — of the
+  Twenty-three mutations, each applied to a **deep copy in memory** — of the
   enumeration, or of one parsed report — so, even more than the stale-record
   control's temporary copy, no file is doctored: neither control writes a
   tracked record, so nothing needs restoring and a run leaves `git status`
@@ -111,6 +117,23 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
     rollup while every corner still measures it, so the worst-case bounds
     cover one delay fewer than the sweep measured.
 
+  and four more of **each** record (issue #221), for what the shared
+  `check_arc_report` did not assert until a second single-state report was
+  recorded: a report whose slow corner was a second copy of the typical one
+  still had three corner entries and every delay name, and passed. Named here
+  as the all-state record's; the single-state ones carry the `single_` prefix
+  and say `arc` for `triple`:
+  - `wrong_corner` — the SS corner is replaced by a copy of TT, so the report
+    still has three corners and every name at each while the corner that
+    binds was never simulated.
+  - `repeated_rollup_name` — one delay is listed twice in the rollup, so the
+    entry count is one more than the delays the sweep bounds.
+  - `repeated_triple_at_ss` — one delay is listed twice at the slow corner, so
+    that corner's pass count is one more than the delays it measured.
+  - `missing_value_at_ss` — one delay has no value at the slow corner (a
+    `.meas` that never completed), so a delay the report names was never
+    bounded there.
+
   **A control that merely exits nonzero is not accepted.** Each one declares
   the diagnosis it expects and is failed if a *different* assertion catches
   it, because four of the five enumeration mutations are caught by the same
@@ -124,7 +147,7 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
   `report` is a tail of `all-state report` and a bare substring would let a
   `check_report` passing the all-state label read as its own. The run ends
   with two self-checks of that machinery, and one of the seam it guards: the
-  table is run twice in one process and must give the same fifteen verdicts
+  table is run twice in one process and must give the same twenty-three verdicts
   (no control leaks into another's inputs);
   a **shadow probe** — the `name_collision` control built the obvious way,
   by mutating `side` rather than `side_order` — must be reported *shadowed*
@@ -142,21 +165,26 @@ T1 item 5 functional evidence. Everything here is **simulated**, never measured.
   the opposite of a normal pass's.
 - `arc_controls.py` — the harness behind `test_arcs.py --negative-control`,
   which delegates to it and is its only entry point: the mutation table (the
-  five enumeration controls, plus one five-entry report specification expanded
+  five enumeration controls, plus one nine-entry report specification expanded
   over both records' callers), the runner that classifies each verdict as
   rejected / shadowed / quiet, the two-pass leak check and the shadow probe.
 - `records/tt.report.json` — `klt sim` report (klt 0.9.1, ngspice 46 per `environment.engine_version`, TT 1.20 V 25 C). The repo pin (`sim/toolchain.json`) was ngspice 47 at the time of that run, so this record was not produced at the pin.
 - `records/functional.tt.json` — per-cell, per-vector pass/fail (356 checks, 40/40 pass).
-- `records/archive/` — the netlists the three `records/*.report.json` sweeps simulated, each report's complete `environment.netlist_closure` at its recorded path under `archive/<snapshot>/`, listed in `archive/index.json` with the report's own sha256. `scripts/check_signoff.sh` verifies every report against it before grading, then against the live netlists; a new report is committed with `python3 -I scripts/archive_sim_report.py <report>`. The procedure, and what a netlist change does to the old reports, is in [`manifests/README.md`](../../manifests/README.md#functional-reports-and-their-archived-netlists).
+- `records/archive/` — the netlists the four `records/*.report.json` sweeps simulated, each report's complete `environment.netlist_closure` at its recorded path under `archive/<snapshot>/`, listed in `archive/index.json` with the report's own sha256. Two snapshots: `e06d761…` for the three pre-resize reports, `6d9b851…` for `corners_resized.report.json`. `scripts/check_signoff.sh` verifies every report against it before grading, then against the live netlists; a new report is committed with `python3 -I scripts/archive_sim_report.py <report>`. The procedure, and what a netlist change does to the old reports, is in [`manifests/README.md`](../../manifests/README.md#functional-reports-and-their-archived-netlists).
 
 ### Which revision to run
 
-The committed `klt sim` reports predate the output-PMOS resize of
-`s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1`
+Three of the four committed `klt sim` reports — `tt.report.json`,
+`corners.report.json` and `corner_states.report.json` — predate the
+output-PMOS resize of `s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1`
 ([decision record 0008](../../spec/decision-records/0008-item-5-margin-gap.md)),
 and the decks include the live netlists. **Run the "Reproduce" commands in this
 file only in a pre-resize checkout**; in this tree they would put results for a
-different circuit in the historical reports' files. From the repo root:
+different circuit in the historical reports' files. The fourth,
+`corners_resized.report.json`, is the single-state sweep re-run after the
+resize ([below](#post-resize-re-run-issue-221--pass-all-636-arc-delays-inside-the-bound));
+it is reproduced with the current-design commands further down, not with
+these. From the repo root:
 
 ```
 source .cache/env.sh    # absolute paths, so it stays valid after the cd
@@ -165,7 +193,11 @@ cd .cache/pre-resize
 ```
 
 For the **current design**, stay in this tree and write to fresh paths (the
-other two multi-corner requests are run like `corners`):
+other two multi-corner requests are run like `corners`). The first command is
+the one that produced `records/corners_resized.report.json`, at commit
+`6d9b851599dd36570b5e8e317e4c4c70f98652cb` with `--report-out` naming that
+file; a committed record is never written over, so a reproduction goes to
+`.cache/current/` and is compared from there:
 
 ```
 source .cache/env.sh
@@ -294,6 +326,107 @@ klt sim verification/functional/corners.request.json --backend batch \
 python3 verification/functional/test_arcs.py
 ```
 
+### Post-resize re-run (issue #221) — `pass`, all 636 arc delays inside the bound
+
+**SIMULATED, never measured.** The result above is the historical baseline and
+stays as recorded. This is the same sweep run again after decision record 0008
+resized the output PMOS of `s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1` to
+`w=1680n ng=2` (#219), appended as a second record. Nothing about the sweep
+changed: `corners.request.json` and `tb_corners.cir` are byte-identical to the
+ones the historical run used, because the deck includes the live netlists by
+relative path. Only three of the 40 netlists it includes differ electrically.
+
+- `records/corners_resized.report.json` — run from a clean checkout of commit
+  `6d9b851599dd36570b5e8e317e4c4c70f98652cb`, which holds the resized netlists
+  (#219) and their Liberty records (#220). klt 0.10.9 client (the pin), fleet
+  runner 0.10.0 (`runner_compatibility: match`), ngspice 47 on the worker,
+  batch job `klt-sim-3d852f42775a`, 62 s (15.0–15.4 s per corner).
+- Its 41 inputs — the deck and the 40 cell netlists — are archived under
+  `records/archive/6d9b851599dd36570b5e8e317e4c4c70f98652cb/`, each the git
+  blob of that commit and each hashing to the report's own
+  `environment.netlist_closure` entry. `scripts/check_signoff.sh` reads the
+  archive `intact` and the report electrically current with the live netlists.
+- Same coverage as the historical sweep: the 106 arcs of all 40 cells, one
+  propagating state per arc, both output edges (212 delays per corner), input
+  slew 2.5074 ns, output load 0.3 pF, each of the three ratified corners once.
+  All 636 delays are finite and limit-checked against `limits.max` = 2.5074 ns
+  under spec row `t_stage_delay_grid_bound`; `errored` and `inconclusive` are 0.
+
+| corner | delays | inside the bound | over it | tightest margin |
+|---|--:|--:|--:|---|
+| TT / 1.20 V / 25 °C | 212 | 212 | 0 | +0.5511 ns (`s5l_o21ai_1` `Y<-B1` rise) |
+| FF / 1.32 V / −40 °C | 212 | 212 | 0 | +1.0101 ns (`s5l_nor4_1` `Y<-D` fall) |
+| SS / 1.08 V / 125 °C | 212 | 212 | 0 | **+0.0066 ns** (`s5l_o21ai_1` `Y<-B1` rise) |
+
+**No new failure.** No delay that was inside the bound in the historical
+record is over it here. The five SS rises that were over it, with the signed
+margin (2.5074 ns minus delay) in both records:
+
+| arc | delay before | delay now | margin before | margin now |
+|---|--:|--:|--:|--:|
+| `s5l_nand4_1` `Y<-D` rise | 2.5622 ns | 2.0960 ns | −0.0548 ns | **+0.4114 ns** |
+| `s5l_nand4_1` `Y<-C` rise | 2.5393 ns | 2.0813 ns | −0.0319 ns | +0.4261 ns |
+| `s5l_nand3_1` `Y<-C` rise | 2.5190 ns | 2.0671 ns | −0.0116 ns | +0.4403 ns |
+| `s5l_nand3b_1` `Y<-C` rise | 2.5190 ns | 2.0671 ns | −0.0116 ns | +0.4403 ns |
+| `s5l_nand4_1` `Y<-B` rise | 2.5151 ns | 2.0654 ns | −0.0077 ns | +0.4420 ns |
+
+That is the least margin (+0.4114 ns, on the same arc) and the span (+0.4114 to
++0.4420 ns) that `margin.py` reads for these five points from the post-resize
+Liberty records of #220 (`sim/characterize/README.md`): the arc deck through
+`klt sim` and the NLDM tables from `klt characterize` agree again, on the
+resized cells this time.
+
+What moved, and what did not, read off the two records:
+
+- **576 of the 636 delays are identical** to the historical record, value for
+  value — 192 per corner, every arc of the 37 cells the resize did not touch.
+  The two runs are seven weeks apart, on different klt releases and on two
+  builds of ngspice 47 (`environment.engine_build.binary_sha256` differs), so
+  the historical numbers for those cells reproduce exactly.
+- **The other 60 are the three resized cells**, 20 delays per corner, and all
+  60 moved. The ten rise delays per corner, the edge the resized PMOS drive,
+  are faster by 0.2680–0.3517 ns at TT, 0.1706–0.3002 ns at FF and
+  0.4250–0.4662 ns at SS. The ten fall delays are slower by 0.0043–0.0203 ns
+  at TT, 0.0126–0.0186 ns at FF and 0.0029–0.0274 ns at SS, the direction a
+  wider PMOS on the output node predicts; the sweep records the delays, not
+  the cause.
+
+What this record does not establish:
+
+- **The worst state.** It measures one propagating state per arc, like the
+  record it re-runs. The all-state record below predates the resize and is not
+  re-run here, so no post-resize delay exists for any state but the first. The
+  five arcs above have one propagating state each, so for them this is the
+  arc; for the 30 multi-state arcs it is not. The all-state record's tightest
+  SS margin, +0.0009 ns on `s5l_mux4_1` `X<-A3` rise, is on a cell the resize
+  did not touch, and is tighter than anything in this record.
+- **Item 5.** The manifest still cites the historical `corners.report.json`,
+  and the verdict of record still reads `unmet` / `check_failed`. Citing this
+  report and regenerating the verdict is a separate change under
+  [#27](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/27).
+- **Headroom at SS.** With the five arcs clear, the tightest single-state SS
+  margin is the +0.0066 ns of `s5l_o21ai_1` `Y<-B1` rise (2.5009 ns), an arc
+  the resize did not touch; it was already the tightest *passing* arc before.
+
+One informational diagnostic is recorded. The TT corner carries
+`dc_homotopy_recovery` (`recovered_via: dynamic_gmin_stepping`, severity
+`info`): ngspice reached the DC operating point through dynamic gmin stepping.
+klt appends it after grading and it does not change a status. FF and SS carry
+no diagnostic, and every engine exit code is 0. The historical
+`corners.report.json` came from a 0.9.0 runner and carries no diagnostic of
+any kind; whether its TT run took the same path is not recorded in it.
+
+Reproduce with the [current-design commands](#which-revision-to-run).
+`test_arcs.py` validates the committed record's shape and prints the numbers
+in the two tables and the two bullets on what moved — the per-corner counts
+and tightest margins, the identical-delay counts, the rise and fall spans, and
+the five arcs' delays and margins in both records:
+
+```
+python3 verification/functional/test_arcs.py
+scripts/check_signoff.sh    # archive intact, report current with the live netlists
+```
+
 ## All-state arc sweep (issue #124)
 
 The sweep above measures each arc in **one** propagating side-input state.
@@ -322,10 +455,10 @@ append-only: `corners.*` is byte-for-byte unchanged by this work.
   416 names are unique, asserted.
 - **The assertions carry their own controls.** Both all-state assertion
   blocks — the enumeration against the RTL oracle, and the report's coverage
-  and shape — are backed by ten committed negative controls
-  (`test_arcs.py --negative-control`, issue #148), and the single-state
-  record's `check_report`, which shares that shape check but is reached
-  through its own caller, by five more (issue #244). Each must be
+  and shape — are backed by fourteen committed negative controls
+  (`test_arcs.py --negative-control`, issues #148 and #221), and the
+  single-state record's `check_report`, which shares that shape check but is
+  reached through its own caller, by nine more (issues #244 and #221). Each must be
   rejected by the assertion it names rather than merely making the check exit
   nonzero. They are listed above; `test_functional.sh` runs them on every
   pass, so weakening one of these assertions fails the suite instead of going

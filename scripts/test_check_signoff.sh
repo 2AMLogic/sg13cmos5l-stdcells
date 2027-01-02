@@ -517,6 +517,10 @@ grep -q "Traceback" "$tmp/log"; check "reported, not crashed on" "$?" "1"
 # one. CHECK_SIGNOFF_KLT is the only way in.
 E2E="$tmp/e2e"
 SNAPDIR="$E2E/verification/functional/records/archive/e06d761153bba9906bb72b363d50ad4319c2b97f"
+# The fourth report (issue #221): the single-state sweep re-run on the resized
+# netlists, with its own snapshot, named after the commit it was run from.
+RESIZED="verification/functional/records/corners_resized.report.json"
+RESIZED_SNAP="verification/functional/records/archive/6d9b851599dd36570b5e8e317e4c4c70f98652cb"
 mkdir -p "$E2E"
 cp -r "$ROOT/scripts" "$ROOT/sim" "$ROOT/layout" "$ROOT/manifests" "$ROOT/verification" "$ROOT/design" "$ROOT/spec" "$ROOT/package.json" "$E2E/"
 # gate [--regenerate]: the gate on the copy, klt replaced. STUB_SIGNOFF_RECORD,
@@ -539,10 +543,94 @@ for cell, devices in edits.items():
 PY
 }
 
+# resized_current: the last gate run read the post-resize report as current
+# with the live netlists. `cosmetic` is as current as `intact`
+# (manifests/README.md), and the copy's live netlists are the repo's own, so
+# requiring `intact` would turn a comment-only regeneration into a failure.
+resized_current() {
+  grep -qF -e "ok: $RESIZED is electrically current with the live netlists (klt sim --check: intact)" \
+    -e "ok: $RESIZED is electrically current with the live netlists (klt sim --check: cosmetic)" "$tmp/log"
+}
+
 gate
 check "the committed evidence passes the whole gate under the stub" "$?" "0"
 grep -qF "ok: committed signoff record matches" "$tmp/log"; check "with the record compared" "$?" "0"
 grep -qF "ok: every attestation envelope" "$tmp/log"; check "and the envelopes re-checked" "$?" "0"
+
+# Every report under records/ is checked, by rule: the expected count is the
+# number of report files, never a literal to bump when one is appended -- a
+# literal 3 is what the fourth report (issue #221) first failed here. The
+# fourth is then held by name: its own snapshot, and current with the live
+# netlists, since it is the one report that simulated the resized cells.
+reports="$(find "$E2E/verification/functional/records" -maxdepth 1 -name '*.report.json' | wc -l)"
+[ "$reports" -ge 4 ]; check "the copy holds the four reports or more" "$?" "0"
+check "every report's archive is verified" "$(grep -c "archived netlist closure intact" "$tmp/log")" "$reports"
+check "and every report is compared with the live netlists" \
+  "$(grep -c "is electrically current with the live netlists\|is stale" "$tmp/log")" "$reports"
+grep -qF "ok: $RESIZED: archived netlist closure intact (41 inputs in $RESIZED_SNAP)" "$tmp/log"
+check "the post-resize report is verified against its own snapshot" "$?" "0"
+resized_current; check "and is electrically current with the live netlists" "$?" "0"
+
+# The fourth report's evidence, missing or edited, fails the gate by name like
+# the first three's. Each control is undone from the committed tree before the
+# next, and the last gate run shows the copy passing again.
+resized_cell="design/netlists/s5l_nand4_1.spice"
+restore_resized() {
+  cp "$ROOT/$RESIZED" "$E2E/$RESIZED"
+  cp "$ROOT/$RESIZED_SNAP/$resized_cell" "$E2E/$RESIZED_SNAP/$resized_cell"
+  cp "$ROOT/verification/functional/records/archive/index.json" "$E2E/verification/functional/records/archive/index.json"
+}
+
+printf '* edited\n' >>"$E2E/$RESIZED_SNAP/$resized_cell"
+gate
+check "an edited archived netlist of the post-resize report fails the gate" "$?" "1"
+grep -qF "$RESIZED: archived input $resized_cell is edited" "$tmp/log"; check "and names the report and the file" "$?" "0"
+restore_resized
+
+rm "$E2E/$RESIZED_SNAP/$resized_cell"
+gate
+check "a missing archived netlist of the post-resize report fails the gate" "$?" "1"
+grep -qF "$RESIZED: archived input $resized_cell is missing from $RESIZED_SNAP" "$tmp/log"
+check "and names the report, the file and the snapshot" "$?" "0"
+restore_resized
+
+printf ' ' >>"$E2E/$RESIZED"
+gate
+check "an edited post-resize report fails the gate" "$?" "1"
+grep -qF "$RESIZED is not the report verification/functional/records/archive/index.json archived" "$tmp/log"
+check "and names the report" "$?" "0"
+restore_resized
+
+rm "$E2E/$RESIZED"
+gate
+check "a missing post-resize report fails the gate" "$?" "1"
+grep -qF "verification/functional/records/archive/index.json lists $RESIZED, which does not exist" "$tmp/log"
+check "and names the report" "$?" "0"
+restore_resized
+
+python3 -I - "$E2E/verification/functional/records/archive/index.json" "$RESIZED" <<'PY'
+import json, sys
+path, report = sys.argv[1], sys.argv[2]
+with open(path, "rb") as handle:
+    index = json.loads(handle.read().decode("utf-8"))
+index["reports"] = [entry for entry in index["reports"] if entry["report"] != report]
+with open(path, "w", encoding="utf-8") as handle:
+    json.dump(index, handle, indent=2)
+PY
+gate
+check "a post-resize report with no index entry fails the gate" "$?" "1"
+grep -qF "$RESIZED has no entry in verification/functional/records/archive/index.json" "$tmp/log"
+check "and names the report" "$?" "0"
+restore_resized
+
+mv "$E2E/$RESIZED_SNAP" "$tmp/resized-snapshot.aside"
+gate
+check "a missing snapshot of the post-resize report fails the gate" "$?" "1"
+grep -qF "$RESIZED: snapshot directory $RESIZED_SNAP does not exist" "$tmp/log"; check "and names the directory" "$?" "0"
+mv "$tmp/resized-snapshot.aside" "$E2E/$RESIZED_SNAP"
+
+gate
+check "the copy passes the gate again once the post-resize evidence is restored" "$?" "0"
 
 printf '* edited\n' >>"$SNAPDIR/design/netlists/s5l_nand2_1.spice"
 gate
@@ -575,9 +663,36 @@ gate
 check "the resized netlists pass the gate on the historical evidence" "$?" "0"
 grep -qF "cited for item 5, is stale: 3 of its 41 netlist inputs changed electrically since the run (design/netlists/s5l_nand3_1.spice, design/netlists/s5l_nand3b_1.spice, design/netlists/s5l_nand4_1.spice)" "$tmp/log"
 check "and name the three resized cells for item 5" "$?" "0"
-grep -c "archived netlist closure intact" "$tmp/log" | grep -qx 3; check "with all three archives intact" "$?" "0"
+check "with every archive intact" "$(grep -c "archived netlist closure intact" "$tmp/log")" "$reports"
+resized_current; check "and the post-resize report current for the cells the citation cannot time" "$?" "0"
 grep -qF "ok: no met verdict cites a klt sim report" "$tmp/log"
 check "and item 5 still claiming nothing" "$?" "0"
+
+# Leave these cosmetic changes in place for the next control. Only the header
+# ends in m=1, so editing the first such line would just change a comment.
+inverter="design/netlists/s5l_inv_1.spice"
+{
+  printf '* default multiplicity m=1\n'
+  sed '/^X/s/$/ $ generated device/' "$ROOT/$inverter"
+} >"$E2E/$inverter" || exit 1
+gate
+check "a comment-only netlist change passes the gate" "$?" "0"
+grep -qF "ok: $RESIZED is electrically current with the live netlists (klt sim --check: cosmetic)" "$tmp/log"
+check "and the post-resize report reads cosmetic" "$?" "0"
+resized_current; check "which counts as electrically current" "$?" "0"
+check "with every archive still intact" "$(grep -c "archived netlist closure intact" "$tmp/log")" "$reports"
+
+# Change XMN0's multiplicity from the verified snapshot so live comments
+# cannot hide the device edit. Only the test copy of the live inverter changes.
+sed '/^XMN0 /s/ m=1$/ m=2/' "$E2E/$RESIZED_SNAP/$inverter" >"$E2E/$inverter" || exit 1
+gate
+check "a later electrical netlist change does not fail the gate" "$?" "0"
+grep -qF "warning: $RESIZED is stale for the live netlists (klt sim --check: electrical); the manifest does not cite it, so no verdict rests on it" "$tmp/log"
+check "and reports the post-resize report stale" "$?" "0"
+resized_current; check "which does not count as electrically current" "$?" "1"
+grep -qF "ok: $RESIZED: archived netlist closure intact (41 inputs in $RESIZED_SNAP)" "$tmp/log"
+check "while its archive still reads intact" "$?" "0"
+cp "$ROOT/$inverter" "$E2E/$inverter"
 
 # The same tree with a record that grades item 5 met from the stale report:
 # the normal check and --regenerate both refuse it.
