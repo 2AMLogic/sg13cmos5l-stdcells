@@ -18,11 +18,17 @@ two things it must not be allowed to drift from:
     characterization found but this sweep does not measure (or vice versa) is
     a failure.
 
-Then, if `records/corners.report.json` exists, the recorded report is checked
-for shape: every arc measured at every ratified corner, every measurement
-limited and spec-row tagged. Whether those measurements *passed* is the
-report's own verdict and is printed, not asserted -- a recorded failure is
-evidence, not a broken test (spec/decision-records/0005).
+Then every recorded single-state report is checked for shape -- the historical
+`records/corners.report.json` and `records/corners_resized.report.json`, the
+same request re-run after the output-PMOS resize of decision record 0008
+(issue #221): every arc measured once, with a finite delay, at each ratified
+corner, the three corners being the ratified (process, Vdd, temperature)
+tuples and not merely three entries, every measurement limited and spec-row
+tagged. Whether those measurements *passed* is the report's own verdict and is
+printed, not asserted -- a recorded failure is evidence, not a broken test
+(spec/decision-records/0005). What the re-run moved against the historical
+record is printed beside it, so the numbers the README quotes are re-derived
+on every run.
 
 The same two checks run over the all-state sweep (issue #124), which measures
 every side-input state that propagates an arc rather than the first one:
@@ -57,7 +63,9 @@ doctors, or restores any committed record:
 from __future__ import annotations
 
 import argparse
+import collections
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -71,6 +79,10 @@ import gen_functional as g  # noqa: E402
 
 TT_LIB = ROOT / "sim" / "characterize" / "records" / "s5l_tt_1p20v_25c.lib"
 REPORT = HERE / "records" / "corners.report.json"
+# The same request re-run on the live netlists after decision record 0008
+# resized three cells (issue #221). Records are append-only, so the re-run is
+# a second file and the historical one above is untouched.
+RESIZED_REPORT = HERE / "records" / "corners_resized.report.json"
 STATE_REPORT = HERE / "records" / "corner_states.report.json"
 PY_OP = {"!": "~", "*": "&", "+": "|", "^": "^", "(": "(", ")": ")"}
 
@@ -264,6 +276,40 @@ def check_arc_states(arcs: list[dict], states: list[dict],
           f"output edges from both input-edge directions")
 
 
+def ratified_corner_tuples() -> list[tuple]:
+    """The ratified corners as a report records them: (process, Vdd, temp).
+
+    From `g.char.CORNERS`, the table `build_arc_request` writes the request's
+    corner units from, so the expectation cannot drift from what is swept.
+    """
+    return [(key, c["supply_v"], c["temperature_c"])
+            for key, c in g.char.CORNERS.items()]
+
+
+def corner_tuple(corner: dict) -> tuple:
+    """What one report corner says it simulated, in the same three fields.
+
+    Read from the corner's own `process`, `supply_v` and `temperature_c`, not
+    parsed out of its `corner_id`: the id is a label klt derives from them.
+    """
+    supply = corner.get("supply_v")
+    return (corner.get("process"),
+            supply.get("Vdd") if isinstance(supply, dict) else None,
+            corner.get("temperature_c"))
+
+
+def repeated(names: list[str]) -> list[str]:
+    """The names that occur more than once, sorted."""
+    return sorted(n for n, k in collections.Counter(names).items() if k > 1)
+
+
+def is_finite_delay(value: object) -> bool:
+    """A delay klt measured: a real, finite number. `None` is a `.meas` that
+    never completed; `bool` is excluded because it is an `int` in Python."""
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value))
+
+
 def check_arc_report(entries: list[dict], report: dict, *,
                      name: Callable[[dict, str], str] = g.arc_meas_name,
                      label: str = "report",
@@ -279,19 +325,30 @@ def check_arc_report(entries: list[dict], report: dict, *,
     guard both code paths. Asserts, in order: the rollup measures exactly the
     expected `(entry, output edge)` names -- a missing *and* an unexpected one
     are both diagnosed, and an arc with no propagating state (a declared gap)
-    is not expected, as in `build_corner_measurements`; every rollup entry
-    carries `limits.max` and is tagged with `g.SPEC_ROW`; the report has one
-    entry per ratified corner; and every corner measures the full name set.
-    Returns that set for the caller's own reporting.
+    is not expected, as in `build_corner_measurements` -- and lists each of
+    them once; every rollup entry carries `limits.max` and is tagged with
+    `g.SPEC_ROW`; the report has one entry per ratified corner, and those
+    entries are the ratified (process, Vdd, temperature) tuples, each once;
+    and every corner measures the full name set, each name once and with a
+    finite delay. Returns that set for the caller's own reporting.
+
+    The corner identity, the once-each counts and the finite delay were not
+    asserted before issue #221: a report whose slow corner was a second copy
+    of the typical one still had three entries and every name, and passed.
     """
     want = {name(a, e) for a in entries if a["side"] is not None
             for e in ("r", "f")}
+    listed = [m["name"] for m in report["measurements"]]
     rollup = {m["name"]: m for m in report["measurements"]}
     if set(rollup) != want:
         raise SystemExit(
             f"{label} measures {len(rollup)} names, expected {len(want)}: "
             f"missing {sorted(want - set(rollup))[:5]}, "
             f"unexpected {sorted(set(rollup) - want)[:5]}")
+    if len(listed) != len(rollup):
+        raise SystemExit(
+            f"{label} lists {repeated(listed)[:5]} more than once in its "
+            f"rollup: {len(listed)} entries for {len(rollup)} names")
     for meas_name, m in rollup.items():
         if not m.get("limits", {}).get("max"):
             raise SystemExit(f"{meas_name} carries no limits.max")
@@ -303,12 +360,29 @@ def check_arc_report(entries: list[dict], report: dict, *,
     if len(corner_ids) != len(g.char.CORNERS):
         raise SystemExit(f"{label} has corners {corner_ids}, expected one per "
                          f"ratified corner ({list(g.char.CORNERS)})")
+    recorded = collections.Counter(corner_tuple(c) for c in report["corners"])
+    if recorded != collections.Counter(ratified_corner_tuples()):
+        raise SystemExit(
+            f"{label} records corners {sorted(recorded.elements(), key=repr)}"
+            f", expected each ratified (process, Vdd, temperature) exactly "
+            f"once: {sorted(ratified_corner_tuples(), key=repr)}")
     for corner in report["corners"]:
-        names = {m["name"] for m in corner["measurements"]}
+        listed = [m["name"] for m in corner["measurements"]]
+        names = set(listed)
         if names != want:
             raise SystemExit(f"corner {corner['corner_id']} measures "
                              f"{len(names)} of {len(want)} {unit}: missing "
                              f"{sorted(want - names)[:5]}")
+        if len(listed) != len(names):
+            raise SystemExit(f"corner {corner['corner_id']} lists "
+                             f"{repeated(listed)[:5]} more than once: "
+                             f"{len(listed)} entries for {len(names)} {unit}")
+        for m in corner["measurements"]:
+            if not is_finite_delay(m.get("value")):
+                raise SystemExit(
+                    f"corner {corner['corner_id']} records no finite delay "
+                    f"for {m['name']} (value {m.get('value')!r}): a "
+                    "measurement that did not complete bounds nothing")
     return want
 
 
@@ -435,12 +509,14 @@ def print_state_comparison(states: list[dict], state_report: dict,
 
 
 def check_report(arcs: list[dict], report: dict) -> None:
-    """Shape of the recorded corner report. Verdict is printed, not asserted.
+    """Shape of a recorded corner report. Verdict is printed, not asserted.
 
     Takes the parsed report, as `check_state_report` does, so a newly recorded
     single-state sweep can be validated before it is committed rather than
     hand-checked; the shape is `check_arc_report`, shared with the all-state
-    record.
+    record. `run_checks` calls it once per single-state record -- the
+    historical one and the post-resize re-run (issue #221) -- so both are held
+    to the one rule, and the controls that guard this caller guard both.
     """
     want = check_arc_report(arcs, report)
     corner_ids = [c["corner_id"] for c in report["corners"]]
@@ -452,7 +528,8 @@ def check_report(arcs: list[dict], report: dict) -> None:
         default=None)
     print(f"report: status {report['status']}, {len(corner_ids)} corners "
           f"({', '.join(corner_ids)}), {len(want)} arc delays each, "
-          f"limit {g.LIMIT_NS} ns")
+          f"limit {g.LIMIT_NS} ns, batch job "
+          f"{report.get('environment', {}).get('remote', {}).get('job_id')}")
     if worst:
         print(f"  worst arc: {worst[1]} at {worst[2]} = {worst[0] * 1e9:.4f} ns "
               f"(margin {(limit_s - worst[0]) * 1e9:+.4f} ns)")
@@ -461,6 +538,65 @@ def check_report(arcs: list[dict], report: dict) -> None:
         print(f"  {corner['corner_id']}: {corner['status']}, "
               f"{len(corner['measurements']) - len(bad)}/{len(want)} arcs pass"
               + (f"; over the bound: {', '.join(bad)}" if bad else ""))
+
+
+def print_rerun_comparison(arcs: list[dict], rerun: dict, before: dict,
+                           before_name: str) -> None:
+    """What a re-run moved against the earlier single-state record. Printed,
+    never asserted.
+
+    Both records come from the one request and the one deck, and the deck
+    includes the live netlists, so the two differ by whatever the netlists did
+    between the runs -- for `corners_resized.report.json`, decision record
+    0008's output-PMOS resize. Per corner: how many delays were over the bound
+    before and are now, the tightest margin now, how many delays are
+    *identical* to the earlier record and which cells the rest belong to (so
+    "only the resized cells moved" is read off the two records, not assumed),
+    how far the rise and the fall delays that moved did, then every delay the
+    earlier record has over the bound with its delay and signed margin in
+    both, and any delay over the bound now that was inside it before. Called
+    only with two records `check_report` has validated, so every value here
+    is a finite delay and both hold the same names.
+    """
+    cell_of = {g.arc_meas_name(a, e): a["cell"] for a in arcs
+               if a["side"] is not None for e in ("r", "f")}
+    limit_s = g.LIMIT_NS * 1e-9
+    was = {c["corner_id"]: {m["name"]: m["value"] for m in c["measurements"]}
+           for c in before["corners"]}
+    print(f"re-run against {before_name} (signed margin = {g.LIMIT_NS} ns "
+          "minus delay):")
+    for corner in rerun["corners"]:
+        cid = corner["corner_id"]
+        now = {m["name"]: m["value"] for m in corner["measurements"]}
+        old = was.get(cid)
+        if old is None:
+            print(f"  {cid} is not in {before_name}; no comparison")
+            continue
+        same = sum(1 for n in now if now[n] == old[n])
+        moved = sorted({cell_of[n] for n in now if now[n] != old[n]})
+        tight = max(now, key=lambda n: now[n])
+        print(f"  {cid}: {sum(v > limit_s for v in old.values())} over the "
+              f"bound before, {sum(v > limit_s for v in now.values())} now; "
+              f"tightest margin now {(limit_s - now[tight]) * 1e9:+.4f} ns "
+              f"({tight}); {same} of {len(now)} delays identical to the "
+              f"earlier record, the other {len(now) - same} in "
+              f"{', '.join(moved) or 'no cell'}")
+        for edge, word in (("r", "rise"), ("f", "fall")):
+            delta = [now[n] - old[n] for n in now
+                     if now[n] != old[n] and n.endswith(f"_{edge}")]
+            if delta:
+                print(f"    the {len(delta)} {word} delays that moved: "
+                      f"{min(delta) * 1e9:+.4f} to {max(delta) * 1e9:+.4f} ns")
+        for n in sorted((n for n in old if old[n] > limit_s),
+                        key=lambda n: old[n], reverse=True):
+            print(f"    {n}: {old[n] * 1e9:.4f} -> {now[n] * 1e9:.4f} ns, "
+                  f"margin {(limit_s - old[n]) * 1e9:+.4f} -> "
+                  f"{(limit_s - now[n]) * 1e9:+.4f} ns")
+        new_over = sorted(n for n in now
+                          if now[n] > limit_s and not old[n] > limit_s)
+        if new_over:
+            print(f"    NEW over the bound, inside it before: "
+                  f"{', '.join(new_over)}")
 
 
 def run_checks() -> int:
@@ -473,12 +609,21 @@ def run_checks() -> int:
     print(f"ok: {len(arcs)} arcs, 0 gaps, all {len(g.cells())} cells, one per "
           f"`timing ()` group of the recorded TT Liberty")
     check_arc_states(arcs, states, rtl)
-    single = state = None
+    single = resized = state = None
     if REPORT.exists():
         single = json.loads(REPORT.read_text())
+        print(f"{REPORT.relative_to(ROOT)}:")
         check_report(arcs, single)
     else:
         print(f"skip: {REPORT.relative_to(ROOT)} not recorded yet")
+    if RESIZED_REPORT.exists():
+        resized = json.loads(RESIZED_REPORT.read_text())
+        print(f"{RESIZED_REPORT.relative_to(ROOT)}:")
+        check_report(arcs, resized)
+        if single is not None:
+            print_rerun_comparison(arcs, resized, single, REPORT.name)
+    else:
+        print(f"skip: {RESIZED_REPORT.relative_to(ROOT)} not recorded yet")
     if STATE_REPORT.exists():
         state = json.loads(STATE_REPORT.read_text())
         check_state_report(states, state)

@@ -228,8 +228,13 @@ to be a `klt` fault, so the run used a `/tmp` mirror of the PDK `lib/` and
   design. The full-library files (40 cells at TT; 39 plus `s5l_mux4_1` at FF
   and SS) keep the pre-resize tables of the three NAND cells, and the
   post-resize tables are the separate three-cell files, which nothing under
-  `flow/`, `verification/` or `manifests/` reads yet. The three-corner sweep
-  on the resized netlists is #221.
+  `flow/`, `verification/` or `manifests/` reads yet. The three-corner
+  single-state sweep on the resized netlists is recorded (issue #221,
+  `verification/functional/records/corners_resized.report.json`, **SIMULATED**):
+  all 636 delays inside the bound, the five former SS failures at the same
+  +0.4114 to +0.4420 ns as the tables here
+  ([`verification/functional/README.md`](../../verification/functional/README.md#post-resize-re-run-issue-221--pass-all-636-arc-delays-inside-the-bound)).
+  The manifest does not cite it yet.
 - `klt characterize --backend batch` runs **4 cells at a time** when a
   capacity wait is set (klayout-tools#5351, closed), which is what brings a
   corner down from roughly 4.7 h to roughly 1.5 h. `--wait-for-capacity`,
