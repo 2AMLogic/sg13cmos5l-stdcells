@@ -668,22 +668,23 @@ resized_current; check "and the post-resize report current for the cells the cit
 grep -qF "ok: no met verdict cites a klt sim report" "$tmp/log"
 check "and item 5 still claiming nothing" "$?" "0"
 
-# A comment-only change to a live netlist leaves the fourth report current: it
-# reads `cosmetic`, which resized_current accepts, and its archive, whose bytes
-# did not move, still has to read `intact`.
-printf '* a comment only\n' >>"$E2E/design/netlists/s5l_inv_1.spice"
+# Leave these cosmetic changes in place for the next control. Only the header
+# ends in m=1, so editing the first such line would just change a comment.
+inverter="design/netlists/s5l_inv_1.spice"
+{
+  printf '* default multiplicity m=1\n'
+  sed '/^X/s/$/ $ generated device/' "$ROOT/$inverter"
+} >"$E2E/$inverter" || exit 1
 gate
 check "a comment-only netlist change passes the gate" "$?" "0"
 grep -qF "ok: $RESIZED is electrically current with the live netlists (klt sim --check: cosmetic)" "$tmp/log"
 check "and the post-resize report reads cosmetic" "$?" "0"
 resized_current; check "which counts as electrically current" "$?" "0"
 check "with every archive still intact" "$(grep -c "archived netlist closure intact" "$tmp/log")" "$reports"
-cp "$ROOT/design/netlists/s5l_inv_1.spice" "$E2E/design/netlists/s5l_inv_1.spice"
 
-# The next netlist change does to the fourth report what #219 did to the first
-# three: its archive stays intact, it is reported stale, and -- uncited -- it
-# neither fails the gate nor carries a verdict.
-sed -i '0,/ m=1$/s// m=2/' "$E2E/design/netlists/s5l_inv_1.spice"
+# Change XMN0's multiplicity from the verified snapshot so live comments
+# cannot hide the device edit. Only the test copy of the live inverter changes.
+sed '/^XMN0 /s/ m=1$/ m=2/' "$E2E/$RESIZED_SNAP/$inverter" >"$E2E/$inverter" || exit 1
 gate
 check "a later electrical netlist change does not fail the gate" "$?" "0"
 grep -qF "warning: $RESIZED is stale for the live netlists (klt sim --check: electrical); the manifest does not cite it, so no verdict rests on it" "$tmp/log"
@@ -691,7 +692,7 @@ check "and reports the post-resize report stale" "$?" "0"
 resized_current; check "which does not count as electrically current" "$?" "1"
 grep -qF "ok: $RESIZED: archived netlist closure intact (41 inputs in $RESIZED_SNAP)" "$tmp/log"
 check "while its archive still reads intact" "$?" "0"
-cp "$ROOT/design/netlists/s5l_inv_1.spice" "$E2E/design/netlists/s5l_inv_1.spice"
+cp "$ROOT/$inverter" "$E2E/$inverter"
 
 # The same tree with a record that grades item 5 met from the stale report:
 # the normal check and --regenerate both refuse it.
