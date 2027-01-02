@@ -17,10 +17,10 @@ Liberty) that every downstream tool reads.
 (decision record 0001) and the block kind is declared digital (decision record
 0004). The committed signoff record
 ([`manifests/sg13cmos5l-stdcells.signoff.json`](manifests/sg13cmos5l-stdcells.signoff.json))
-grades 3 of 11 tier-1 items met: design sources (1), testbenches shipped (9)
-and repo hygiene (10), and one not applicable: Monte Carlo (6), since the
-ratified spec has no statistical row. What is committed for the rest, and
-which open issue each waits on:
+grades 4 of 11 tier-1 items met: design sources (1), corner verification (5),
+testbenches shipped (9) and repo hygiene (10), and one not applicable: Monte
+Carlo (6), since the ratified spec has no statistical row. What is committed
+for items 2–8, and which issue tracks each:
 
 - **Layout, DRC and LVS (items 2–4, issues #24, #25, #26)** depend on the
   origin's cell generators pinned in [`reuse.lock.json`](reuse.lock.json). The SG13CMOS5L
@@ -35,15 +35,17 @@ which open issue each waits on:
   The signoff record still grades items 2–4 `unmet` (`no_evidence`).
 - **Corner verification (item 5, issue #27):** Liberty for all 40 cells at
   TT, FF and SS is committed under
-  [`sim/characterize/records/`](sim/characterize/records), and the
-  three-corner limit-checked functional sweep is recorded in
-  [`verification/functional/records/corners.report.json`](verification/functional/records/corners.report.json) —
-  TT and FF pass. At SS, five rise arcs exceed the bound in
-  [decision record 0005](spec/decision-records/0005-timing-margin-spec-row.md).
-  The signoff record cites this sweep and grades item 5 `unmet` (`check_failed`).
-  [Proposed decision record 0008](spec/decision-records/0008-item-5-margin-gap.md)
-  reports that widening the output PMOS in three cells cleared the bound in a
-  simulation probe. The sizing change in #219 awaits ratification.
+  [`sim/characterize/records/`](sim/characterize/records). The signoff record
+  grades item 5 `met` on the three-corner timing-arc sweep in
+  [`corners_resized.report.json`](verification/functional/records/corners_resized.report.json).
+  All 636 **simulated** delays are inside the 2.5074 ns bound of
+  [decision record 0005](spec/decision-records/0005-timing-margin-spec-row.md),
+  the tightest by 0.0066 ns at SS. The sweep times one propagating state per
+  arc, before layout. In the
+  [earlier sweep](verification/functional/records/corners.report.json) five SS
+  rise arcs exceeded the bound;
+  [decision record 0008](spec/decision-records/0008-item-5-margin-gap.md)
+  widened the output PMOS of those three cells.
 - **Monte Carlo (item 6):** not applicable, not unmet. The ratified spec has
   no statistical row, so the item is discharged by the per-row statement
   ([`verification/item6-not-applicable.md`](verification/item6-not-applicable.md)),

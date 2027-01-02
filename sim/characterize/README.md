@@ -234,7 +234,7 @@ to be a `klt` fault, so the run used a `/tmp` mirror of the PDK `lib/` and
   all 636 delays inside the bound, the five former SS failures at the same
   +0.4114 to +0.4420 ns as the tables here
   ([`verification/functional/README.md`](../../verification/functional/README.md#post-resize-re-run-issue-221--pass-all-636-arc-delays-inside-the-bound)).
-  The manifest does not cite it yet.
+  The manifest cites it for T1 item 5 (#27).
 - `klt characterize --backend batch` runs **4 cells at a time** when a
   capacity wait is set (klayout-tools#5351, closed), which is what brings a
   corner down from roughly 4.7 h to roughly 1.5 h. `--wait-for-capacity`,
