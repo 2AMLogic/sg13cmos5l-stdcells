@@ -38,8 +38,6 @@ import verify_clocked as vc
 from run_routed import FILLED_DEF, LEGS, hashes, load, publish, sha256
 
 require, save = vc.require, vc.save
-# Only the port order is used. These snapshots survive later transistor resizes.
-SPICE = ROOT / "verification/functional/records/archive/e06d761153bba9906bb72b363d50ad4319c2b97f/design/netlists"
 TECH = "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef"
 MAP = "libs.tech/klayout/tech/sg13cmos5l.map"
 MAP_SHA = "b02e4d9966222e13c9fd2b994f1a8951d4d748afea128ce3f5b2360feab12c68"
@@ -213,7 +211,7 @@ def input_hashes(record, s: Sources):
         masters, _ = s.physical(top, s.filled_def(top).read_text())
         for master in sorted(set(masters.values()) - set(s.fillers)):
             routed_input(s.gds / f"{master}.gds")
-            spice = SPICE / f"{master}.spice"
+            spice = vc.SPICE / f"{master}.spice"
             sources[str(spice.relative_to(ROOT))] = sha256(spice)
     return sources
 
