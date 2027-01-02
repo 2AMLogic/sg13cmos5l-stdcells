@@ -112,6 +112,15 @@ def liberty_with_areas(liberty: Path, lef: Path, eligible: set) -> bytes:
     return b"".join([*parts, source[start:]])
 
 
+def view_path(config: dict, synthesis: dict, leg: str, view: dict) -> str:
+    """Where a recorded synthesis input is in the repository. A Liberty the synthesis
+    staged (issue #416) is a file of its record; every other path is relative to the root."""
+    staged = synthesis.get("staged_liberty")
+    if leg == "project" and staged and view["path"] == staged["path"]:
+        return f"{config['synthesis_record']}/{view['path']}"
+    return view["path"]
+
+
 def project_deck(inputs: Path, config: dict, synthesis: dict) -> bytes:
     spec = config["legs"]["project"]
     eligible = {cell for design in config["designs"]
@@ -371,7 +380,7 @@ def read_inputs(inputs: Path) -> tuple:
                 raise ValueError(f"{design}/{leg}: an eligible cell is excluded")
             spec = config["legs"][leg]
             for path, view in ((spec["liberty"], source["liberty"]), (spec["cell_lef"], source["lef"][0])):
-                if path != view["path"] or (leg == "project" and sha256(inputs / path) != view["sha256"]):
+                if path != view_path(config, synthesis, leg, view) or (leg == "project" and sha256(inputs / path) != view["sha256"]):
                     raise ValueError(f"{path}: differs from the synthesis record")
     gds_dir = inputs / PROJECT_GDS
     project_lef = inputs / config["legs"]["project"]["cell_lef"]
@@ -480,6 +489,7 @@ def derive(record: Path) -> dict:
         "post_route_spef_probe": probe,
         "runs": runs,
         **({"clocked_attempts": attempts} if attempts else {}),
+        **({"synthesis_staged_liberty": synthesis["staged_liberty"]} if "staged_liberty" in synthesis else {}),
         **({"fill_cells": {leg: f["fillers"] for leg, f in fillers.items()}} if fillers else {}),
         "ratios": ratios(runs, synthesis_ratios),
     }
@@ -543,6 +553,7 @@ def historical_attempts(b: dict) -> list:
 def clocked_placement_notes(b: dict) -> list:
     project = b["config"]["legs"]["project"]
     original = project["liberty"]
+    staged = b.get("synthesis_staged_liberty")
     lines = [
         "",
         "## Placement areas and cell timing",
@@ -554,7 +565,8 @@ def clocked_placement_notes(b: dict) -> list:
         "[Earlier comparison](../20261228-9e674fe/RECORD.md) · "
         "[Clocked placement diagnosis](../../diagnostics/20261231-fa40bce/RECORD.md)",
         "",
-        f"- [Characterized project Liberty](inputs/{original}), SHA-256 `{b['inputs'][original]}`.",
+        f"- [{'Input' if staged else 'Characterized'} project Liberty](inputs/{original}), "
+        f"SHA-256 `{b['inputs'][original]}`.",
         f"- [Staged project Liberty]({STAGED_LIBERTY}), SHA-256 `{b['artifacts'][STAGED_LIBERTY]}`.",
     ]
     if b["inputs"][project["cell_lef"]] == "eea21acaa91c882cd0312432c71c0705260aec2d0f5a2ee653173ea951269304":
@@ -565,6 +577,14 @@ def clocked_placement_notes(b: dict) -> list:
     if b["inputs"][original] == "5b80e2acda6e43356fdbe0fc8ae7ed9f95c26a77363d429bb45f95642acc6843":
         lines.append("- The TT timing and power tables predate the 1680 nm output PMOS resize in "
                      "`s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1` (#220).")
+    if staged:
+        full, resized = staged["sources"]["full"], staged["sources"]["resized"]
+        lines += [
+            "- The synthesis record staged that input Liberty from two characterization records (#416):",
+            f"  - {', '.join(f'`{name}`' for name in staged['replaced_cells'])}, characterized after the 1680 nm",
+            f"    output PMOS resize: `{resized['path']}`, SHA-256 `{resized['sha256']}`.",
+            f"  - All other cells and the library header: `{full['path']}`, SHA-256 `{full['sha256']}`.",
+        ]
     return lines
 
 

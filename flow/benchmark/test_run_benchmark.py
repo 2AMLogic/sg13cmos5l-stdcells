@@ -7,6 +7,7 @@ import io
 import json
 import os
 import pathlib
+import re
 import shutil
 import sys
 import tempfile
@@ -254,6 +255,88 @@ class PublishedViews(unittest.TestCase):
                         self.assertEqual(shared.sha256(project / view["path"]), view["sha256"])
 
 
+class StagedLiberty(unittest.TestCase):
+    """The committed configuration's two characterization records, and edited copies of them."""
+    CONFIG = json.loads(rb.CONFIG.read_text())
+    SPEC = CONFIG["legs"]["project"]["staged_from"]
+    FULL = (rb.ROOT / SPEC["full"]).read_text()
+    RESIZED = (rb.ROOT / SPEC["resized"]).read_text()
+
+    @staticmethod
+    def groups(text):
+        """Cell groups by indentation, independently of the staging parser."""
+        return re.findall(r"^  cell \((\w+)\) (\{\n.*?^  \})$", text, re.M | re.S)
+
+    def run_edited(self, full, resized, replace=None):
+        """A benchmark run on edited inputs; no tool may start before the staging succeeds."""
+        with tempfile.TemporaryDirectory() as holder:
+            work = pathlib.Path(holder)
+            (work / "full.lib").write_text(full)
+            (work / "resized.lib").write_text(resized)
+            config = json.loads(json.dumps(self.CONFIG))
+            config["legs"]["project"]["staged_from"] = {
+                "full": str(work / "full.lib"), "resized": str(work / "resized.lib"),
+                "replace": replace or self.SPEC["replace"]}
+            for design in config["designs"]:
+                design["rtl"] = str(rb.ROOT / design["rtl"])
+            (work / "config.json").write_text(json.dumps(config))
+            record = work / "records/new"
+            with mock.patch.object(rb, "CONFIG", work / "config.json"), \
+                    mock.patch.object(shared, "build_comparison", side_effect=SystemExit("staging succeeded")), \
+                    self.assertRaises(SystemExit) as raised:
+                rb.main(["--record", str(record), "--scratch", str(work / "scratch")])
+            self.assertEqual(list(record.parent.iterdir()), [])
+            return str(raised.exception)
+
+    def test_resized_groups_replace_the_original_ones_whole(self):
+        merged = rb.staged_bytes(self.SPEC).decode()
+        names = [name for name, _ in self.groups(merged)]
+        self.assertEqual(len(names), 40)
+        self.assertEqual(names, [name for name, _ in self.groups(self.FULL)])
+        self.assertEqual(sorted(set(names)), sorted(names))
+        full, resized, staged = map(dict, map(self.groups, (self.FULL, self.RESIZED, merged)))
+        self.assertEqual(set(resized), {"s5l_nand3_1", "s5l_nand3b_1", "s5l_nand4_1"})
+        for name, group in staged.items():
+            self.assertEqual(group, resized.get(name, full[name]), name)
+        for name, group in resized.items():
+            self.assertNotEqual(group, full[name])
+            for table in ("cell_rise", "fall_transition", "rise_power", "leakage_power"):
+                self.assertIn(table, group)
+        # Outside the cells only the leading comment is new.
+        self.assertTrue(merged.endswith(self.FULL[self.FULL.rindex("  cell ("):]))
+        header = self.FULL[:self.FULL.index("  cell (")]
+        self.assertTrue(merged[:merged.index("  cell (")].endswith(header))
+        self.assertEqual(self.run_edited(self.FULL, self.RESIZED), "staging succeeded")
+
+    def test_a_resized_cell_missing_from_the_full_file_is_rejected(self):
+        full = self.FULL.replace("cell (s5l_nand3b_1)", "cell (s5l_other_1)")
+        self.assertRegex(self.run_edited(full, self.RESIZED), "lacks the resized cells s5l_nand3b_1$")
+
+    def test_each_library_mismatch_is_rejected(self):
+        template = 'index_2 ("0.001, 0.0234, 0.039, 0.0648, 0.108, 0.18, 0.3");'
+        start = self.RESIZED.index("power_lut_template (klt_char_power_template)")
+        timing = self.RESIZED[:start].replace(template, template.replace("0.18", "0.19")) + self.RESIZED[start:]
+        power = self.RESIZED[:start] + self.RESIZED[start:].replace(template, template.replace("0.18", "0.19"), 1)
+        for kind, resized in (
+            ("units", self.RESIZED.replace('time_unit : "1ns"', 'time_unit : "1ps"')),
+            ("units", self.RESIZED.replace("capacitive_load_unit (1, pf)", "capacitive_load_unit (1, ff)")),
+            ("timing templates", timing),
+            ("power templates", power),
+            ("operating conditions", self.RESIZED.replace("    temperature : 25;", "    temperature : 125;")),
+            ("operating conditions", self.RESIZED.replace("nom_voltage : 1.2;", "nom_voltage : 1.08;")),
+            ("library settings", self.RESIZED.replace("slew_lower_threshold_pct_rise : 20", "slew_lower_threshold_pct_rise : 10")),
+        ):
+            with self.subTest(kind=kind):
+                self.assertNotEqual(resized, self.RESIZED)
+                self.assertRegex(self.run_edited(self.FULL, resized), rf"resized\.lib: {kind} differ from ")
+
+    def test_unexpected_duplicate_or_truncated_cells_are_rejected(self):
+        self.assertIn("the configuration replaces", self.run_edited(self.FULL, self.RESIZED, ["s5l_nand3_1"]))
+        duplicate = self.FULL.replace("cell (s5l_inv_2)", "cell (s5l_inv_1)")
+        self.assertIn("duplicate cell s5l_inv_1", self.run_edited(duplicate, self.RESIZED))
+        self.assertIn("unclosed library group", self.run_edited(self.FULL, self.RESIZED.rstrip()[:-1]))
+
+
 @needs_yosys
 class SavedEvidence(unittest.TestCase):
     @classmethod
@@ -376,6 +459,59 @@ class SavedEvidence(unittest.TestCase):
                     problems = rb.check_record(record)
                     self.assertTrue(any(rejection in p for p in problems), problems)
             return json.loads((record / "benchmark.json").read_text())["designs"]["add16"]
+
+    def test_staged_record_detects_a_changed_liberty_or_source(self):
+        resized = rb.ROOT / "layout/resized.lib"
+        self.addCleanup(resized.unlink)
+        text = (rb.ROOT / "layout/cells.lib").read_text()
+        resized.write_text(text[:text.index("  cell (s5l_inv_2)")].replace(
+            "      direction : input;\n", "      direction : input;\n      capacitance : 0.002;\n") + "}\n")
+        config = json.loads(rb.CONFIG.read_text())
+        config["legs"]["project"].update(liberty=rb.STAGED_LIBERTY, staged_from={
+            "full": "layout/cells.lib", "resized": "layout/resized.lib", "replace": ["s5l_inv_1"]})
+        config_path = rb.ROOT / "staged-config.json"
+        config_path.write_text(json.dumps(config))
+        self.addCleanup(config_path.unlink)
+        shutil.rmtree(self.record)
+        with mock.patch.object(rb, "CONFIG", config_path), \
+                mock.patch.object(shared, "tool_version", return_value="test"), \
+                mock.patch.object(shared, "simulate_activity", self.stub_activity), \
+                mock.patch.object(shared, "sta_clockless", self.stub_timing):
+            self.record.mkdir()
+            scratch = self.record.parent / "scratch"
+            scratch.mkdir()
+            rb.build(self.record, scratch)
+        staged = self.record / rb.STAGED_LIBERTY
+        self.summary = json.loads((self.record / "benchmark.json").read_text())
+        entry = self.summary["staged_liberty"]
+        self.assertEqual(self.summary["designs"]["add16"]["legs"]["project"]["liberty"],
+                         {"in": "repo", "path": rb.STAGED_LIBERTY, "sha256": shared.sha256(staged)})
+        self.assertEqual(entry["sources"], {
+            key: {"path": f"layout/{name}", "sha256": shared.sha256(rb.ROOT / "layout" / name)}
+            for key, name in (("full", "cells.lib"), ("resized", "resized.lib"))})
+        report = (self.record / "RECORD.md").read_text()
+        for digest in (entry["sha256"], *(source["sha256"] for source in entry["sources"].values())):
+            self.assertIn(digest, report)
+        for local in (False, True):
+            self.assertEqual(rb.check_record(self.record, record_local=local), [])
+
+        original = staged.read_bytes()
+        staged.write_bytes(original.replace(b"0.002", b"0.003"))
+        for local in (False, True):
+            with self.subTest(record_local=local):
+                self.assertIn("changed since the run", "\n".join(rb.check_record(self.record, record_local=local)))
+        # Updating every digest cannot make the two sources produce the edited file.
+        entry["sha256"] = self.summary["designs"]["add16"]["legs"]["project"]["liberty"]["sha256"] = shared.sha256(staged)
+        self.save_summary()
+        self.assert_rejected("the characterization sources do not produce it")
+
+        staged.write_bytes(original)
+        entry["sha256"] = self.summary["designs"]["add16"]["legs"]["project"]["liberty"]["sha256"] = shared.sha256(staged)
+        self.save_summary()
+        self.assertEqual(rb.check_record(self.record), [])
+        resized.write_text(resized.read_text() + "\n")
+        self.assert_rejected("a characterization source changed since the run")
+        self.assertEqual(rb.check_record(self.record, record_local=True), [])
 
     def test_control_pair_is_required(self):
         for pair in (None, ["pdk_general", "pdk_general"]):
