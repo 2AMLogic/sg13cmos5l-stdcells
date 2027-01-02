@@ -693,6 +693,13 @@ class VerificationEvidence(unittest.TestCase):
 class FilledVerification(VerificationEvidence):
     source = VERIFIED
 
+    def test_relocated_spice_archive_invalidates_source_manifest(self):
+        with tempfile.TemporaryDirectory(dir=routed.ROOT) as tmp:
+            spice = shutil.copytree(verify_filled.vc.SPICE, Path(tmp) / "netlists")
+            with patch.object(verify_filled.vc, "SPICE", spice):
+                with self.assertRaisesRegex(ValueError, "source inputs differ"):
+                    verify_filled.check(FILLED, VERIFIED)
+
     def test_drifted_inputs_fail_before_proof_and_in_offline_check(self):
         sources = verify_filled.Sources(FILLED)
         for name in (verify_filled.TECH, "ctrl/project/cells_func.v", "ctrl/pdk_restricted/cells_func.v"):
@@ -701,14 +708,14 @@ class FilledVerification(VerificationEvidence):
                 root = record.parent / "repo"
                 route = root / FILLED.relative_to(routed.ROOT)
                 synth = root / sources.config["synthesis_record"]
-                spice = root / verify_filled.SPICE.relative_to(routed.ROOT)
+                spice = root / verify_filled.vc.SPICE.relative_to(routed.ROOT)
                 for path in (route, synth, spice, root / "flow/benchmark/designs"):
                     shutil.copytree(routed.ROOT / path.relative_to(root), path)
                 path = (record / "inputs" if name == verify_filled.TECH else synth) / name
                 path.write_bytes(path.read_bytes() + b"\n")
                 if name == verify_filled.TECH:
                     self.rehash(record, f"inputs/{name}")
-                with (patch.object(verify_filled, "ROOT", root), patch.object(verify_filled, "SPICE", spice),
+                with (patch.object(verify_filled, "ROOT", root), patch.object(verify_filled.vc, "SPICE", spice),
                       patch.object(verify_filled.toolchain_pin, "check"),
                       patch.object(verify_filled.vc, "tool_versions", side_effect=AssertionError("started tools"))):
                     with self.assertRaisesRegex(ValueError, f"input digest differs: .*{name}"):
