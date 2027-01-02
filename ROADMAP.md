@@ -9,41 +9,50 @@ reference. Item 8 includes the synthesis benchmark against the PDK's
 
 ## Where it stands
 
-As of **2026-12-31**, downstream [`origin/main` at `18358a9`](https://github.com/2AMLogic/sg13cmos5l-stdcells/commit/18358a9303f16da708d1c32b60c13abe56060c5c)
-has layouts for **39 of 40** cells. The klt 0.10.9 verdict records **3 of 11
-T1 items met**, one `not_applicable` and seven unmet. The table gives the
-committed grade alongside the available runs. Performance figures are simulated.
+As of **2027-01-02**, downstream [`origin/main` at `9978735`](https://github.com/2AMLogic/sg13cmos5l-stdcells/commit/9978735ab94927f680124005bff2ff741f4540dc)
+has layouts for **39 of 40** cells. The klt 0.10.9 verdict records **4 of 11
+T1 items met**, one `not_applicable` and six unmet, all for `no_evidence`. The
+table gives the committed grade alongside the available runs. Performance
+figures are simulated.
 [Signoff verdict](manifests/sg13cmos5l-stdcells.signoff.json) ·
 [Block manifest and evidence citations](manifests/sg13cmos5l-stdcells.json)
 
-| # | Item | Verdict of record | Evidence at `18358a9` | Tracker |
+| # | Item | Verdict of record | Evidence at `9978735` | Tracker |
 |---|---|---|---|---|
 | 1 | Design sources | met | The [catalog](design/cells.json) defines 40 cells with [SPICE netlists](design/netlists/) and [RTL models](rtl/). [Item 1 attestation](verification/item1-attest.json) | — |
-| 2 | Layout | unmet (`no_evidence`) | 39 [committed streams](layout/gds/) reproduce at layout pin `855f7a27`. The compound-gate `s5l_mux4_1` needs 15 Metal1 channel tracks on a row with one available. [Dec 29 census](layout/census.md) · [Generator pins](reuse.lock.json) | [#24] |
-| 3 | DRC clean | unmet (`no_evidence`) | The curated deck reports clean on all 39 cells and both tested abutted rows, within its modelled rules. After the NAND redraw the PDK maximal deck reports 2,940 markers across the standalone cells and 3,588 on the 47-instance row. [Curated DRC coverage and runs](layout/drc-lvs/README.md) · [Maximal-deck redraw](layout/drc-lvs/maximal.md#output-stage-redraw) | [#25] |
-| 4 | LVS clean | unmet (`no_evidence`) | All 39 cells match with device combining enabled, including the three redrawn NANDs against the resized netlists. LVS warns that device bodies are unverified and reports the separate power-connectivity check as `unchecked`. [LVS census and limits](layout/drc-lvs/README.md) | [#26] |
-| 5 | Corner verification | unmet (`check_failed`) | The manifest cites the [pre-resize single-state sweep](verification/functional/records/corners.report.json). TT and FF passed. Five SS rise arcs exceeded the 2.5074 ns bound in both that run and the [all-state sweep](verification/functional/records/corner_states.report.json). The committed [three-corner Liberty records](sim/characterize/README.md) also predate the resize. | [#27], [#220], [#221] |
+| 2 | Layout | unmet (`no_evidence`) | 39 [committed streams](layout/gds/) reproduce at layout pin `855f7a27`, redrawn on Jan 1 with one tap column per cell. The compound-gate `s5l_mux4_1` needs 15 Metal1 channel tracks on a row with one available. [Jan 1 census](layout/census.md) · [Generator pins](reuse.lock.json) | [#24] |
+| 3 | DRC clean | unmet (`no_evidence`) | In the Jan 1 tap-column run the curated deck reports clean on all 39 cells, both abutted rows and every occupied flipped-row placement, within its modelled rules. The PDK maximal deck still fails all 39 cells. It reports 2,440 markers across the standalone cells and 2,836 on the 47-instance row. [Curated DRC run](layout/drc-lvs/README.md#2027-01-01--tap-columns) · [Maximal-deck run](layout/drc-lvs/maximal.md#tap-columns) | [#25] |
+| 4 | LVS clean | unmet (`no_evidence`) | In the Jan 1 tap-column run all 39 cells match the committed netlists with device combining enabled. LVS warns that device bodies are unverified and reports the separate power-connectivity check as `unchecked`. [LVS run](layout/drc-lvs/README.md#2027-01-01--tap-columns) · [LVS limits](layout/drc-lvs/README.md#lvs-requests-and-limits) | [#26] |
+| 5 | Corner verification | met | The manifest cites the simulated [post-resize single-state sweep](verification/functional/records/corners_resized.report.json). All 636 delays (106 arcs, both edges, at TT, FF and SS) are within the 2.5074 ns bound. The tightest margin is +0.0066 ns, on the `s5l_o21ai_1` B1-to-Y rise at SS. The run is pre-layout. [Result and limits](verification/functional/README.md#post-resize-re-run-issue-221--pass-all-636-arc-delays-inside-the-bound) | [PR #414] |
 | 6 | Monte Carlo | `not_applicable` | [Item 6 statement](verification/item6-not-applicable.json) and [ratified spec](spec/target-spec.md) | — |
 | 7 | Post-layout verification | unmet (`no_evidence`) | Post-layout re-characterization is pending. | [#29] |
 | 8 | Characterization report | unmet (`no_evidence`) | Preliminary synthesis and routed comparisons are available. The graded datasheet and benchmark rows are pending. [Benchmark results below](#later) | [#30] |
 | 9 | Testbenches shipped | met | [Item 9 attestation](sim/attest/item9.envelope.json) | — |
 | 10 | Repo hygiene | met | [Item 10 attestation](manifests/evidence/item-10-repo-hygiene.json) | — |
-| 11 | Power delivery | unmet (`no_evidence`) | ERC is clean on 39 standalone cells. The 39-cell row has four `erc.missing_tie` findings under the committed substrate model. The enclosing-substrate control is clean on the same row. [ERC census and redraw](layout/erc/README.md#output-stage-redraw) | [#32] |
+| 11 | Power delivery | unmet (`no_evidence`) | In the Jan 1 tap-column run each of the 39 standalone cells and the 39-cell row has one `erc.missing_tie` finding under the committed substrate model. The enclosing-substrate controls are clean on the same 40 streams. [ERC run and controls](layout/erc/README.md#tap-columns) | [#32] |
 
-**The item-5 sizing change has landed.** Decision record 0008 was accepted
-on 2026-12-25. The output PMOS devices in `s5l_nand3_1`, `s5l_nand3b_1`
-and `s5l_nand4_1` now have 1680 nm total width in two fingers. [#219] landed
-the generated netlists, [#222] the redrawn layouts and [#223] the sizing
-amendment to the cell list. The sizing probe found +0.4113 ns worst SS margin
-on those cells. A fresh library-wide sweep is still due. [Decision 0008 and
-probe](spec/decision-records/0008-item-5-margin-gap.md) · [Amended cell list](spec/decision-records/0002-cell-list.md)
+**Item 5 is met on the resized cells.** Decision record 0008 gave the output
+PMOS devices in `s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1` 1680 nm total
+width in two fingers. [#219] landed the netlists, [#222] the layouts and
+[#223] the cell-list amendment. [#220] recorded the three cells' Liberty
+tables at TT, FF and SS, and [#221] ran the library-wide sweep. [PR #414]
+cited that sweep and regenerated the verdict, closing [#27].
+[Decision 0008](spec/decision-records/0008-item-5-margin-gap.md) ·
+[Liberty records](sim/characterize/README.md)
 
-The signoff gate checks all three historical functional reports against their
-archived netlist inputs. It also checks whether the cited evidence applies
-to the live design. The failing report still documents the old cells. A
-post-resize report needs its own archived inputs and manifest citation.
+The pre-resize [single-state](verification/functional/records/corners.report.json)
+and [all-state](verification/functional/records/corner_states.report.json)
+sweeps are historical. Both had the same five SS rise delays over the bound,
+all on the three cells since resized. The all-state sweep has not been
+repeated on the resized cells.
+
+The signoff gate checks every functional report against its archived netlist
+inputs and fails if a met item rests on a report that no longer matches the
+live netlists. A change to any cell's devices therefore needs a new sweep and
+citation, or item 5 returns to unmet.
 [Archive index](verification/functional/records/archive/index.json) ·
-[Signoff gate](scripts/check_signoff.sh) · [Fresh evidence procedure](manifests/README.md#introduce-fresh-timing-evidence)
+[Signoff gate](scripts/check_signoff.sh) ·
+[After a netlist change](manifests/README.md#the-next-netlist-change)
 
 ## Now
 
@@ -58,41 +67,41 @@ row under this heading, numbered or bulleted.
 
 ## Next
 
-- **Corner verification.** [#220] appends TT, FF and SS Liberty records and
-  provenance for the three resized cells. Once those records land, [#221]
-  runs the 106-arc single-state sweep on the resized SPICE netlists from a
-  revision containing both inputs. It records the outcome for both
-  edges at each corner against the ratified 2.5074 ns bound. [#27] needs a
-  passing report cited in the manifest and a regenerated verdict for item 5 to grade met.
 - **Layout.** Resolve the MUX4 choice below. [#24] needs all 40 cells to
   reproduce from the pinned upstream generator on the target row, a clean
   layout `--check`, and all 40 streams cited by digest in the manifest
-  before item 2 can grade met.
+  before item 2 can grade met. If the choice changes the MUX4 netlist, item 5
+  also needs a new sweep.
 - **Physical verification.** After [#24], run DRC on all 40 with coverage
   quoted ([#25]) and match each layout to its item-1 netlist ([#26]).
   Supply ERC and LVS carrying the supplies depend on [#24] and [#26] ([#32]).
-- **Post-layout characterization and benchmark.** [#29] follows [#24], [#26]
-  and [#27]. The census records drawn finger counts that differ from SPICE
+- **Post-layout characterization and benchmark.** [#29] follows [#24] and
+  [#26]. The census records drawn finger counts that differ from SPICE
   in 19 of the 39 cells despite matching total widths. Their effect on
-  extracted timing is open. [#30] follows [#27] and [#29] and needs a
+  extracted timing is open. [#30] follows [#29] and needs a
   datasheet with evidence for the ratified area, energy and clock-period
   comparisons. [Finger-count census](layout/census.md#finger-counts-at-855f7a27)
 
 ## Later
 
-- **Benchmark inside T1.** Across three combinational designs the mapped
-  project library uses 2.06–2.26× the PDK cell area, takes 0.63–0.71× the
-  delay and uses 1.24–1.37× the seeded-vector energy. These are preliminary
-  synthesis results. Area uses the redrawn physical views. Delay and energy
-  use TT Liberty from before the NAND resize. [Synthesis and energy record](flow/benchmark/records/20261229-b320b4f/RECORD.md)
-- **Routability and pin access.** All six project and PDK runs routed when
-  place-and-route received no clock. Those runs used a virtual clock for
-  extracted-wire timing. In clocked placement, OpenROAD assigned zero area
-  cost to buffers because the project Liberty omitted cell `area`. All three
-  clocked project requests routed with just the three buffer areas supplied
-  from LEF. Access to every pin on the target grid remains open.
-  [Routed comparison](flow/routed/records/20261228-9e674fe/RECORD.md) ·
-  [Clocked placement diagnosis](flow/routed/diagnostics/20261231-fa40bce/RECORD.md)
+- **Benchmark inside T1.** In the January 1 synthesis of three combinational
+  designs the mapped project library uses 2.21–2.41× the PDK cell area, takes
+  0.64–0.72× the delay and uses 1.18–1.35× the seeded-vector energy. These
+  are preliminary synthesis results. Area uses the tap-column cells. Delay and
+  energy use TT Liberty from before the NAND resize. [#416] tracks a rerun
+  with the post-resize tables. [January 1 record](flow/benchmark/records/20270101-22e3d6c/RECORD.md)
+  The December 29 run used the same pre-resize Liberty with the narrower cells
+  from before the tap columns. It gave 2.06–2.26× the area, 0.63–0.71× the
+  delay and 1.24–1.37× the energy. [December 29 record](flow/benchmark/records/20261229-b320b4f/RECORD.md)
+- **Routability and pin access.** In the January 1 routed comparison all six
+  project and PDK runs routed with the clock applied in placement. Once their
+  empty sites were filled, the three project blocks passed the curated deck
+  and gate-level LVS. Project timing in those runs also uses the pre-resize TT
+  Liberty. All 139 signal pins on the 39 placed cells cover a grid point.
+  MUX4 pin access remains open.
+  [Routed comparison](flow/routed/records/20270101-22e3d6c/RECORD.md) ·
+  [Filled-block verification](flow/routed/verification/20270101-22e3d6c/RECORD.md) ·
+  [Pin check](layout/census.md)
 - **Stretch scope.** The 120-cell combinational set and eight sequential
   cells remain stretch goals. Sequential work waits for T1 on the 40-cell
   set and setup/hold characterization from the origin. [Ratified scope](spec/target-spec.md)
@@ -118,18 +127,13 @@ row under this heading, numbered or bulleted.
   reports that the merged harness PR blocks another Builder claim.
   [1× comparison](sim/characterize/mux_tree_360/README.md) ·
   [2× study](sim/characterize/mux_tree_2x_out/README.md)
-- **Post-resize Liberty ([#220]).** The Dec 29 handoff records that the
-  dispatched seat lacked the AWS CLI and the `batch-runner-submit` profile.
-  That attempt submitted no fleet jobs. The next run needs batch submission
-  capability. [#221] waits for its append-only Liberty records.
-  [Batch submission handoff][#220]
 
 ## Not planned
 
 - Local cell-generator forks, hand-drawn cells or reducing the ratified
   40-cell scope. [Layout tracker][#24]
-- Changing the grid, setting a new delay budget or accepting the SS failure
-  as the item-5 target. [Decision 0008](spec/decision-records/0008-item-5-margin-gap.md)
+- Changing the grid, setting a new delay budget or accepting SS delays over
+  the item-5 bound. [Decision 0008](spec/decision-records/0008-item-5-margin-gap.md)
 - Cross-PDK or published-library comparisons. The baseline is
   `sg13cmos5l_stdcell` through the same open flow. Tiers above T1 are
   deferred. [Ratified spec](spec/target-spec.md)
@@ -142,11 +146,7 @@ row under this heading, numbered or bulleted.
    If the target row proves infeasible, who will propose the decision record
    with generator evidence required for the 3.78 µm fallback? [#24] · [#377] ·
    [Row-height rule](spec/target-spec.md)
-2. Who will cite the fresh item-5 report and regenerate the verdict?
-   [#87] closed after citing the historical sweep, and [#221] delivers the
-   new report only. The [item-5 tracker][#27] has no open child assigned the
-   manifest change. [Tracker ownership note](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/27#issuecomment-7256184092)
-3. Should the graded benchmark expand beyond the three current combinational designs? [#30]
+2. Should the graded benchmark expand beyond the three current combinational designs? [#30]
 
 [#24]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/24
 [#25]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/25
@@ -155,10 +155,11 @@ row under this heading, numbered or bulleted.
 [#29]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/29
 [#30]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/30
 [#32]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/32
-[#87]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/87
 [#219]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/219
 [#220]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/220
 [#221]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/221
 [#222]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/222
 [#223]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/223
 [#377]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/377
+[#416]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/416
+[PR #414]: https://github.com/2AMLogic/sg13cmos5l-stdcells/pull/414
