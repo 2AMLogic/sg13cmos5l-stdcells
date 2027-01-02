@@ -7,7 +7,7 @@
       "content_hash": "sha256:f449334e169da587ee1c83dd6844066e77e4fec93126478ae156aa224842e3c7"
     },
     "5": {
-      "file": "verification/functional/records/corners.report.json",
+      "file": "verification/functional/records/corners_resized.report.json",
       "content_hash": "sha256:0eef0f3706f79d98597ef2c5bdad030a02355277abcbc0d75020b4a785f7f0a2",
       "rows": [
         "t_stage_delay_grid_bound"

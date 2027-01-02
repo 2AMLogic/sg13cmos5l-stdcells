@@ -54,5 +54,5 @@ single-corner `klt sim` request with a `klt` report
 (`verification/functional/records/tt.report.json`) and a negative control.
 It is what to run to re-derive this result today. The manifest's item-5
 citation is described in `manifests/README.md`: it is the three-corner
-timing-arc sweep, `verification/functional/records/corners.report.json`, not
-this TT report.
+timing-arc sweep, `verification/functional/records/corners_resized.report.json`,
+not this TT report.

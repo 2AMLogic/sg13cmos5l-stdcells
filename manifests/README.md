@@ -97,9 +97,11 @@ through a decision record and regenerates the signoff output in the same PR.
   then update the hash and regenerate the signoff record. The hash moves only
   when the inventory itself does.
 
-- Item 5: cites `verification/functional/records/corners.report.json`, the
-  three-corner timing-arc `klt sim` report of issue #120 (**SIMULATED**, never
-  measured). The citation's `content_hash` is the report's
+- Item 5: cites `verification/functional/records/corners_resized.report.json`,
+  the three-corner timing-arc `klt sim` report of issue #221, run on the
+  netlists as resized by
+  [decision record 0008](../spec/decision-records/0008-item-5-margin-gap.md)
+  (**SIMULATED**, never measured). The citation's `content_hash` is the report's
   `provenance.input.content_hash` — the netlist's sha256 — **not** the sha256 of
   the report file; citing the file's own hash grades `stale_evidence`.
 
@@ -142,44 +144,38 @@ through a decision record and regenerates the signoff output in the same PR.
     citation fails — i.e. it records that the row *was* measured and came back
     over the bound, instead of reading as though nothing covered it.
 
-  **The verdict of record reads `unmet`, reason `check_failed`** — not `met`,
-  and no longer `no_limits_checked`. Blocker: `sim__corner__failed_count: 1`.
-  `failed_rows: ["t_stage_delay_grid_bound"]`, `uncovered_rows: []`,
-  `declared_gaps: []`, `unratified_rows: []` — the timing-margin rule itself is
-  satisfied, and only the measurement verdict blocks the item.
+  **The verdict of record reads `met`**, with `failed_rows`, `uncovered_rows`,
+  `declared_gaps` and `unratified_rows` all empty and the 40 included netlists
+  verified (`sim_closure`).
 
   Coverage actually cited, as the report declares it:
-  - Three corners, all three ratified Liberty corners, each simulated:
-    `tt/1.200V/25C` **pass**, `ff/1.320V/-40C` **pass**, `ss/1.080V/125C`
-    **fail**.
+  - The three ratified Liberty corners, each simulated, each **pass**:
+    `tt/1.200V/25C`, `ff/1.320V/-40C` and `ss/1.080V/125C`.
   - 212 arc delays per corner (106 timing arcs of all 40 cells, rise and fall),
-    636 in total. All 212 declared measurements carry `limits`, and all 212 are
-    limit-checked (`coverage.measurements_with_limits` = 212,
-    `unrecognized_limit_keys: []`). Zero declared arc gaps.
+    636 in total, all limit-checked. Zero declared arc gaps. Each arc is
+    measured in **one** propagating side-input state; 30 of the 106 have more
+    than one, and no post-resize delay is recorded for the others.
   - One grid point per corner — the ratified characterization grid's worst
     point, input slew 2.5074 ns and output load 0.3 pF. Stage delay is monotonic
     in both, so a pass there carries the bound over the whole 7 x 7 grid.
-  - **The recorded fail: 5 of the 636 arc delays exceed the 2.5074 ns bound**,
-    all of them rise arcs at SS / 1.08 V / 125 C: `s5l_nand4_1` `Y<-D`
-    (2.5622 ns, margin **-0.0548 ns**, the least), `s5l_nand4_1` `Y<-C`
-    (-0.0319 ns), `s5l_nand3_1` `Y<-C` (-0.0116 ns), `s5l_nand3b_1` `Y<-C`
-    (-0.0116 ns), `s5l_nand4_1` `Y<-B` (-0.0077 ns). These are the same five
-    arcs, with the same least margin, that `sim/characterize/margin.py`
-    independently records over the characterized Liberty. They are recorded as
-    a fail and left as they are; nothing was retuned to make them pass.
+  - **All 636 delays are inside the 2.5074 ns bound.** The tightest is
+    `s5l_o21ai_1` `Y<-B1` rise at SS, 2.5009 ns, margin **+0.0066 ns**.
   - The bound is a **grid-validity** bound, not a timing-closure budget or a
-    delay target (decision record 0005).
+    delay target (decision record 0005). The netlists are pre-layout; extracted
+    timing is item 7.
 
-  Moving item 5 to `met` from here needs either a ratified delay budget or a
-  change to the characterization grid row — each its own decision record, and
-  neither an agent's call. That ruling is tracked in
-  [#129](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/129). It is out
-  of scope for this citation, which records the verdict the evidence on main
-  actually supports.
+  This `met` holds only while the report is electrically current: a change to
+  any cell's devices fails the gate until a new sweep is cited (see [The next
+  netlist change](#the-next-netlist-change)).
 
-  Earlier coverage note, now superseded: until 2026-11-13 this item cited
-  `tt.report.json` (TT only, no limited measurement) and graded `unmet` /
-  `no_limits_checked`.
+  Earlier citations, superseded and kept as evidence: `tt.report.json` until
+  2026-11-13 (TT only, no limited measurement; `unmet` / `no_limits_checked`),
+  then the pre-resize sweep `corners.report.json` (issue #120; `unmet` /
+  `check_failed`). Five SS rise arcs of `s5l_nand3_1`, `s5l_nand3b_1` and
+  `s5l_nand4_1` exceeded the bound there, by up to 0.0548 ns. The ruling on
+  [#129](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/129) led to
+  decision record 0008, which resized those cells. Both comparisons are in
+  [`verification/functional/README.md`](../verification/functional/README.md).
 
 - Item 6: a `not_applicable` citation, not a file. T1 item 6 asks for
   `klt yield` evidence behind every statistical spec row; a digital
@@ -242,8 +238,8 @@ does it before anything is graded, at the pin, and prints two lines per
 report:
 
 ```
-ok: verification/functional/records/corners.report.json: archived netlist closure intact (41 inputs in verification/functional/records/archive/e06d761153bba9906bb72b363d50ad4319c2b97f)
-ok: verification/functional/records/corners.report.json is electrically current with the live netlists (klt sim --check: cosmetic)
+ok: verification/functional/records/corners_resized.report.json: archived netlist closure intact (41 inputs in verification/functional/records/archive/6d9b851599dd36570b5e8e317e4c4c70f98652cb)
+ok: verification/functional/records/corners_resized.report.json is electrically current with the live netlists (klt sim --check: intact)
 ```
 
 - **Archive integrity**: `klt sim --check <report> --root archive/<snapshot>`
@@ -271,8 +267,8 @@ By hand, at the pin, with `--root` standing in for a checkout of that
 generation:
 
 ```
-klt sim --check verification/functional/records/corners.report.json --root verification/functional/records/archive/e06d761153bba9906bb72b363d50ad4319c2b97f --format json   # intact, exit 0
-klt sim --check verification/functional/records/corners.report.json --root . --format json   # intact or cosmetic: electrically current
+klt sim --check verification/functional/records/corners_resized.report.json --root verification/functional/records/archive/6d9b851599dd36570b5e8e317e4c4c70f98652cb --format json   # intact, exit 0
+klt sim --check verification/functional/records/corners_resized.report.json --root . --format json   # intact or cosmetic: electrically current
 ```
 
 The exit code is 3 for any raw-byte drift; the `diagnosis` is what the gate
@@ -280,22 +276,28 @@ reads.
 
 ### The next netlist change
 
-Nothing in the archive changes. An edit that moves electrical content (#219's
-ten resized device lines, say) leaves every archive `intact` and makes the
-reports that simulated the old cells stale; for the cited report the gate
-names them:
+Nothing in the archive changes. An edit that moves electrical content leaves
+every archive `intact` and makes the reports that simulated the old cells
+stale; for the cited report the gate names them. #219's ten resized device
+lines, landed while item 5 cited the historical sweep, read:
 
 ```
 warning: verification/functional/records/corners.report.json, cited for item 5, is stale: 3 of its 41 netlist inputs changed electrically since the run (design/netlists/s5l_nand3_1.spice, design/netlists/s5l_nand3b_1.spice, design/netlists/s5l_nand4_1.spice). Its recorded results cannot establish timing for the current design of those cells: a new sweep report, committed with its archived closure, has to supersede it before item 5 can be met (manifests/README.md)
 ```
 
-That is the intended state between a design change and the sweep that re-times
-it: the historical numbers stay verified against the netlists they used, the
-verdict of record still reads `unmet` / `check_failed` (the grader's own
-`sim_closure` diagnostic keeps listing the raw-byte drift too), and no `met`
-can be derived from them. The design change passes signoff once its own item-1
-attestation is refreshed and the record is regenerated — item 1 hashes the
-derived netlists — without waiting for the sweep (#221).
+That was a warning only because item 5 was `unmet` then. **Item 5 is `met`
+now, so the same kind of edit fails the gate**, `--regenerate` included:
+
+```
+error: item 5 grades met on verification/functional/records/corners_resized.report.json, which is not electrically current with the live netlists (klt sim --check: electrical)
+```
+
+The grader alone does not catch this: it checks the recorded limits, which
+still pass. The change that alters the devices therefore also has to cite a
+sweep of the new netlists, or withdraw the item-5 citation until one exists, so
+that the record stops claiming `met`. Either way it refreshes its own item-1
+attestation and regenerates the record, since item 1 hashes the derived
+netlists. A comment-only netlist change reads `cosmetic` and keeps the `met`.
 
 ### Introduce fresh timing evidence
 

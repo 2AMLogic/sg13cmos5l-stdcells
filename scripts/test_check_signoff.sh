@@ -543,6 +543,29 @@ for cell, devices in edits.items():
 PY
 }
 
+# cite <report> <met|unmet>: make the copy's manifest cite <report> for item 5
+# and its committed record grade it so. The controls below need a known citation;
+# what the repo itself cites for item 5 moves on (issue #27).
+cite() {
+  python3 -I - "$E2E/manifests/sg13cmos5l-stdcells.json" "$E2E/manifests/sg13cmos5l-stdcells.signoff.json" "$1" "$2" <<'PY'
+import json, sys
+manifest_path, record_path, report, status = sys.argv[1:]
+with open(manifest_path, "rb") as handle:
+    manifest = json.loads(handle.read().decode("utf-8"))
+manifest["evidence"]["5"]["file"] = report
+with open(record_path, "rb") as handle:
+    record = json.loads(handle.read().decode("utf-8"))
+[item] = [item for item in record["items"] if item["id"] == 5]
+for key in [key for key in item if key.startswith("citation")]:
+    del item[key]
+item["status"], item["reason"] = status, None if status == "met" else "check_failed"
+item["citation"] = {"file": report, "kind": "sim"}
+for path, data in ((manifest_path, manifest), (record_path, record)):
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=2)
+PY
+}
+
 # resized_current: the last gate run read the post-resize report as current
 # with the live netlists. `cosmetic` is as current as `intact`
 # (manifests/README.md), and the copy's live netlists are the repo's own, so
@@ -656,8 +679,11 @@ cmp -s "$tmp/record.before" "$E2E/manifests/sg13cmos5l-stdcells.signoff.json"
 check "and writes back the identical record" "$?" "0"
 
 # #219's ten device-line edits on a tree whose item 1 and record are already
-# refreshed: the historical reports stay verified, item 5 stays unmet, the
-# gate passes and the log names the three cells the citation can no longer time.
+# refreshed and whose item 5 cites the historical sweep: the historical reports
+# stay verified, item 5 stays unmet, the gate passes and the log names the
+# three cells the citation can no longer time.
+HISTORICAL="verification/functional/records/corners.report.json"
+cite "$HISTORICAL" unmet
 resize
 gate
 check "the resized netlists pass the gate on the historical evidence" "$?" "0"
@@ -692,7 +718,25 @@ check "and reports the post-resize report stale" "$?" "0"
 resized_current; check "which does not count as electrically current" "$?" "1"
 grep -qF "ok: $RESIZED: archived netlist closure intact (41 inputs in $RESIZED_SNAP)" "$tmp/log"
 check "while its archive still reads intact" "$?" "0"
+
+# The same edit once item 5 is met on the post-resize report, as the repo's own
+# record grades it since issue #27: the met no longer describes the live cells,
+# so the gate fails, in --regenerate too, and names the cell to re-time.
+cite "$RESIZED" met
+gate
+check "a netlist change under an item 5 met on the post-resize report fails the gate" "$?" "1"
+grep -qF "error: item 5 grades met on $RESIZED, which is not electrically current with the live netlists (klt sim --check: electrical)" "$tmp/log"
+check "and names the item and the report" "$?" "0"
+grep -qF "$RESIZED, cited for item 5, is stale: 1 of its 41 netlist inputs changed electrically since the run ($inverter)" "$tmp/log"
+check "and the changed cell" "$?" "0"
+gate --regenerate
+check "and fails --regenerate" "$?" "1"
 cp "$ROOT/$inverter" "$E2E/$inverter"
+gate
+check "the same citation passes once the netlist is restored" "$?" "0"
+grep -qF "ok: every met verdict citing a klt sim report is electrically current (item 5: $RESIZED)" "$tmp/log"
+check "with item 5 met on the post-resize report" "$?" "0"
+cite "$HISTORICAL" unmet
 
 # The same tree with a record that grades item 5 met from the stale report:
 # the normal check and --regenerate both refuse it.

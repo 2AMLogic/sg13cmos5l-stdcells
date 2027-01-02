@@ -391,6 +391,10 @@ What moved, and what did not, read off the two records:
   wider PMOS on the output node predicts; the sweep records the delays, not
   the cause.
 
+The manifest cites this record for T1 item 5, and the verdict of record grades
+it `met` ([#27](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/27),
+[`manifests/README.md`](../../manifests/README.md#evidence)).
+
 What this record does not establish:
 
 - **The worst state.** It measures one propagating state per arc, like the
@@ -400,10 +404,6 @@ What this record does not establish:
   arc; for the 30 multi-state arcs it is not. The all-state record's tightest
   SS margin, +0.0009 ns on `s5l_mux4_1` `X<-A3` rise, is on a cell the resize
   did not touch, and is tighter than anything in this record.
-- **Item 5.** The manifest still cites the historical `corners.report.json`,
-  and the verdict of record still reads `unmet` / `check_failed`. Citing this
-  report and regenerating the verdict is a separate change under
-  [#27](https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/27).
 - **Headroom at SS.** With the five arcs clear, the tightest single-state SS
   margin is the +0.0066 ns of `s5l_o21ai_1` `Y<-B1` rise (2.5009 ns), an arc
   the resize did not touch; it was already the tightest *passing* arc before.
