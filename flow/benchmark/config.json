@@ -14,7 +14,12 @@
   },
   "legs": {
     "project": {
-      "liberty": "sim/characterize/records/s5l_tt_1p20v_25c.lib",
+      "liberty": "staged/project_tt.lib",
+      "staged_from": {
+        "full": "sim/characterize/records/s5l_tt_1p20v_25c.lib",
+        "resized": "sim/characterize/records/s5l_resized_nand3_nand3b_nand4.tt_1p20v_25c.lib",
+        "replace": ["s5l_nand3_1", "s5l_nand3b_1", "s5l_nand4_1"]
+      },
       "lef": [
         "layout/lef/sg13cmos5l-stdcells.lef"
       ]

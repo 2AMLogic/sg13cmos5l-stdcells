@@ -1,6 +1,6 @@
 {
   "clocked_comparison": true,
-  "synthesis_record": "flow/benchmark/records/20270101-22e3d6c",
+  "synthesis_record": "flow/benchmark/records/20270102-bac954e",
   "designs": [
     "add16",
     "mult8x8",
@@ -11,7 +11,7 @@
       "cell_library": "s5l",
       "site": "S5LCore",
       "cts_buffer": "s5l_buf_4",
-      "liberty": "sim/characterize/records/s5l_tt_1p20v_25c.lib",
+      "liberty": "flow/benchmark/records/20270102-bac954e/staged/project_tt.lib",
       "cell_lef": "layout/lef/sg13cmos5l-stdcells.lef"
     },
     "pdk_restricted": {

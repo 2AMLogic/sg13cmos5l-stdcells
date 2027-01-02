@@ -2,17 +2,19 @@
 
 The project library and the restricted PDK library implement the same three
 combinational designs. Both start from the mapped netlists of the
-[January 1 synthesis record](../benchmark/records/20270101-22e3d6c/RECORD.md),
-made with the [tap-column cells](../../layout/census.md). Issue #30 owns the
+[January 2 synthesis record](../benchmark/records/20270102-bac954e/RECORD.md),
+made with the [tap-column cells](../../layout/census.md) and a project TT
+Liberty [staged](../benchmark/README.md#the-staged-project-liberty) with the
+post-resize tables of `s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1`. Issue #30 owns the
 graded benchmark.
 
 **The three filled project blocks pass the curated deck.** The
-[January 1 record](records/20270101-22e3d6c/RECORD.md) reroutes `add16`,
+[January 2 record](records/20270102-bac954e/RECORD.md) routes `add16`,
 `mult8x8` and `ctrl` from that synthesis on both legs with the same clock,
 utilization, density and seed as before, and fills every empty site after
 routing with cells outside the logic mapping
 ([decision record 0015](../../spec/decision-records/0015-fill-cells.md)).
-Its [verification](verification/20270101-22e3d6c/RECORD.md) finds zero
+Its [verification](verification/20270102-bac954e/RECORD.md) finds zero
 curated DRC findings on each filled project block, a gate-level LVS match,
 every signal terminal connected with no short to a rail, one net per drawn
 rail and no well without a tie. The same DEFs without fillers fail the
@@ -20,19 +22,24 @@ N-well rules and leave the rails cut.
 
 | Design | Routed instance area, project / PDK | Core area | Project delay (ns) | PDK delay (ns) | Extracted-wire delay, project / PDK |
 |---|---:|---:|---:|---:|---:|
-| add16 | 2.3034× | 2.4667× | 1.748 | 2.539 | 0.6885× |
-| mult8x8 | 2.4102× | 2.5609× | 1.859 | 2.877 | 0.6462× |
-| ctrl | 2.2139× | 2.2825× | 0.582 | 0.896 | 0.6496× |
+| add16 | 2.3034× | 2.4667× | 1.698 | 2.539 | 0.6688× |
+| mult8x8 | 2.4102× | 2.5609× | 1.877 | 2.877 | 0.6524× |
+| ctrl | 2.2139× | 2.2825× | 0.552 | 0.896 | 0.6161× |
 
 Fill is reported apart from logic on both legs. The project leg places
 `s5l_fill_1`, 1,281 / 5,448 / 563 one-site fillers on the three designs
 (1,807.7 / 7,688.2 / 794.5 um2); the PDK leg its own `sg13cmos5l_fill_*`
 cells (676.8 / 2,808.7 / 335.7 um2). No empty site remains on either leg.
 
-The TT timing and power tables for `s5l_nand3_1`, `s5l_nand3b_1` and
-`s5l_nand4_1` predate their output PMOS resize (#220).
-
 ## Earlier records
+
+The [January 1 record](records/20270101-22e3d6c/RECORD.md) routed the same
+mapped netlists, cells, settings and seed. Its TT timing and power tables for
+`s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1` predate their output PMOS
+resize (#220). Its extracted-wire delay ratios are 0.6885×, 0.6462× and
+0.6496× on `add16`, `mult8x8` and `ctrl`.
+[Side-by-side results](../benchmark/README.md#before-and-after-the-resized-nand-tables) ·
+[January 1 verification](verification/20270101-22e3d6c/RECORD.md)
 
 The [December 31 record](records/20261231-8d1ba95/RECORD.md) routed the
 [December 29 synthesis](../benchmark/records/20261229-b320b4f/RECORD.md) on
@@ -68,14 +75,15 @@ scripts/setup-env.sh && source .cache/env.sh
 .venv/bin/python -I flow/routed/run_routed.py --record flow/routed/records/<date>-<sha>
 ```
 
-The [default configuration](config.json) selects the [January 1 synthesis
-record](../benchmark/records/20270101-22e3d6c/) with `synthesis_record` and
+The [default configuration](config.json) selects the [January 2 synthesis
+record](../benchmark/records/20270102-bac954e/) with `synthesis_record` and
 the fill cells of each leg with `fill`. The runner snapshots the mapped
 netlists, LEF, Liberty, GDS, the filler views and the PDK cell LEF under
-`inputs/` and verifies the LEF, original Liberty and netlist digests against
-synthesis. For a rerun against an archived input set, set `input_record` to
+`inputs/` and verifies the LEF, input Liberty and netlist digests against
+synthesis. The input Liberty is the `staged/project_tt.lib` of that synthesis
+record. For a rerun against an archived input set, set `input_record` to
 a previous record path in a copy of its saved configuration and pass it with
-`--config`. The two earlier records have no `fill` and carry no filled DEF.
+`--config`. The two December records have no `fill` and carry no filled DEF.
 For clocked comparisons it writes the project routing and timing Liberty to
 `staged/project.lib`. Each cell with a LEF macro gets its `SIZE` width ×
 height in µm². MUX4 is excluded because it has no LEF macro. The restricted
@@ -106,6 +114,7 @@ libraries, so the runner calls OpenRCX with the PDK's rules.
 ## Check the records offline
 
 ```bash
+python3 -I flow/routed/run_routed.py --record flow/routed/records/20270102-bac954e --check
 python3 -I flow/routed/run_routed.py --record flow/routed/records/20270101-22e3d6c --check
 python3 -I flow/routed/run_routed.py --record flow/routed/records/20261231-8d1ba95 --check
 python3 -I flow/routed/run_routed.py --record flow/routed/records/20261228-9e674fe --check
@@ -115,8 +124,11 @@ Each check uses the record's saved configuration. It verifies file digests,
 reconstructs the clocked project's staged Liberty from the archived original
 and LEF, re-derives each filled DEF from the routed DEF and the archived LEF
 widths, checks the tool deck and netlist digests for each successful request,
-and derives the comparison from the saved outputs. Python's standard library
-is sufficient.
+and derives the comparison from the saved outputs. When synthesis staged its
+Liberty, the checker matches its path and digest against every project leg and
+the archived input. The `synthesis_staged_liberty` field in `routed.json` must
+match the synthesis summary and must be absent for older runs that used the
+original file. Python's standard library is sufficient.
 
 For a rerun against an archived input set, set `input_record` to the previous
 record path in a copy of its saved configuration and pass it with `--config`.
@@ -127,7 +139,7 @@ destination exits with an error.
 ## Verify the filled routes
 
 [`verify_filled.py`](verify_filled.py) takes a filled routed record and
-writes [`verification/20270101-22e3d6c`](verification/20270101-22e3d6c/RECORD.md).
+writes a verification record such as [`verification/20270102-bac954e`](verification/20270102-bac954e/RECORD.md).
 Both a fresh run and `--check` compare the technology LEF and functional
 cell models with the digests in the routing and synthesis records. Yosys
 proves each output bit of both libraries' final Verilog against the benchmark
@@ -154,8 +166,8 @@ the signal connected before fill and shorted only to the selected filler
 rail after fill. Three stacked `s5l_inv_1` rows at the two offsets are clean.
 
 ```bash
-routed=flow/routed/records/20270101-22e3d6c
-python3 -I flow/routed/verify_filled.py --routed "$routed" --record flow/routed/verification/20270101-22e3d6c --check
+routed=flow/routed/records/20270102-bac954e
+python3 -I flow/routed/verify_filled.py --routed "$routed" --record flow/routed/verification/20270102-bac954e --check
 python3 -I flow/routed/run_routed.py --record "$routed" --check
 ```
 
@@ -168,7 +180,7 @@ PATH="$PWD/.venv/bin:$PATH" PDK_ROOT=<ihp-open-pdk> .venv/bin/python -I flow/rou
   --routed "$routed" --record flow/routed/verification/replay
 ```
 
-To inspect a report, run `gzip -dc verification/20270101-22e3d6c/ctrl/project/drc.json.gz | jq .rule_counts`.
+To inspect a report, run `gzip -dc verification/20270102-bac954e/ctrl/project/drc.json.gz | jq .rule_counts`.
 
 ## Verify the December 31 routes
 

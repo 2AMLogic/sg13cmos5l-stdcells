@@ -84,15 +84,23 @@ row under this heading, numbered or bulleted.
 
 ## Later
 
-- **Benchmark inside T1.** In the January 1 synthesis of three combinational
+- **Benchmark inside T1.** In the January 2 runs of three combinational
   designs the mapped project library uses 2.21–2.41× the PDK cell area, takes
-  0.64–0.72× the delay and uses 1.18–1.35× the seeded-vector energy. These
-  are preliminary synthesis results. Area uses the tap-column cells. Delay and
-  energy use TT Liberty from before the NAND resize. [#416] tracks a rerun
-  with the post-resize tables. [January 1 record](flow/benchmark/records/20270101-22e3d6c/RECORD.md)
-  The December 29 run used the same pre-resize Liberty with the narrower cells
-  from before the tap columns. It gave 2.06–2.26× the area, 0.63–0.71× the
-  delay and 1.24–1.37× the energy. [December 29 record](flow/benchmark/records/20261229-b320b4f/RECORD.md)
+  0.60–0.70× the pre-route delay and uses 1.19–1.35× the seeded-vector energy.
+  Routed, it takes 0.62–0.67× the extracted-wire delay at the same
+  instance-area ratios. These are preliminary simulations at TT. Area uses the
+  tap-column cells. Timing and power of `s5l_nand3_1`, `s5l_nand3b_1` and
+  `s5l_nand4_1` come from their post-resize TT record. Those of the other 37
+  cells come from the full TT record.
+  [Synthesis and energy record](flow/benchmark/records/20270102-bac954e/RECORD.md) ·
+  [Routed record](flow/routed/records/20270102-bac954e/RECORD.md) ·
+  [Before and after the resized tables](flow/benchmark/README.md#before-and-after-the-resized-nand-tables)
+  The January 1 and December 29 runs used TT Liberty from before the NAND
+  resize. January 1 gave 0.64–0.72× the delay and 1.18–1.35× the energy at the
+  same area. December 29, with the narrower cells from before the tap columns,
+  gave 2.06–2.26× the area, 0.63–0.71× the delay and 1.24–1.37× the energy.
+  [January 1 record](flow/benchmark/records/20270101-22e3d6c/RECORD.md) ·
+  [December 29 record](flow/benchmark/records/20261229-b320b4f/RECORD.md)
 - **Routability and pin access.** In the January 1 routed comparison all six
   project and PDK runs routed with the clock applied in placement. Once their
   empty sites were filled, the three project blocks passed the curated deck
@@ -161,5 +169,4 @@ row under this heading, numbered or bulleted.
 [#222]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/222
 [#223]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/223
 [#377]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/377
-[#416]: https://github.com/2AMLogic/sg13cmos5l-stdcells/issues/416
 [PR #414]: https://github.com/2AMLogic/sg13cmos5l-stdcells/pull/414

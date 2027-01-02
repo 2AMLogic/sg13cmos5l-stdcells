@@ -38,7 +38,9 @@ CONFIG_PATH = "flow/routed/config.json"
 CONFIG = ROOT / CONFIG_PATH
 LEGS = ("project", "pdk_restricted")
 STAGES = ("floorplan", "place", "cts", "route")
+SYNTHESIS_STAGED_LIBERTY = "staged/project_tt.lib"
 STAGED_LIBERTY = "staged/project.lib"
+TAP_COLUMN_LEF = "56713c6ecad85eb6522f0a0f7b83e31cc6f7a65b3a6a9b8477f7793aa7e08da8"
 PROJECT_GDS = Path("layout/gds")
 FILLED_DEF = "{}_filled.def"
 
@@ -110,6 +112,25 @@ def liberty_with_areas(liberty: Path, lef: Path, eligible: set) -> bytes:
         parts.extend((source[start:begin], replacement))
         start = end
     return b"".join([*parts, source[start:]])
+
+
+def project_views(inputs: Path, config: dict, synthesis: dict) -> dict:
+    """Describe the archived project files in the paths used by synthesis."""
+    project = config["legs"]["project"]
+    views = {key: {"in": "repo", "path": project[key], "sha256": sha256(inputs / project[key])}
+             for key in ("liberty", "cell_lef")}
+    liberty = views["liberty"]
+    staged_path = f"{config['synthesis_record']}/{SYNTHESIS_STAGED_LIBERTY}"
+    if "staged_liberty" in synthesis:
+        staged = synthesis["staged_liberty"]
+        if (liberty["path"] != staged_path or staged["path"] != SYNTHESIS_STAGED_LIBERTY
+                or liberty["sha256"] != staged["sha256"]):
+            raise ValueError(f"{liberty['path']}: differs from the synthesis record's staged Liberty")
+        # Synthesis names its own staged file relative to the record.
+        liberty["path"] = staged["path"]
+    elif liberty["path"] in (staged_path, SYNTHESIS_STAGED_LIBERTY):
+        raise ValueError(f"{liberty['path']}: missing staged_liberty in the synthesis record")
+    return views
 
 
 def project_deck(inputs: Path, config: dict, synthesis: dict) -> bytes:
@@ -359,6 +380,7 @@ def read_inputs(inputs: Path) -> tuple:
         raise ValueError("config.json: constraints differ from the synthesis record")
     if config["tech_lef"] != synthesis["pdk"]["tech_lef"]["path"]:
         raise ValueError("config.json: tech LEF differs from the synthesis record")
+    project = project_views(inputs, config, synthesis)
     for design in config["designs"]:
         for leg in LEGS:
             source = synthesis["designs"][design]["legs"][leg]
@@ -370,9 +392,10 @@ def read_inputs(inputs: Path) -> tuple:
             if set(source["eligible_cells"]) & source["excluded_cells"].keys():
                 raise ValueError(f"{design}/{leg}: an eligible cell is excluded")
             spec = config["legs"][leg]
-            for path, view in ((spec["liberty"], source["liberty"]), (spec["cell_lef"], source["lef"][0])):
-                if path != view["path"] or (leg == "project" and sha256(inputs / path) != view["sha256"]):
-                    raise ValueError(f"{path}: differs from the synthesis record")
+            for key, view in (("liberty", source["liberty"]), ("cell_lef", source["lef"][0])):
+                matches = view == project[key] if leg == "project" else view["path"] == spec[key]
+                if not matches:
+                    raise ValueError(f"{spec[key]}: differs from the synthesis record for {design}/{leg}")
     gds_dir = inputs / PROJECT_GDS
     project_lef = inputs / config["legs"]["project"]["cell_lef"]
     expected_gds = {f"{name}.gds" for name in lef_areas(project_lef)}
@@ -480,6 +503,7 @@ def derive(record: Path) -> dict:
         "post_route_spef_probe": probe,
         "runs": runs,
         **({"clocked_attempts": attempts} if attempts else {}),
+        **({"synthesis_staged_liberty": synthesis["staged_liberty"]} if "staged_liberty" in synthesis else {}),
         **({"fill_cells": {leg: f["fillers"] for leg, f in fillers.items()}} if fillers else {}),
         "ratios": ratios(runs, synthesis_ratios),
     }
@@ -543,6 +567,7 @@ def historical_attempts(b: dict) -> list:
 def clocked_placement_notes(b: dict) -> list:
     project = b["config"]["legs"]["project"]
     original = project["liberty"]
+    staged = b.get("synthesis_staged_liberty")
     lines = [
         "",
         "## Placement areas and cell timing",
@@ -554,17 +579,26 @@ def clocked_placement_notes(b: dict) -> list:
         "[Earlier comparison](../20261228-9e674fe/RECORD.md) · "
         "[Clocked placement diagnosis](../../diagnostics/20261231-fa40bce/RECORD.md)",
         "",
-        f"- [Characterized project Liberty](inputs/{original}), SHA-256 `{b['inputs'][original]}`.",
+        f"- [{'Input' if staged else 'Characterized'} project Liberty](inputs/{original}), "
+        f"SHA-256 `{b['inputs'][original]}`.",
         f"- [Staged project Liberty]({STAGED_LIBERTY}), SHA-256 `{b['artifacts'][STAGED_LIBERTY]}`.",
     ]
     if b["inputs"][project["cell_lef"]] == "eea21acaa91c882cd0312432c71c0705260aec2d0f5a2ee653173ea951269304":
         lines.append("- The redrawn LEF supplies 39 cell footprints. MUX4 has no macro and is excluded.")
-    if b["inputs"][project["cell_lef"]] == "56713c6ecad85eb6522f0a0f7b83e31cc6f7a65b3a6a9b8477f7793aa7e08da8":
+    if b["inputs"][project["cell_lef"]] == TAP_COLUMN_LEF:
         lines.append("- The LEF carries the tap-column cells of #403: 39 cell footprints, MUX4 excluded. It is the "
                      "LEF of the synthesis record, so synthesis and routing share one geometry.")
     if b["inputs"][original] == "5b80e2acda6e43356fdbe0fc8ae7ed9f95c26a77363d429bb45f95642acc6843":
         lines.append("- The TT timing and power tables predate the 1680 nm output PMOS resize in "
                      "`s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1` (#220).")
+    if staged:
+        full, resized = staged["sources"]["full"], staged["sources"]["resized"]
+        lines += [
+            "- The synthesis record staged that input Liberty from two characterization records (#416):",
+            f"  - {', '.join(f'`{name}`' for name in staged['replaced_cells'])}, characterized after the 1680 nm",
+            f"    output PMOS resize: `{resized['path']}`, SHA-256 `{resized['sha256']}`.",
+            f"  - All other cells and the library header: `{full['path']}`, SHA-256 `{full['sha256']}`.",
+        ]
     return lines
 
 
@@ -611,7 +645,12 @@ def render(b: dict) -> str:
     c, k = b["config"], b["config"]["constraints"]
     f = c["floorplan"]
     clocked = c.get("clocked_comparison", False)
-    filled = b.get("report_version", 1) >= 4
+    version = b.get("report_version", 1)
+    filled = version >= 4
+    # Version 4 used the pre-tap-column count even for the January 1 geometry.
+    ties = "four `erc.missing_tie` findings"
+    if version >= 5 and b["inputs"][c["legs"]["project"]["cell_lef"]] == TAP_COLUMN_LEF:
+        ties = "one `erc.missing_tie` finding"
     lines = [
         ("# Filled routed comparison (issue #401)" if filled else
          "# Clocked routed comparison (issue #393)" if clocked else "# Routed comparison record (issue #362): PRELIMINARY"),
@@ -733,7 +772,7 @@ def render(b: dict) -> str:
           ["- No power grid, taps, fill, endcaps, antenna diodes or clock tree on either leg. The project library",
            "  has no fill, tap, antenna or clock-buffer cells, and no drive above what `design/cells.json` lists."]),
         "- Abutment: its DRC rows are clean only for the curated deck's rules and the tested orderings",
-        "  (`layout/drc-lvs/README.md`). The 39-cell ERC row reports four `erc.missing_tie` findings, which",
+        f"  (`layout/drc-lvs/README.md`). The 39-cell ERC row reports {ties}, which",
         "  `layout/erc/README.md` attributes to the substrate model. Placement here makes new neighbour",
         "  orderings that are unchecked.",
         "- Routability is shown for three small designs at one utilization: router tracks on Metal2/Metal4",
@@ -956,7 +995,7 @@ def build(record: Path, work: Path, config_path: Path = CONFIG) -> None:
 
     openroad = subprocess.run(["openroad", "-version"], capture_output=True, text=True, check=True).stdout.split()
     summary = {
-        "schema_version": 1, "report_version": 4 if "fill" in config else 3 if clocked else 2,
+        "schema_version": 1, "report_version": 5 if "fill" in config else 3 if clocked else 2,
         "kind": "routed-comparison", "status": "preliminary",
         "tools": {"klt": pinned, "openroad": "openroad " + openroad[0]},
         "pdk_commit": pdk_commit,
@@ -1006,6 +1045,8 @@ def check_record(record: Path) -> list:
     for key, value in derived.items():
         if summary.get(key) != value:
             problems.append(f"routed.json: {key} differs from the saved files")
+    if "synthesis_staged_liberty" in summary and "synthesis_staged_liberty" not in derived:
+        problems.append("routed.json: synthesis_staged_liberty differs from the saved files")
     for design, legs in derived["runs"].items():
         for leg, run in legs.items():
             if run.get("cells_outside_allowed_set"):

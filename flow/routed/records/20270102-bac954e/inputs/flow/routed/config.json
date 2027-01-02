@@ -1,0 +1,68 @@
+{
+  "clocked_comparison": true,
+  "synthesis_record": "flow/benchmark/records/20270102-bac954e",
+  "designs": [
+    "add16",
+    "mult8x8",
+    "ctrl"
+  ],
+  "legs": {
+    "project": {
+      "cell_library": "s5l",
+      "site": "S5LCore",
+      "cts_buffer": "s5l_buf_4",
+      "liberty": "flow/benchmark/records/20270102-bac954e/staged/project_tt.lib",
+      "cell_lef": "layout/lef/sg13cmos5l-stdcells.lef"
+    },
+    "pdk_restricted": {
+      "cell_library": "sg13cmos5l_stdcell",
+      "site": "CoreSite",
+      "cts_buffer": "sg13cmos5l_buf_4",
+      "liberty": "libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+      "cell_lef": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef"
+    }
+  },
+  "fill": {
+    "project": {
+      "lef": "layout/fill/s5l_fill_1.lef",
+      "gds": "layout/fill/s5l_fill_1.gds",
+      "cells": [
+        "s5l_fill_1"
+      ]
+    },
+    "pdk_restricted": {
+      "cells": [
+        "sg13cmos5l_fill_8",
+        "sg13cmos5l_fill_4",
+        "sg13cmos5l_fill_2",
+        "sg13cmos5l_fill_1"
+      ]
+    }
+  },
+  "tech_lef": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef",
+  "rcx_rules": "libs.tech/librelane/IHP_rcx_patterns.rules",
+  "corner": "typ_1p20V_25C",
+  "floorplan": {
+    "method": "utilization",
+    "utilization_pct": 50,
+    "aspect_ratio": 1.0,
+    "core_margin_um": 2.0
+  },
+  "placement_density": 0.6,
+  "io": {
+    "layer_h": "Metal3",
+    "layer_v": "Metal2"
+  },
+  "route_layers": {
+    "low": "Metal2",
+    "high": "TopMetal1"
+  },
+  "seed": 1,
+  "constraints": {
+    "clock_period_ns": 10.0,
+    "input_delay_ns": 2.0,
+    "output_delay_ns": 2.0,
+    "input_transition_ns": 0.0966,
+    "output_load_pf": 0.0234
+  }
+}

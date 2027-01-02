@@ -8,8 +8,9 @@ runner of `sg13g2-stdcells`, vendored unedited under `flow/vendor/` and pinned i
 `reuse.lock.json`. The runner reads `config.json` beside this file. This port
 checks the relationships between its legs and adds family area differences,
 the report, log normalization, OpenROAD timing precision and a catalog copy that
-lets a record be checked without the PDK (spec/decision-records/0012). Stdlib
-only.
+lets a record be checked without the PDK (spec/decision-records/0012). It also
+stages the project Liberty from two characterization records (issue #416).
+Stdlib only.
 
     python3 flow/benchmark/run_benchmark.py --record DIR [--scratch DIR]
     python3 flow/benchmark/run_benchmark.py --record DIR --check [--record-local]
@@ -21,6 +22,7 @@ own under `--scratch` and removes only that directory.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -28,10 +30,13 @@ import re
 import shutil
 import sys
 import tempfile
-from contextlib import ExitStack, contextmanager
+from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
 from decimal import Decimal
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import staged_liberty  # noqa: E402  the post-resize project Liberty
 
 ROOT = Path(__file__).resolve().parents[2]
 # The pinned shared runner has this file's name, so it is loaded under its own.
@@ -48,6 +53,8 @@ CATALOG = ROOT / "design/cells.json"
 CONTROL_PAIR = ["pdk_general", "pdk_control"]
 #: The catalog as the run read it, kept in the record for `--record-local`.
 RECORD_CATALOG = "cells.json"
+#: The project Liberty a run stages in its own record when the leg has `staged_from`.
+STAGED_LIBERTY = "staged/project_tt.lib"
 #: The TT Liberty characterized before the NAND output PMOS was resized to
 #: 1680 nm; a report made from it says so (re-characterizing is issue #220).
 PRE_RESIZE_TT_LIBERTY = "5b80e2acda6e43356fdbe0fc8ae7ed9f95c26a77363d429bb45f95642acc6843"
@@ -185,6 +192,77 @@ def check_leg_relationships(summary: dict, catalog_path: Path | None = None) -> 
     return problems
 
 
+def staging(config: dict) -> dict | None:
+    """The project leg's `staged_from`: the full Liberty, the resized one and the cells it replaces."""
+    leg = config["legs"].get("project", {})
+    if "staged_from" not in leg:
+        if Path(leg.get("liberty", "")) == Path(STAGED_LIBERTY):
+            raise SystemExit(f"config.json: {STAGED_LIBERTY} requires staged_from")
+        return None
+    spec = leg["staged_from"]
+    if (not isinstance(spec, dict) or set(spec) != {"full", "resized", "replace"}
+            or not all(isinstance(spec[key], str) and spec[key] for key in ("full", "resized"))
+            or not isinstance(spec["replace"], list) or not spec["replace"]
+            or not all(isinstance(name, str) and name for name in spec["replace"])
+            or len(set(spec["replace"])) != len(spec["replace"])):
+        raise SystemExit("config.json: staged_from must name full and resized Liberty paths and the cells to replace")
+    if leg.get("liberty") != STAGED_LIBERTY:
+        raise SystemExit(f"config.json: a project leg with staged_from must read {STAGED_LIBERTY}")
+    return spec
+
+
+def stage_liberty(spec: dict) -> tuple[bytes, dict]:
+    """Merge and hash the same snapshot of each source."""
+    try:
+        sources = {key: (ROOT / spec[key]).read_bytes() for key in ("full", "resized")}
+        merged = staged_liberty.merge(sources["full"], sources["resized"], spec["replace"],
+                                      (spec["full"], spec["resized"]))
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"staged Liberty: {error}")
+    return merged, {
+        "path": STAGED_LIBERTY, "sha256": hashlib.sha256(merged).hexdigest(),
+        "replaced_cells": sorted(spec["replace"]),
+        "sources": {key: {"path": spec[key], "sha256": hashlib.sha256(data).hexdigest()}
+                    for key, data in sources.items()},
+    }
+
+
+def check_staging(record: Path, summary: dict, record_local: bool) -> list[str]:
+    """The staged Liberty is the recorded one, every project leg read it and, in a full
+    check, the two characterization records still produce it."""
+    spec = staging(json.loads((record / "config.json").read_text()))
+    staged = record / STAGED_LIBERTY
+    if spec is None:
+        if "staged_liberty" in summary or staged.parent.exists():
+            return ["staged Liberty: the configuration that ran stages none"]
+        return []
+    entry = summary.get("staged_liberty")
+    if not isinstance(entry, dict):
+        return ["staged Liberty: benchmark.json does not describe it"]
+    data = staged.read_bytes() if staged.is_file() else None
+    if data is None or hashlib.sha256(data).hexdigest() != entry["sha256"]:
+        return [f"staged Liberty: {STAGED_LIBERTY} is missing or changed since the run"]
+    problems = []
+    if [path.name for path in staged.parent.iterdir()] != [staged.name]:
+        problems.append(f"staged Liberty: {staged.parent.name}/ holds files that benchmark.json does not list")
+    if (entry["path"] != STAGED_LIBERTY or entry["replaced_cells"] != sorted(spec["replace"])
+            or {key: source["path"] for key, source in entry["sources"].items()}
+            != {key: spec[key] for key in ("full", "resized")}):
+        problems.append("staged Liberty: its path, sources or replaced cells differ from the configuration that ran")
+    if not all(re.fullmatch("[0-9a-f]{64}", source["sha256"]) for source in entry["sources"].values()):
+        problems.append("staged Liberty: invalid characterization source digest")
+    expected = {"in": "repo", "path": STAGED_LIBERTY, "sha256": entry["sha256"]}
+    problems += [f"{top}/project: the Liberty is not the staged one" for top, design in summary["designs"].items()
+                 if design["legs"]["project"]["liberty"] != expected]
+    if not problems and not record_local:
+        rebuilt, provenance = stage_liberty(spec)
+        if entry["sources"] != provenance["sources"]:
+            problems.append("staged Liberty: a characterization source changed since the run")
+        elif data != rebuilt:
+            problems.append("staged Liberty: the characterization sources do not produce it")
+    return problems
+
+
 def family(cell: str) -> str:
     """Library prefix and drive suffix removed (s5l_nand2_1 -> nand2)."""
     return re.sub(r"^(s5l_|sg13cmos5l_)", "", re.sub(r"_\d+$", "", cell))
@@ -240,6 +318,17 @@ def energy_setup(b: dict) -> list[str]:
             "- **Stale project timing and power data:** the project TT Liberty used for delay and energy",
             f"  predates the 1680 nm resize of `s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1`. {area[0]}",
             f"  {area[1]}",
+        ]
+    if staged := b.get("staged_liberty"):
+        full, resized = staged["sources"]["full"], staged["sources"]["resized"]
+        leg = next(iter(b["designs"].values()))["legs"]["project"]
+        others = len(leg["eligible_cells"]) + len(leg["excluded_cells"]) - len(staged["replaced_cells"])
+        lines += [
+            f"- **Project timing and power data:** [`{staged['path']}`]({staged['path']}), SHA-256",
+            f"  `{staged['sha256']}`, staged from two pre-layout characterization records:",
+            f"  - {', '.join(f'`{name}`' for name in staged['replaced_cells'])}, characterized after the 1680 nm",
+            f"    output PMOS resize: `{resized['path']}`, SHA-256 `{resized['sha256']}`.",
+            f"  - The other {others} cells and the library header: `{full['path']}`, SHA-256 `{full['sha256']}`.",
         ]
     return lines
 
@@ -322,6 +411,7 @@ ARCHIVES = {
     "20261228-6993baa": ROUTED / "20261228-9e674fe/inputs",
     "20261229-b320b4f": ROUTED / "20261231-8d1ba95/inputs",
     "20270101-22e3d6c": ROUTED / "20270101-22e3d6c/inputs",
+    "20270102-bac954e": ROUTED / "20270102-bac954e/inputs",
 }
 _replay_root = ContextVar("replay_root", default=None)
 _shared_project_root = shared.project_root
@@ -342,8 +432,10 @@ def artifact_digests(summary: dict) -> dict:
 def archived_project_inputs(summary: dict, archive: Path) -> bool:
     """Whether every repository view the project legs record is the archived one."""
     try:
+        # A staged Liberty is the record's own file, so no archive has to hold it.
         entries = [entry for design in summary["designs"].values()
-                   for entry in (design["legs"]["project"]["liberty"], *design["legs"]["project"]["lef"])]
+                   for entry in (design["legs"]["project"]["liberty"], *design["legs"]["project"]["lef"])
+                   if entry["path"] != STAGED_LIBERTY]
         return bool(entries) and all(
             entry["in"] == "repo" and shared.sha256(archive / entry["path"]) == entry["sha256"]
             for entry in entries)
@@ -374,20 +466,37 @@ def archive_for(record: Path, summary: dict) -> Path | None:
 
 
 @contextmanager
+def project_root_at(project: Path):
+    token = _replay_root.set(project)
+    try:
+        yield project
+    finally:
+        _replay_root.reset(token)
+
+
+@contextmanager
+def project_views(record: Path, layout: Path, sim: Path, parent: Path | None = None):
+    """A project root with the repository's relative paths and the record's own `staged/`."""
+    with tempfile.TemporaryDirectory(prefix="benchmark-inputs-", dir=parent) as holder:
+        project = Path(holder)
+        for name, target in (("layout", layout), ("sim", sim), ("flow", ROOT / "flow"),
+                             ("staged", record / "staged")):
+            (project / name).symlink_to(target, target_is_directory=True)
+        with project_root_at(project):
+            yield project
+
+
+@contextmanager
 def replay_project(record: Path, summary: dict):
     """Give both checkers the same repository-relative paths as the run."""
-    with ExitStack() as stack:
-        project = ROOT
-        if archive := archive_for(record, summary):
-            project = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="benchmark-inputs-")))
-            for name in ("layout", "sim"):
-                (project / name).symlink_to(archive / name, target_is_directory=True)
-            (project / "flow").symlink_to(ROOT / "flow", target_is_directory=True)
-        token = _replay_root.set(project)
-        try:
-            yield project
-        finally:
-            _replay_root.reset(token)
+    archive, staged = archive_for(record, summary), "staged_liberty" in summary
+    if archive is None and not staged:
+        views = project_root_at(ROOT)
+    else:
+        # A staged Liberty came from the append-only characterization records.
+        views = project_views(record, (archive or ROOT) / "layout", (ROOT if staged else archive) / "sim")
+    with views as project:
+        yield project
 
 
 def check_configured_inputs(record: Path, summary: dict, config: dict, project: Path) -> list[str]:
@@ -500,6 +609,9 @@ def check_record(record: Path, record_local: bool = False) -> list[str]:
         if record_local and not kept.is_file():
             hint = "" if energy else "; run --check without --record-local (needs the PDK)"
             return [f"catalog: the record's {RECORD_CATALOG} is missing{hint}"]
+        # Validate the record's staged directory before exposing it to replay.
+        if problems := check_staging(record, summary, record_local):
+            return problems
         problems = (shared.check_record(record, record_local=True) if record_local
                     else check_replayed(record, summary))
         # A full check loads the configuration, and so validates it; record-local must ask.
@@ -549,7 +661,17 @@ def normalize_log(text: str, scratch: Path) -> str:
 def build(record: Path, scratch: Path) -> dict:
     """Run the shared comparison into `record`, then add what it does not record."""
     config = shared.load_config(CONFIG)
-    summary = shared.build_comparison(record, scratch, config, CONFIG)
+    views = nullcontext()
+    if spec := staging(config):
+        staged = record / STAGED_LIBERTY
+        staged.parent.mkdir()
+        data, entry = stage_liberty(spec)
+        staged.write_bytes(data)
+        views = project_views(record, ROOT / "layout", ROOT / "sim", scratch)
+    with views:
+        summary = shared.build_comparison(record, scratch, config, CONFIG)
+    if spec:
+        summary["staged_liberty"] = entry
     if problems := check_leg_relationships(summary):
         raise SystemExit("\n".join(problems))
     summary["catalog"] = shared._file_entry(CATALOG, "repo", ROOT, ROOT)
@@ -566,6 +688,8 @@ def build(record: Path, scratch: Path) -> dict:
     (record / "benchmark.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
     # Read back so the report sees the key order the published JSON has.
     (record / "RECORD.md").write_text(render(json.loads((record / "benchmark.json").read_text())))
+    if problems := check_staging(record, summary, record_local=False):
+        raise SystemExit("\n".join(problems))
     return summary
 
 
