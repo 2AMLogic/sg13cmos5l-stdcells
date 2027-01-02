@@ -31,6 +31,7 @@ BASELINE = HERE / "records/20261228-9e674fe"
 CLOCKED = HERE / "records/20261231-8d1ba95"
 FILLED = HERE / "records/20270101-22e3d6c"
 VERIFIED = VERIFICATIONS / "20270101-22e3d6c"
+RESIZED = HERE / "records/20270102-bac954e"
 
 
 class Fill(unittest.TestCase):
@@ -250,7 +251,12 @@ class CommittedRecords(unittest.TestCase):
         self.assertEqual(summary["post_route_spef_probe"]["project"], 'accepted; spef_sta = {"status": "ok"}')
 
     def test_filled_record_and_its_verification_check(self):
-        summary = routed.load(FILLED / "routed.json")
+        for record in (FILLED, RESIZED):
+            with self.subTest(record=record.name):
+                self.check_filled(record, VERIFICATIONS / record.name)
+
+    def check_filled(self, record, verification):
+        summary = routed.load(record / "routed.json")
         self.assertEqual(summary["report_version"], 4)
         self.assertEqual(summary["fill_cells"], {"project": ["s5l_fill_1"],
                                                 "pdk_restricted": ["sg13cmos5l_fill_8", "sg13cmos5l_fill_4",
@@ -261,8 +267,8 @@ class CommittedRecords(unittest.TestCase):
                 self.assertEqual(run["fill"]["remaining_empty_sites"], 0)
                 self.assertEqual(run["fill"]["empty_sites"], run["fill"]["fill_sites"])
                 self.assertEqual(run["fill"]["rows_without_logic"], [])
-        self.assertEqual(verify_filled.check(FILLED, VERIFIED), None)
-        verified = routed.load(VERIFIED / "verification.json")
+        self.assertEqual(verify_filled.check(record, verification), None)
+        verified = routed.load(verification / "verification.json")
         for design, block in verified["results"]["blocks"].items():
             self.assertEqual(block["status"], "pass", design)
             self.assertEqual(block["drc"]["violations"], 0)
@@ -278,7 +284,8 @@ class CommittedRecords(unittest.TestCase):
         self.assertEqual(short["unfilled"]["status"], "connected")
         self.assertEqual(short["filled"]["status"], "failed")
         self.assertEqual(short["filled"]["opens"], {})
-        self.assertEqual(list(short["filled"]["shorts"].values()), [["VDD", "_00_"]])
+        self.assertEqual(list(short["filled"]["shorts"].values()), 
+                         [["VDD", verified["controls"]["rail_short"]["net"]]])
 
     def test_rail_short_must_reach_the_selected_filler_even_after_rehashing(self):
         record = self.copy(VERIFIED)
@@ -358,7 +365,7 @@ class CommittedRecords(unittest.TestCase):
             self.assertEqual(config, routed.load(routed.CONFIG))
             self.assertTrue(config["clocked_comparison"])
             self.assertNotIn("input_record", config)
-            self.assertEqual(config["synthesis_record"], "flow/benchmark/records/20270101-22e3d6c")
+            self.assertEqual(config["synthesis_record"], "flow/benchmark/records/20270102-bac954e")
             gds = routed.hashes(inputs / "layout/gds")
             self.assertEqual(len(gds), 39)
             self.assertEqual(gds, routed.hashes(routed.ROOT / "layout/gds"))
@@ -574,6 +581,36 @@ class CommittedRecords(unittest.TestCase):
         summary["inputs"][path] = routed.sha256(original)
         (record / "routed.json").write_text(json.dumps(summary))
         self.assertIn("differs from the synthesis record", routed.check_record(record)[0])
+
+    def test_routed_record_archives_the_liberty_its_synthesis_staged(self):
+        record = self.copy(RESIZED)
+        summary = routed.load(record / "routed.json")
+        config = summary["config"]
+        staged = f"{config['synthesis_record']}/staged/project_tt.lib"
+        self.assertEqual(config["legs"]["project"]["liberty"], staged)
+        digest = summary["inputs"][staged]
+        self.assertEqual(digest, routed.sha256(routed.ROOT / staged))
+        synthesis = routed.load(record / "inputs" / config["synthesis_record"] / "benchmark.json")
+        self.assertEqual(synthesis["staged_liberty"], summary["synthesis_staged_liberty"])
+        for design in synthesis["designs"].values():
+            self.assertEqual(design["legs"]["project"]["liberty"]["sha256"], digest)
+        # The tools read the area-augmented copy, whose cell groups are otherwise the same.
+        augmented = (record / routed.STAGED_LIBERTY).read_bytes()
+        for design in config["designs"]:
+            self.assertEqual(routed.load(record / design / "project/response.json")["provenance"]["deck"]["content_hash"],
+                             "sha256:" + routed.sha256(record / routed.STAGED_LIBERTY))
+        source = (record / "inputs" / staged).read_bytes()
+        self.assertEqual(b"\n".join(line for line in augmented.split(b"\n") if not line.startswith(b"    area : ")),
+                         source)
+        report = (record / "RECORD.md").read_text()
+        for entry in (synthesis["staged_liberty"], *synthesis["staged_liberty"]["sources"].values()):
+            self.assertIn(entry["sha256"], report)
+        self.assertNotIn("predate the 1680 nm", report)
+
+        (record / "inputs" / staged).write_bytes(source + b"\n")
+        summary["inputs"][staged] = routed.sha256(record / "inputs" / staged)
+        (record / "routed.json").write_text(json.dumps(summary))
+        self.assertIn("project_tt.lib: differs from the synthesis record", routed.check_record(record)[0])
 
     def test_successful_responses_must_name_the_liberty_for_their_leg(self):
         for leg in routed.LEGS:

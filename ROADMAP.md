@@ -81,10 +81,15 @@ row under this heading, numbered or bulleted.
 ## Later
 
 - **Benchmark inside T1.** Across three combinational designs the mapped
-  project library uses 2.06–2.26× the PDK cell area, takes 0.63–0.71× the
-  delay and uses 1.24–1.37× the seeded-vector energy. These are preliminary
-  synthesis results. Area uses the redrawn physical views. Delay and energy
-  use TT Liberty from before the NAND resize. [Synthesis and energy record](flow/benchmark/records/20261229-b320b4f/RECORD.md)
+  project library uses 2.21–2.41× the PDK cell area, takes 0.60–0.70× the
+  pre-route delay and uses 1.19–1.35× the seeded-vector energy. Routed, it
+  takes 0.62–0.67× the extracted-wire delay at the same instance-area ratios.
+  These are preliminary simulations at TT. Area uses the tap-column LEF.
+  Timing and power of `s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1` come
+  from their post-resize TT record, and of the other 37 cells from the full TT
+  record. [Synthesis and energy record](flow/benchmark/records/20270102-bac954e/RECORD.md) ·
+  [Routed record](flow/routed/records/20270102-bac954e/RECORD.md) ·
+  [Before and after the resized tables](flow/benchmark/README.md#before-and-after-the-resized-nand-tables)
 - **Routability and pin access.** All six project and PDK runs routed when
   place-and-route received no clock. Those runs used a virtual clock for
   extracted-wire timing. In clocked placement, OpenROAD assigned zero area

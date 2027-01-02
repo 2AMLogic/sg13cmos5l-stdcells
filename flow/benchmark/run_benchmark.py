@@ -398,6 +398,7 @@ ARCHIVES = {
     "20261228-6993baa": ROUTED / "20261228-9e674fe/inputs",
     "20261229-b320b4f": ROUTED / "20261231-8d1ba95/inputs",
     "20270101-22e3d6c": ROUTED / "20270101-22e3d6c/inputs",
+    "20270102-bac954e": ROUTED / "20270102-bac954e/inputs",
 }
 _replay_root = ContextVar("replay_root", default=None)
 _shared_project_root = shared.project_root

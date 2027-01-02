@@ -10,11 +10,13 @@ simulated, and every ratio is a preliminary synthesis result**: the ratified
 benchmark rows (area, energy, clock period) are graded by the routed
 comparison that issue #30 owns.
 
-> **The project TT Liberty predates the NAND redraw.** The Liberty used for
-> delay and energy was characterized before `s5l_nand3_1`, `s5l_nand3b_1` and
-> `s5l_nand4_1` got the 1680 nm (`ng=2`) output PMOS. The LEF, and so the area,
-> is the redrawn one; delay and energy of those three cells are not.
-> Re-characterizing them is issue #220.
+> **Each new run stages its project TT Liberty from two records** (issue #416).
+> `s5l_nand3_1`, `s5l_nand3b_1` and `s5l_nand4_1` come from
+> [`s5l_resized_nand3_nand3b_nand4.tt_1p20v_25c.lib`](../../sim/characterize/records/s5l_resized_nand3_nand3b_nand4.tt_1p20v_25c.lib),
+> characterized with their 1680 nm (`ng=2`) output PMOS (#220). The other 37
+> cells come from [`s5l_tt_1p20v_25c.lib`](../../sim/characterize/records/s5l_tt_1p20v_25c.lib).
+> Records up to `20270101-22e3d6c` used the second file for all 40 cells, so
+> their delay and energy predate the resize of those three cells.
 
 ## Run it
 
@@ -50,9 +52,12 @@ tests are skipped, except under CI, which installs it and runs them in
 `npm run check:validate`.
 
 The committed record to read is
-[`records/20270101-22e3d6c/`](records/20270101-22e3d6c/RECORD.md)
+[`records/20270102-bac954e/`](records/20270102-bac954e/RECORD.md)
 (`benchmark.json` beside it is the machine-readable copy), mapped on the
-tap-column LEF of #403. The [`records/20261229-b320b4f/`](records/20261229-b320b4f/RECORD.md)
+tap-column LEF of #403 with the staged post-resize Liberty. The
+[`records/20270101-22e3d6c/`](records/20270101-22e3d6c/RECORD.md) record has
+the same LEF, settings and mapped netlists with the pre-resize Liberty. The
+[`records/20261229-b320b4f/`](records/20261229-b320b4f/RECORD.md)
 record precedes the tap columns and is checked against the December 31
 routed snapshot. The earlier
 [`records/20261228-0770e09/`](records/20261228-0770e09/RECORD.md) holds area
@@ -78,6 +83,21 @@ NANDs. Both snapshots predate the [tap columns](../../layout/census.md).
 A moved record is recognized by its artifact digests. Independent runs
 can also match a snapshot by their recorded LEF and Liberty digests.
 New synthesis runs read the working tree's library views.
+
+## The staged project Liberty
+
+The project leg's `staged_from` in [`config.json`](config.json) names the full
+Liberty, the resized one and the cells to replace.
+[`staged_liberty.py`](staged_liberty.py) copies those whole cell groups (timing,
+transition and power) into a copy of the full file and keeps the bytes of every
+other group. The run stops without a record if a resized cell is missing from
+the full file, or if the two files differ in units, timing or power templates,
+operating conditions or any other library setting except the free-text comment.
+
+The result is `staged/project_tt.lib` in the record. `benchmark.json`
+(`staged_liberty`) and `RECORD.md` give both source paths and all three SHA-256
+digests. Both check modes rehash the staged file. The full `--check` also
+rebuilds it from the two characterization records and compares the bytes.
 
 ## What runs, and where it comes from
 
@@ -143,24 +163,49 @@ the SAT proof finishes in seconds.
 ## What the records say
 
 Project over `pdk_general` at tt / 1.20 V / 25 C, from
-[`records/20261229-b320b4f`](records/20261229-b320b4f/RECORD.md).
+[`records/20270102-bac954e`](records/20270102-bac954e/RECORD.md).
 `pdk_restricted` gave the same counts, areas and delays as `pdk_general` on
 every design (see Limits).
 
 | Design | Instances (project / PDK) | Area um2 (project / PDK) | Area ratio | Worst delay ns (project / PDK) | Delay ratio | Energy pJ (project / PDK) | Energy ratio |
 |---|---|---|---|---|---|---|---|
-| `add16` | 104 / 82 | 1747.07 / 847.32 | 2.06x | 1.537 / 2.153 | 0.71x | 601.17 / 457.64 | 1.31x |
-| `mult8x8` | 360 / 320 | 7435.61 / 3287.69 | 2.26x | 1.668 / 2.648 | 0.63x | 1782.78 / 1298.43 | 1.37x |
-| `ctrl` | 45 / 40 | 858.01 / 413.68 | 2.07x | 0.557 / 0.826 | 0.67x | 199.48 / 161.05 | 1.24x |
+| `add16` | 101 / 82 | 1951.69 / 847.32 | 2.30x | 1.500 / 2.153 | 0.70x | 614.99 / 457.64 | 1.34x |
+| `mult8x8` | 345 / 320 | 7923.89 / 3287.69 | 2.41x | 1.689 / 2.648 | 0.64x | 1755.11 / 1298.43 | 1.35x |
+| `ctrl` | 41 / 40 | 915.87 / 413.68 | 2.21x | 0.498 / 0.826 | 0.60x | 192.40 / 161.05 | 1.19x |
 
-On these synthesis results the project netlists are about twice the area of
-the PDK's, their pre-route delays are 29-37 % shorter and their total
-switching energy is 24-37 % higher. The ratified rows
-are graded by the routed comparison (#30), not here. The project uses 13-27 %
-more instances, and `xnor2`, `nand2` and `nor2` are among the largest count x
-area deltas. `s5l_xnor2_1` is 40.92 um2 against 14.52 for the PDK's,
-`s5l_a21oi_1` 19.76 against 9.07, `s5l_nand2_1` and `s5l_nor2_1` 12.71 against
-7.26, while `s5l_inv_1` (4.23 um2) is smaller than the PDK's (5.44). Why the
+### Before and after the resized NAND tables
+
+**Preliminary simulations**, one corner, no graded row. "Before" is the
+January 1 pair ([synthesis](records/20270101-22e3d6c/RECORD.md),
+[routed](../routed/records/20270101-22e3d6c/RECORD.md)), with pre-resize tables
+for all 40 cells. "After" is the January 2 pair
+([synthesis](records/20270102-bac954e/RECORD.md),
+[routed](../routed/records/20270102-bac954e/RECORD.md)), with the staged
+Liberty. The LEF, PDK baseline, constraints and seeds are the same.
+
+| Design | Synthesis area / `pdk_general`, before → after | Pre-route delay / `pdk_general` | Seeded-vector energy / `pdk_general` | Routed instance area / `pdk_restricted` | Extracted-wire delay / `pdk_restricted` |
+|---|---|---|---|---|---|
+| `add16` | 2.3034x → 2.3034x | 0.7236x → 0.6967x | 1.3381x → 1.3438x | 2.3034x → 2.3034x | 0.6885x → 0.6688x |
+| `mult8x8` | 2.4102x → 2.4102x | 0.6495x → 0.6378x | 1.3481x → 1.3517x | 2.4102x → 2.4102x | 0.6462x → 0.6524x |
+| `ctrl` | 2.2139x → 2.2139x | 0.6416x → 0.6029x | 1.1785x → 1.1947x | 2.2139x → 2.2139x | 0.6496x → 0.6161x |
+
+Area does not move: mapping reads cell areas and functions, not timing, and
+the mapped netlists of every leg are byte-identical in both records. The
+pre-route delay and energy changes therefore come from the three NAND tables
+alone. The routed delays also include a new placement, because placement is
+timing-driven. On `mult8x8` the project's extracted-wire delay rose from 1.859
+to 1.877 ns although its delay without wires fell from 1.720 to 1.689 ns; its
+routed wire grew from 9932 to 10133 um. One seed does not separate the
+placement effect from noise.
+
+On these synthesis results the project netlists are 2.2-2.4 times the area of
+the PDK's, their pre-route delays are 30-40 % shorter and their total
+switching energy is 19-35 % higher. The ratified rows
+are graded by the routed comparison (#30), not here. The project uses up to 23 %
+more instances, and `xnor2` and `nand2` are among the largest count x area
+deltas on every design. `s5l_xnor2_1` is 42.34 um2 against 14.52 for the PDK's,
+`s5l_a21oi_1` 21.17 against 9.07, `s5l_nand2_1` and `s5l_nor2_1` 14.11 against
+7.26, and `s5l_inv_1` 5.64 against 5.44. Why the
 2- and 3-input cells are wider is a question for the layout generator's
 census, not for this benchmark.
 
@@ -185,7 +230,8 @@ with LEF area gives both libraries the same area basis.
 - **No wire parasitics and one corner.** Pin capacitance and the fixed load
   only, at tt / 1.20 V / 25 C; routed parasitics, the other corners and routed
   energy belong to #30.
-- **Stale NAND timing and power.** See the note at the top (#220).
+- **Pre-layout project timing and power.** Both characterization records use
+  schematic netlists. Post-layout characterization is #29.
 - **Three small designs.** They sample three shapes, not a workload.
 - **Three-input and larger cells are all x1** on the project side, so the
   comparison is between each library's smallest drive of each function.

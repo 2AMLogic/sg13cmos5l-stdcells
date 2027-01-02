@@ -59,24 +59,25 @@ for items 2–8, and which issue tracks each:
   recorded under [`flow/benchmark/`](flow/benchmark/README.md): three
   combinational designs, the same Yosys + ABC mapping and OpenSTA timing on
   both libraries, every netlist proved equivalent to its RTL. On the
-  tap-column cells the project uses 2.21–2.41× the PDK area, 0.64–0.72×
-  its delay and 1.18–1.35× its energy. These are **preliminary synthesis
+  tap-column cells the project uses 2.21–2.41× the PDK area, 0.60–0.70×
+  its delay and 1.19–1.35× its energy. These are **preliminary synthesis
   results**. The routed comparison (#30) grades the benchmark rows.
-  [January 1 record](flow/benchmark/records/20270101-22e3d6c/RECORD.md)
+  [January 2 record](flow/benchmark/records/20270102-bac954e/RECORD.md)
 - **Preliminary, simulated routed comparison.** Both libraries use a 10 ns
   virtual clock and 2 ns I/O delays during placement, routing and extracted-wire
   timing. All six runs routed with zero router violations and zero unwired
   multi-terminal signal nets, and every empty site is filled after routing
   ([decision record 0015](spec/decision-records/0015-fill-cells.md)).
-  [Block verification](flow/routed/verification/20270101-22e3d6c/RECORD.md)
+  [Block verification](flow/routed/verification/20270102-bac954e/RECORD.md)
   finds the three filled project blocks clean on the curated deck, with a
   gate-level LVS match, every signal terminal connected, no short to a rail,
   one net per drawn rail and no well without a tie; the same DEFs unfilled
   fail the N-well rules. The project used 2.21–2.41× the routed instance
-  area (excluding fill) and 0.65–0.69× the extracted-wire delay of the
-  restricted PDK. Timing excludes coupling to the filler rails. The
-  project TT timing and power tables in both comparisons predate the resize
-  of three NAND cells. [January 1 comparison](flow/routed/records/20270101-22e3d6c/RECORD.md) ·
+  area (excluding fill) and 0.62–0.67× the extracted-wire delay of the
+  restricted PDK. Timing excludes coupling to the filler rails. In
+  both comparisons the three resized NAND cells use their post-resize TT
+  tables (#416). [January 2 comparison](flow/routed/records/20270102-bac954e/RECORD.md) ·
+  [January 1 comparison](flow/routed/records/20270101-22e3d6c/RECORD.md) with the pre-resize tables ·
   [December 31 comparison](flow/routed/records/20261231-8d1ba95/RECORD.md) on the pre-tap-column cells ·
   [Earlier placement diagnosis](flow/routed/diagnostics/20261231-fa40bce/RECORD.md)
 

@@ -213,6 +213,23 @@ class CommittedRecords(unittest.TestCase):
             self.assertEqual(rb.check_record(record, record_local=True), [])
             self.assertEqual(rb.main(["--record", str(record), "--check", "--record-local"]), 0)
 
+    def test_post_resize_record_holds_the_staged_liberty_of_the_committed_sources(self):
+        record = self.RECORDS / "20270102-bac954e"
+        self.assert_publication(record)
+        summary = json.loads((record / "benchmark.json").read_text())
+        spec = rb.staging(json.loads((record / "config.json").read_text()))
+        self.assertEqual(rb.check_staging(record, summary, record_local=False), [])
+        self.assertEqual((record / rb.STAGED_LIBERTY).read_bytes(), rb.staged_bytes(spec))
+        self.assertEqual(rb.check_record(record, record_local=True), [])
+        self.assertNotIn("Stale", (record / "RECORD.md").read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = pathlib.Path(tmp) / "record"
+            shutil.copytree(record, copy)
+            staged = copy / rb.STAGED_LIBERTY
+            staged.write_bytes(staged.read_bytes() + b"\n")
+            self.assertEqual(rb.check_record(copy, record_local=True),
+                             ["staged Liberty: staged/project_tt.lib is missing or changed since the run"])
+
     def test_record_local_requires_at_least_one_design(self):
         published = self.RECORDS / "20261229-b320b4f"
         for tops in ([], ["add16"]):
@@ -245,7 +262,8 @@ class CommittedRecords(unittest.TestCase):
 
 class PublishedViews(unittest.TestCase):
     def test_published_records_resolve_their_project_views(self):
-        for name in ("20261228-6993baa", "20261228-0770e09", "20261229-b320b4f"):
+        for name in ("20261228-6993baa", "20261228-0770e09", "20261229-b320b4f",
+                     "20270101-22e3d6c", "20270102-bac954e"):
             record = rb.ROOT / "flow/benchmark/records" / name
             summary = json.loads((record / "benchmark.json").read_text())
             with self.subTest(record=name), rb.replay_project(record, summary) as project:

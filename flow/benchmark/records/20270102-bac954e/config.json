@@ -1,0 +1,109 @@
+{
+  "designs": [
+    {"rtl": "flow/benchmark/designs/add16.v", "top": "add16", "why": "arithmetic carry logic: a long, mostly linear carry chain, so per-stage delay dominates"},
+    {"rtl": "flow/benchmark/designs/mult8x8.v", "top": "mult8x8", "why": "a multiplier: partial products feeding a triangular adder array, wide and shallow, so area rather than logic depth dominates"},
+    {"rtl": "flow/benchmark/designs/ctrl.v", "top": "ctrl", "why": "irregular Boolean logic: a hand-written masked priority encoder with shared product terms and parity-like flags, mapped without any arithmetic inference"}
+  ],
+  "pdk": {
+    "variant": "ihp-sg13cmos5l",
+    "commit": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+    "baseline_liberty": "libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+    "cell_lef": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef",
+    "tech_lef": "libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef",
+    "synth_exclude": "libs.tech/librelane/sg13cmos5l_stdcell/synth_exclude.cells"
+  },
+  "legs": {
+    "project": {
+      "liberty": "staged/project_tt.lib",
+      "staged_from": {
+        "full": "sim/characterize/records/s5l_tt_1p20v_25c.lib",
+        "resized": "sim/characterize/records/s5l_resized_nand3_nand3b_nand4.tt_1p20v_25c.lib",
+        "replace": ["s5l_nand3_1", "s5l_nand3b_1", "s5l_nand4_1"]
+      },
+      "lef": [
+        "layout/lef/sg13cmos5l-stdcells.lef"
+      ]
+    },
+    "pdk_general": {
+      "library": "pdk"
+    },
+    "pdk_restricted": {
+      "library": "pdk",
+      "allowlist": [
+        "sg13cmos5l_a21o_1",
+        "sg13cmos5l_a21o_2",
+        "sg13cmos5l_a21oi_1",
+        "sg13cmos5l_a21oi_2",
+        "sg13cmos5l_a221oi_1",
+        "sg13cmos5l_a22oi_1",
+        "sg13cmos5l_and2_1",
+        "sg13cmos5l_and2_2",
+        "sg13cmos5l_and3_1",
+        "sg13cmos5l_and3_2",
+        "sg13cmos5l_and4_1",
+        "sg13cmos5l_buf_1",
+        "sg13cmos5l_buf_2",
+        "sg13cmos5l_buf_4",
+        "sg13cmos5l_inv_1",
+        "sg13cmos5l_inv_2",
+        "sg13cmos5l_inv_4",
+        "sg13cmos5l_mux2_1",
+        "sg13cmos5l_mux2_2",
+        "sg13cmos5l_nand2_1",
+        "sg13cmos5l_nand2_2",
+        "sg13cmos5l_nand2b_1",
+        "sg13cmos5l_nand3_1",
+        "sg13cmos5l_nand3b_1",
+        "sg13cmos5l_nand4_1",
+        "sg13cmos5l_nor2_1",
+        "sg13cmos5l_nor2_2",
+        "sg13cmos5l_nor2b_1",
+        "sg13cmos5l_nor3_1",
+        "sg13cmos5l_nor3_2",
+        "sg13cmos5l_nor4_1",
+        "sg13cmos5l_o21ai_1",
+        "sg13cmos5l_or2_1",
+        "sg13cmos5l_or2_2",
+        "sg13cmos5l_or3_1",
+        "sg13cmos5l_or3_2",
+        "sg13cmos5l_or4_1",
+        "sg13cmos5l_xnor2_1",
+        "sg13cmos5l_xor2_1"
+      ]
+    },
+    "pdk_control": {
+      "library": "pdk"
+    }
+  },
+  "comparisons": [
+    [
+      "project",
+      "pdk_general"
+    ],
+    [
+      "project",
+      "pdk_restricted"
+    ],
+    [
+      "pdk_general",
+      "pdk_restricted"
+    ],
+    [
+      "pdk_control",
+      "pdk_general"
+    ]
+  ],
+  "control": [
+    "pdk_general",
+    "pdk_control"
+  ],
+  "area_mode": "lef",
+  "stimulus": {
+    "seed": 1,
+    "vector_count": 1000
+  },
+  "constraints": {
+    "input_transition_ns": 0.0966,
+    "output_load_pf": 0.0234
+  }
+}
